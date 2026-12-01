@@ -291,6 +291,25 @@
   .ej-unas{background:linear-gradient(160deg,#ff8a7a,#e8577e);color:#fff;--velo:rgba(150,30,70,.5)}.ej-unas .ej-k{color:#ffe1e6}
   /* Ya confían en nosotros · El Rincón de Isa (diseño madera natural) */
   .confian{padding-block:88px;background:#fff}
+  .carrusel{margin-top:36px}
+  .carrusel-pista{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;outline:none}
+  .carrusel-pista::-webkit-scrollbar{display:none}
+  .diapo{flex:0 0 100%;min-width:0;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;padding:16px 8px 36px}
+  .confian-sector{display:inline-block;font:600 12px var(--cuerpo);letter-spacing:.08em;text-transform:uppercase;color:var(--acento,#557b6b);margin-bottom:10px}
+  .confian-texto h3{font-family:var(--sans-display);font-weight:600;letter-spacing:-.02em;color:var(--tinta);font-size:clamp(26px,3vw,36px);line-height:1.1;margin:0 0 14px}
+  .carrusel-ctrl{display:flex;align-items:center;justify-content:center;gap:16px}
+  .carrusel-btn{width:44px;height:44px;border-radius:50%;border:1px solid rgba(27,46,39,.15);background:#fff;display:grid;place-items:center;cursor:pointer;transition:background .2s}
+  .carrusel-btn:hover{background:#eef2ee}
+  .carrusel-btn svg{width:20px;height:20px;fill:none;stroke:#1b2e27;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .carrusel-puntos{display:flex;gap:4px}
+  .carrusel-puntos button{width:26px;height:26px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+  .carrusel-puntos button::before{content:"";width:9px;height:9px;border-radius:5px;background:rgba(27,46,39,.22);transition:width .25s,background .25s}
+  .carrusel-puntos button[aria-current="true"]::before{width:24px;background:#1b2e27}
+  .ej-real .ej-franja::after{display:none}
+  .ej-leo{background:#0e0e0f;color:#fff}.ej-leo .ej-k{color:#c9c9c9}
+  .ej-ukemi{background:#151618;color:#fff}.ej-ukemi .ej-k{color:#54d6f0}
+  .ej-real .ej-cab{justify-content:space-between}
+  .ej-logo-alto{height:40px;margin-block:-6px}
   .confian-fila{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:56px;align-items:center}
   .confian-texto h2{font-size:clamp(30px,3.8vw,44px);line-height:1.1;margin:0 0 16px}
   .confian-texto p{color:var(--suave);font-size:17px;margin:0 0 24px;max-width:52ch}
@@ -544,19 +563,60 @@
   </section>
 
   <section class="confian" id="clientes">
-    <div class="envoltura confian-fila">
-      <div class="confian-texto aparece">
+    <div class="envoltura">
+      <div class="centro aparece">
         <span class="eti">Ya confían en nosotros</span>
         <h2 class="titulo">Negocios reales que ya tienen su tarjeta</h2>
-        <p><strong>El Rincón de Isa</strong> crea regalos personalizados en madera y metacrilato: bodas, bebés, detalles para celebrar. Su tarjeta lleva su logo, una foto de sus propios productos y estrellas como sellos.</p>
-        <a class="btn claro" href="https://elrincondeisa.es/" target="_blank" rel="noopener">Ver El Rincón de Isa</a>
       </div>
-      <div class="confian-tarjeta aparece"><article class="ej ej-isa">
+      <div class="carrusel aparece" role="region" aria-roledescription="carrusel" aria-label="Negocios que ya usan OnceMore">
+        <div class="carrusel-pista" id="pistaClientes" tabindex="0">
+        <div class="diapo confian-fila" role="group" aria-roledescription="diapositiva" aria-label="1 de 3: El Rincón de Isa">
+          <div class="confian-texto">
+            <span class="confian-sector">Regalos personalizados</span>
+            <h3>El Rincón de Isa</h3>
+            <p>Crea regalos personalizados en madera y metacrilato: bodas, bebés, detalles para celebrar. Su tarjeta lleva su logo, una foto de sus propios productos y estrellas como sellos.</p>
+            <a class="btn claro" href="https://elrincondeisa.es/" target="_blank" rel="noopener">Ver El Rincón de Isa</a>
+          </div>
+          <div class="confian-tarjeta"><article class="ej ej-isa">
           <div class="ej-cab"><img class="ej-logo-ancho" src="marca/ejemplos/isa-logo.png" alt="El Rincón de Isa" width="477" height="75"><span class="ej-der"><span class="ej-k">Pedidos</span><span class="ej-v">5/8</span></span></div>
           <div class="ej-franja"><img src="marca/ejemplos/isa-franja.jpg" alt="Abridores de madera grabados de El Rincón de Isa" loading="lazy"><div class="ej-sellos"><i class="on"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></i><i class="on"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></i><i class="on"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></i><i class="on"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></i><i class="on"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></i><i></i><i></i><i></i><i class="regalo"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8S10.5 3 8 4s0 4 4 4zM12 8s1.5-5 4-4 0 4-4 4z"/></svg></i></div></div>
           <div class="ej-campos"><div><span class="ej-k">Te quedan</span><span class="ej-v">3 pedidos</span></div><div class="ej-der"><span class="ej-k">Premio</span><span class="ej-v">Llavero gratis</span></div></div>
           <div class="confeti"><i style="background:#5bcfdc"></i><i style="background:#f2d25b"></i><i style="background:#f29d38"></i><i style="background:#ef5d8e"></i><i style="background:#5bcfdc"></i><i style="background:#f2d25b"></i><i style="background:#f29d38"></i><i style="background:#ef5d8e"></i></div>
         </article></div>
+        </div>
+        <div class="diapo confian-fila" role="group" aria-roledescription="diapositiva" aria-label="2 de 3: Leo Rivas">
+          <div class="confian-texto">
+            <span class="confian-sector">Peluquería</span>
+            <h3>Leo Rivas</h3>
+            <p>Vende bonos de 10 sesiones. Su tarjeta lleva su propia foto y cada visita descuenta una sesión: el cliente siempre sabe cuántas le quedan, sin papeles ni apuntes en una libreta.</p>
+          </div>
+          <div class="confian-tarjeta"><article class="ej ej-real ej-leo">
+            <div class="ej-cab"><img class="ej-logo-ancho" src="marca/ejemplos/leo-logo.png" alt="Leo Rivas" width="448" height="73"><span class="ej-der"><span class="ej-k">Sesiones</span><span class="ej-v">4/10</span></span></div>
+            <div class="ej-franja"><img src="marca/ejemplos/leo-franja.jpg" alt="Tarjeta de Leo Rivas con su foto y las sesiones del bono" width="750" height="288" loading="lazy"></div>
+            <div class="ej-campos"><div><span class="ej-k">Te quedan</span><span class="ej-v">4 sesiones</span></div><div class="ej-der"><span class="ej-k">Bono</span><span class="ej-v">10 sesiones</span></div></div>
+            <span class="ej-sector">Bono de sesiones</span>
+          </article></div>
+        </div>
+        <div class="diapo confian-fila" role="group" aria-roledescription="diapositiva" aria-label="3 de 3: UKEMI Barbería">
+          <div class="confian-texto">
+            <span class="confian-sector">Barbería</span>
+            <h3>UKEMI Barbería</h3>
+            <p>Premia a sus clientes con un tratamiento gratis cada 10 visitas. Su tarjeta lleva el logo de neón de la barbería, una foto del local y tijeras como sellos.</p>
+          </div>
+          <div class="confian-tarjeta"><article class="ej ej-real ej-ukemi">
+            <div class="ej-cab"><img class="ej-logo-ancho ej-logo-alto" src="marca/ejemplos/ukemi-logo.png" alt="UKEMI Barbería" width="278" height="150"><span class="ej-der"><span class="ej-k">Visitas</span><span class="ej-v">7/10</span></span></div>
+            <div class="ej-franja"><img src="marca/ejemplos/ukemi-franja.jpg" alt="Tarjeta de UKEMI Barbería con su logo de neón y tijeras como sellos" width="750" height="288" loading="lazy"></div>
+            <div class="ej-campos"><div><span class="ej-k">Te quedan</span><span class="ej-v">3 visitas</span></div><div class="ej-der"><span class="ej-k">Premio</span><span class="ej-v">Tratamiento gratis</span></div></div>
+            <span class="ej-sector">Tarjeta de sellos</span>
+          </article></div>
+        </div>
+        </div>
+        <div class="carrusel-ctrl">
+          <button type="button" class="carrusel-btn" id="carruselAnt" aria-label="Anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <div class="carrusel-puntos" id="carruselPuntos"><button type="button" aria-label="Ver El Rincón de Isa" aria-current="true"></button><button type="button" aria-label="Ver Leo Rivas"></button><button type="button" aria-label="Ver UKEMI Barbería"></button></div>
+          <button type="button" class="carrusel-btn" id="carruselSig" aria-label="Siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -808,6 +868,33 @@
   if (CONTACTO) {
     $id("correoContacto").href = `mailto:${CONTACTO}?subject=${encodeURIComponent("Quiero OnceMore en mi negocio")}`;
   }
+  // Carrusel de negocios que ya usan OnceMore
+  (() => {
+    const pista = $id("pistaClientes"); if (!pista) return;
+    const puntos = [...$id("carruselPuntos").children], total = puntos.length;
+    const actual = () => Math.round(pista.scrollLeft / pista.clientWidth);
+    const ir = (i) => pista.scrollTo({ left: ((i + total) % total) * pista.clientWidth });
+    let indice = 0;
+    const marcar = () => { indice = actual(); puntos.forEach((p, i) => p.setAttribute("aria-current", String(i === indice))); };
+    // Al girar el móvil o cambiar el tamaño, se queda en la misma diapositiva
+    let ancho = pista.clientWidth;
+    addEventListener("resize", () => { if (pista.clientWidth === ancho) return; const i = indice; ancho = pista.clientWidth; pista.style.scrollBehavior = "auto"; pista.scrollLeft = i * ancho; pista.style.scrollBehavior = ""; });
+    pista.addEventListener("scroll", () => requestAnimationFrame(() => { if (pista.clientWidth === ancho) marcar(); }), { passive: true });
+    puntos.forEach((p, i) => p.onclick = () => { parar(); ir(i); });
+    $id("carruselAnt").onclick = () => { parar(); ir(actual() - 1); };
+    $id("carruselSig").onclick = () => { parar(); ir(actual() + 1); };
+    pista.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") { e.preventDefault(); parar(); ir(actual() + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); parar(); ir(actual() - 1); } });
+    // Avance automático suave; se detiene al tocarlo o si el usuario prefiere menos movimiento
+    let reloj = null, pausa = false;
+    function parar() { clearInterval(reloj); reloj = null; }
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      reloj = setInterval(() => { if (!pausa && !document.hidden) ir(actual() + 1); }, 7000);
+      const caja = pista.parentElement;
+      caja.addEventListener("pointerenter", () => pausa = true); caja.addEventListener("pointerleave", () => pausa = false);
+      caja.addEventListener("focusin", () => pausa = true); caja.addEventListener("focusout", () => pausa = false);
+      pista.addEventListener("touchstart", parar, { passive: true });
+    }
+  })();
   // Aparición suave al hacer scroll (y entrada de los avisos)
   const objetivos = document.querySelectorAll(".aparece, #movilAvisos");
   if ("IntersectionObserver" in window) {
