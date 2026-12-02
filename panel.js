@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "26";
+  const VERSION = "27";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -60,7 +60,7 @@
   }
 
   // ── Verificación de la sesión (contraseña + código del correo o de la app) ──
-  // La base de datos solo deja ver datos del negocio a sesiones verificadas y sin caducar (30 días, o 7 sin usar).
+  // La base de datos solo deja ver datos del negocio a sesiones verificadas y sin caducar (20 días, o 10 sin usar).
   let sesionOk = false, modoCodigo = "correo", factorApp = null;
   const datosToken = (d) => ({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Math.floor(Date.now() / 1000) + d.expires_in });
   async function auth(ruta, metodo = "GET", cuerpo) {
