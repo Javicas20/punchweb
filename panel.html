@@ -209,9 +209,6 @@
   .sobre .para small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7b8a83}
   .sobre .para b{display:block;font:400 26px/1.1 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sobre .para span{display:block;font-size:13px;color:#5f6f68;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-top:1px solid rgba(27,46,39,.15);margin-top:6px;padding-top:6px}
-  .franqueo{position:absolute;right:22px;top:22px;width:62px;height:74px;background:#fff;display:grid;place-items:center;outline:3px dotted #fbf8f1;outline-offset:-1px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-  .franqueo i{position:absolute;inset:6px;background:#1b2e27;border-radius:3px}
-  .franqueo svg{position:relative;width:38px;height:38px;color:#a9cbb9}
   .mat-tinta{position:absolute;right:6px;top:4px;width:250px;height:125px;color:#24493c;opacity:0;transform:scale(1.18) rotate(-9deg);transform-origin:70% 45%;animation:tinta .2s .5s ease-out forwards;mix-blend-mode:multiply}
   .mat-tinta text{font:700 11px var(--cuerpo);letter-spacing:.16em;fill:currentColor}
   .mango{position:absolute;z-index:3;right:40px;top:-150px;width:92px;height:150px;animation:mangoBaja .5s .05s cubic-bezier(.55,0,.9,.4) forwards,mangoSube .4s .62s cubic-bezier(.2,.7,.3,1) forwards}
@@ -459,7 +456,6 @@
 <div class="corte" id="corte" hidden aria-live="polite">
   <div class="escena">
     <div class="sobre" aria-hidden="true">
-      <div class="franqueo"><i></i><svg><use href="#logoMarca"/></svg></div>
       <svg class="mat-tinta" viewBox="0 0 250 125">
         <defs>
           <filter id="tintaGastada"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1 1.3"/><feComposite in="SourceGraphic" operator="in"/></filter>
