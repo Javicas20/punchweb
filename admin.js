@@ -47,8 +47,8 @@
     return d;
   }
   const textoError = (e) => ERRORES[e.message] || "No se pudo completar: " + e.message;
-  const NOMBRE_PLAN = { gratis: "Gratis", semilla: "Semilla", brote: "Brote", raiz: "Raíz" };
-  const PRECIO_PLAN = { gratis: 0, semilla: 29, brote: 70, raiz: 99 };
+  const NOMBRE_PLAN = { gratis: "Gratis", semilla: "Semilla", tallo: "Tallo", brote: "Brote", raiz: "Raíz" };
+  const PRECIO_PLAN = { gratis: 0, semilla: 29, tallo: 49, brote: 70, raiz: 99 };
   const fechaES = (d) => d ? new Date(d + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }) : "";
   // Estado del pago para mostrar (la regla real está en la base de datos: estado_suscripcion)
   function estadoPagoTexto(n) {

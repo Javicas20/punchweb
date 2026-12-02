@@ -219,6 +219,9 @@
   .precios.cuatro{grid-template-columns:repeat(4,minmax(0,1fr))}
   @media (max-width:1060px){.precios.cuatro{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media (max-width:600px){.precios.cuatro{grid-template-columns:minmax(0,1fr)}}
+  .plan-gratis{display:flex;align-items:center;justify-content:space-between;gap:16px 28px;flex-wrap:wrap;margin-top:18px;padding:20px 26px;border-radius:22px;background:#fff;border:1px dashed rgba(27,46,39,.22)}
+  .plan-gratis b{font:600 20px/1.2 var(--sans-display);color:var(--tinta)} .plan-gratis b small{font:500 15px var(--cuerpo,inherit);color:var(--acento)}
+  .plan-gratis p{margin:4px 0 0;color:var(--suave);font-size:15px}
   .incluido{margin-top:22px;border:1px solid var(--linea);border-radius:22px;padding:26px 30px;background:#f7faf8}
   .incluido h3{margin:0 0 14px;font:600 18px var(--sans-display);color:var(--tinta)}
   .incluido ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 18px}
@@ -777,13 +780,6 @@
     </div>
     <div class="precios cuatro">
       <article class="plan aparece">
-        <span class="nombre">Gratis</span>
-        <span class="precio">0 €<small> /mes</small></span>
-        <p class="desc">Para probar OnceMore con tus primeros clientes.</p>
-        <ul><li>Hasta 6 tarjetas activas</li><li>Diseño estándar de OnceMore</li></ul>
-        <a class="btn claro" href="#contacto">Probar gratis</a>
-      </article>
-      <article class="plan aparece">
         <span class="nombre">Semilla</span>
         <span class="precio">29 €<small> /mes</small></span>
         <p class="desc">Para empezar a fidelizar en tu local.</p>
@@ -792,11 +788,18 @@
       </article>
       <article class="plan destacado aparece">
         <span class="etiqueta">El más elegido</span>
+        <span class="nombre">Tallo</span>
+        <span class="precio">49 €<small> /mes</small></span>
+        <p class="desc">Para negocios con clientela fija que crece.</p>
+        <ul><li>Hasta 600 tarjetas activas</li><li>Tarjeta de premio o bono</li></ul>
+        <a class="btn oscuro" href="#contacto">Quiero Tallo</a>
+      </article>
+      <article class="plan aparece">
         <span class="nombre">Brote</span>
         <span class="precio">70 €<small> /mes</small></span>
-        <p class="desc">Para negocios con clientela fija.</p>
+        <p class="desc">Para locales con mucha clientela.</p>
         <ul><li>Hasta 1.500 tarjetas activas</li><li>Un cambio de diseño al año incluido</li></ul>
-        <a class="btn oscuro" href="#contacto">Quiero Brote</a>
+        <a class="btn claro" href="#contacto">Quiero Brote</a>
       </article>
       <article class="plan aparece">
         <span class="nombre">Raíz</span>
@@ -805,6 +808,10 @@
         <ul><li>Hasta 5.000 tarjetas activas</li><li>Soporte prioritario</li></ul>
         <a class="btn claro" href="#contacto">Hablar de Raíz</a>
       </article>
+    </div>
+    <div class="plan-gratis aparece">
+      <div><b>¿Quieres probar primero? <small>Plan Gratis · 0 €</small></b><p>Hasta 6 tarjetas activas con el diseño estándar de OnceMore. Sin tarjeta de crédito ni compromiso.</p></div>
+      <a class="btn claro" href="#contacto">Probar gratis</a>
     </div>
     <div class="incluido aparece">
       <h3>Incluido en todos los planes</h3>
