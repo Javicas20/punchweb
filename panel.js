@@ -1,0 +1,677 @@
+// Código de panel.html (fuera de la página para que la CSP no permita scripts en línea)
+"use strict";
+  // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
+  const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
+  const VERSION = "25";
+  const $ = (id) => document.getElementById(id);
+  $("arranque").hidden = true;
+  $("pie").textContent = `OnceMore · v${VERSION}`;
+  window.addEventListener("error", (ev) => aviso("Error en la página: " + ev.message, "error"));
+
+  const MENSAJES = {
+    tarjeta_no_encontrada: "No existe esa tarjeta en tu negocio.",
+    tarjeta_de_baja: "Este cliente está dado de baja: su tarjeta ya no se puede usar.",
+    pago_pendiente: "No se puede sellar: la suscripción tiene un pago pendiente. Escríbenos a javier@marwanai.com para renovarla.",
+    no_autorizado: "Solo el dueño del negocio puede hacer esto.",
+    premio_pendiente: "Esta tarjeta ya tiene el premio: canjéalo primero.",
+    demasiado_pronto: "Se acaba de sellar. Espera 30 segundos antes de volver a sellar.",
+    premio_no_disponible: "Aún no tiene todos los sellos.",
+    sin_sellos: "No hay sellos que anular.",
+    sin_sesion: "Tu sesión ha caducado. Vuelve a entrar.",
+    bono_terminado: "El bono está terminado. Renuévalo para seguir usándolo.",
+    bono_sin_usar: "El bono todavía no se ha usado: no hace falta renovarlo.",
+    no_autorizado: "Solo el dueño del negocio puede cambiar los ajustes.",
+    visitas_no_validas: "El número de pasos debe estar entre 1 y 50.",
+    falta_premio: "Escribe el premio.",
+  };
+
+  // ── Aviso flotante ──
+  let avisoTimer;
+  function aviso(texto, tipo = "") {
+    const t = $("estado"); t.textContent = texto; t.className = `toast vidrio ver ${tipo}`;
+    clearTimeout(avisoTimer); avisoTimer = setTimeout(() => t.classList.remove("ver"), tipo === "error" ? 7000 : 4500);
+  }
+
+  // ── Sesión ──
+  let sesion = null;
+  try { sesion = JSON.parse(localStorage.getItem("punch-sesion") || "null"); } catch {}
+  const guardar = (s) => { sesion = s; try { s ? localStorage.setItem("punch-sesion", JSON.stringify(s)) : localStorage.removeItem("punch-sesion"); } catch {} };
+  const caducada = () => !sesion || Date.now() / 1000 > sesion.expires_at - 30;
+
+  // Renueva la sesión con el refresh token para no tener que entrar cada hora.
+  async function renovar() {
+    if (!sesion?.refresh_token) return false;
+    try {
+      const r = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+        method: "POST", headers: { apikey: SUPABASE_KEY, "content-type": "application/json" },
+        body: JSON.stringify({ refresh_token: sesion.refresh_token }),
+      });
+      if (!r.ok) return false;
+      const d = await r.json();
+      guardar({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Math.floor(Date.now() / 1000) + d.expires_in });
+      if (sesionOk && (await estadoSesion()) !== "ok") { sesionOk = false; return false; }
+      return true;
+    } catch { return false; }
+  }
+  async function asegurarSesion() {
+    if (sesion && caducada() && !(await renovar())) guardar(null);
+    return !!sesion;
+  }
+
+  // ── Verificación de la sesión (contraseña + código del correo o de la app) ──
+  // La base de datos solo deja ver datos del negocio a sesiones verificadas y sin caducar (30 días, o 7 sin usar).
+  let sesionOk = false, modoCodigo = "correo", factorApp = null;
+  const datosToken = (d) => ({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Math.floor(Date.now() / 1000) + d.expires_in });
+  async function auth(ruta, metodo = "GET", cuerpo) {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/${ruta}`, { method: metodo, headers: { apikey: SUPABASE_KEY, authorization: `Bearer ${sesion.access_token}`, "content-type": "application/json" }, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(d.error_code || d.msg || `HTTP ${r.status}`); e.status = r.status; throw e; }
+    return d;
+  }
+  async function rpc(fn, args = {}) {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: "POST", headers: { ...cabeceras(), "content-type": "application/json" }, body: JSON.stringify(args) });
+    if (r.status === 401) throw new Error("sin_sesion");
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  }
+  async function estadoSesion() { try { return await rpc("comprobar_sesion"); } catch { return "sin_sesion"; } }
+  // Cierra la sesión en el servidor (y en todos los dispositivos si se pide) y la borra de este móvil
+  async function cerrarSesion(todas = false) {
+    if (sesion) { try { await fetch(`${SUPABASE_URL}/auth/v1/logout${todas ? "?scope=global" : ""}`, { method: "POST", headers: cabeceras() }); } catch {} }
+    guardar(null); sesionOk = false;
+  }
+  function mostrarPaso(cual) {
+    $("pasoClave").hidden = cual !== "clave"; $("pasoCodigo").hidden = cual !== "codigo";
+    $("login").hidden = false; $("app").hidden = true;
+  }
+  async function pedirCodigoCorreo() {
+    const m = $("codigoMsg"); m.className = "msg";
+    try { await auth("reauthenticate"); m.textContent = ""; }
+    catch (e) { m.className = "msg error"; m.textContent = e.status === 429 ? "Acabamos de enviarte un código. Espera un minuto antes de pedir otro." : "No se pudo enviar el código. Inténtalo de nuevo en un momento."; }
+  }
+  async function empezarVerificacion() {
+    $("codigo").value = ""; $("codigoMsg").textContent = "";
+    let user = {};
+    try { user = await auth("user"); } catch (e) { await cerrarSesion(); mostrarPaso("clave"); return; }
+    factorApp = (user.factors || []).find((f) => f.factor_type === "totp" && f.status === "verified") || null;
+    modoCodigo = factorApp ? "app" : "correo";
+    const em = user.email || "", oculto = em.replace(/^(.{2})[^@]*(@.*)$/, "$1•••$2");
+    $("codigoTexto").textContent = modoCodigo === "app"
+      ? "Abre tu app de códigos (Google Authenticator u otra) y escribe el código de 6 cifras de OnceMore."
+      : `Por seguridad, te hemos enviado un código de 6 cifras a ${oculto}. Revisa también la carpeta de spam.`;
+    $("reenviar").hidden = modoCodigo === "app";
+    mostrarPaso("codigo"); $("codigo").focus();
+    if (modoCodigo === "correo") await pedirCodigoCorreo();
+  }
+  const TEXTO_CODIGO = {
+    codigo_incorrecto: "El código no es correcto. Revísalo e inténtalo de nuevo.",
+    codigo_caducado: "El código ha caducado. Pulsa «Enviar otro código».",
+    demasiados_intentos: "Demasiados intentos. Pulsa «Enviar otro código» para recibir uno nuevo.",
+  };
+  async function verificar() {
+    const codigo = $("codigo").value.replace(/\D/g, ""), m = $("codigoMsg");
+    if (codigo.length !== 6) { m.className = "msg error"; m.textContent = "Escribe las 6 cifras del código."; return; }
+    $("verificar").disabled = true; m.className = "msg"; m.textContent = "Comprobando…";
+    try {
+      if (modoCodigo === "app") {
+        const ch = await auth(`factors/${factorApp.id}/challenge`, "POST", {});
+        const d = await auth(`factors/${factorApp.id}/verify`, "POST", { challenge_id: ch.id, code: codigo });
+        guardar(datosToken(d));
+      }
+      const res = await rpc("verificar_codigo", { p_codigo: modoCodigo === "app" ? "" : codigo });
+      if (res !== "ok") {
+        if (res === "sin_sesion" || res === "caducada") { await cerrarSesion(); mostrarPaso("clave"); $("loginMsg").className = "msg error"; $("loginMsg").textContent = "Tu sesión ha caducado. Vuelve a entrar."; return; }
+        m.className = "msg error"; m.textContent = TEXTO_CODIGO[res] || "No se pudo verificar."; return;
+      }
+      sesionOk = true; m.textContent = "";
+      await pintar(); bienvenida(); setTimeout(abrirPendiente, 2000);
+    } catch (e) {
+      m.className = "msg error"; m.textContent = e.message === "invalid_mfa_code" || e.message === "mfa_verification_failed" ? TEXTO_CODIGO.codigo_incorrecto : "No se pudo verificar: " + e.message;
+    } finally { $("verificar").disabled = false; }
+  }
+
+  async function entrar(email, password) {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+      method: "POST", headers: { apikey: SUPABASE_KEY, "content-type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error_code || d.msg || d.error_description || `HTTP ${r.status}`);
+    guardar({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Math.floor(Date.now() / 1000) + d.expires_in });
+  }
+
+  const cabeceras = () => ({ apikey: SUPABASE_KEY, authorization: `Bearer ${sesion.access_token}` });
+
+  async function leer(ruta) {
+    await asegurarSesion();
+    if (!sesion) throw new Error("sin_sesion");
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${ruta}`, { headers: cabeceras() });
+    if (r.status === 401) { guardar(null); throw new Error("sin_sesion"); }
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  }
+
+  // ── Pantalla ──
+  const colores = {};
+  let nombresNegocio = "";
+  function puntos(cont, sellos, total, color, bono) {
+    cont.textContent = ""; cont.style.setProperty("--c", color || "#557b6b");
+    for (let i = 0; i < total; i++) { const p = document.createElement("i"); if (bono ? i >= sellos : i < sellos) p.className = "on"; cont.appendChild(p); }
+  }
+  const unidad = (n, q) => (q === 1 ? n.unidad_singular : n.unidad_plural);
+  // Resumen de una tarjeta según el tipo de programa
+  function resumen(t) {
+    const n = t.negocio, total = n.visitas_para_premio, quedan = Math.max(0, total - t.sellos);
+    if (n.tipo === "bono") return quedan === 0 ? "bono terminado" : `le quedan ${quedan} ${unidad(n, quedan)} de ${total}`;
+    return t.sellos >= total ? "premio listo" : `${t.sellos}/${total} · le quedan ${quedan}`;
+  }
+
+  async function pintar() {
+    await asegurarSesion();
+    if (sesion && !sesionOk) {
+      const est = await estadoSesion();
+      if (est === "ok") sesionOk = true;
+      else if (est === "sin_verificar") { await empezarVerificacion(); return; }
+      else { await cerrarSesion(); $("loginMsg").className = "msg error"; $("loginMsg").textContent = "Por seguridad, vuelve a entrar con tu contraseña."; }
+    }
+    if (!sesion) { mostrarPaso("clave"); return; }
+    $("login").hidden = true; $("app").hidden = false;
+    try {
+      if (!misNegocios.length) cargarAjustes();
+      const negocios = await leer("negocios?select=nombre");
+      nombresNegocio = negocios.map((n) => n.nombre).join(" · ");
+      $("negocio").textContent = nombresNegocio || "Sin negocio asignado";
+      const tarjetas = await leer(`tarjetas?select=serie,nombre_cliente,telefono,sellos,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo)${filtroBusqueda()}&baja_en=is.null&order=actualizada_en.desc&limit=50`);
+      const ul = $("lista"); ul.textContent = "";
+      if (!tarjetas.length) {
+        const li = document.createElement("li"); li.className = "vacio";
+        li.textContent = $("buscar").value.trim() ? "No hay ningún cliente con ese teléfono o nombre." : "Todavía no hay clientes. Cuando alguien escanee el QR del mostrador, aparecerá aquí.";
+        ul.appendChild(li);
+      }
+      for (const t of tarjetas) {
+        const total = t.negocio.visitas_para_premio, completa = t.sellos >= total;
+        colores[t.serie] = t.negocio;
+        const li = document.createElement("li"); li.className = "cliente";
+        const info = document.createElement("div"); info.style.minWidth = "0";
+        const nom = document.createElement("div"); nom.className = "nom"; nom.textContent = t.nombre_cliente;
+        nom.title = "Ver ficha"; nom.onclick = () => mostrarFicha(t.serie);
+        const sub = document.createElement("div"); sub.className = "sub";
+        sub.textContent = `${t.negocio.nombre} · ${resumen(t)}` + (t.telefono ? ` · ···${t.telefono.slice(-3)}` : "");
+        info.append(nom, sub);
+        const acc = document.createElement("div"); acc.className = "acciones";
+        const mk = (txt, accion, principal) => { const b = document.createElement("button"); b.className = principal ? "btn principal" : "btn"; b.textContent = txt; b.onclick = () => accionar(t.serie, accion, b); return b; };
+        const bono = t.negocio.tipo === "bono";
+        acc.append(completa ? mk(bono ? "Renovar" : "Canjear", "canje", true) : mk(bono ? "Usar" : "Sellar", "sello", true));
+        const pts = document.createElement("div"); pts.className = "puntos"; puntos(pts, t.sellos, total, t.negocio.color_etiquetas, t.negocio.tipo === "bono");
+        li.append(info, acc, pts); ul.appendChild(li);
+      }
+    } catch (e) {
+      aviso(MENSAJES[e.message] || "No se pudo cargar: " + e.message, "error");
+      if (e.message === "sin_sesion") pintar();
+    }
+  }
+
+  // ── Búsqueda por teléfono o nombre ──
+  function filtroBusqueda() {
+    const v = $("buscar").value.trim();
+    if (!v) return "";
+    const texto = v.replace(/[^\p{L}\p{N} ]/gu, "").trim();
+    const digitos = v.replace(/\D/g, "");
+    const conds = [];
+    if (texto) conds.push(`nombre_cliente.ilike.*${texto}*`);
+    if (digitos.length >= 3) conds.push(`telefono.ilike.*${digitos}*`);
+    return conds.length ? `&or=(${encodeURIComponent(conds.join(","))})` : "";
+  }
+  let busquedaTimer;
+  $("buscar").addEventListener("input", () => { clearTimeout(busquedaTimer); busquedaTimer = setTimeout(pintar, 300); });
+
+  // ── Pasar la tarjeta a otro móvil (QR de un solo uso) ──
+  function cargarQRLib() {
+    if (window.qrcode) return Promise.resolve();
+    return new Promise((ok, ko) => {
+      const s = document.createElement("script");
+      s.src = "vendor/qrcode-generator-1.4.4.js";
+      s.onload = ok; s.onerror = () => ko(new Error("no se pudo cargar el generador de QR"));
+      document.head.appendChild(s);
+    });
+  }
+  let qrTimer;
+  async function pasarAOtroMovil(serie, nombre) {
+    if (!(await asegurarSesion())) { pintar(); return; }
+    try {
+      const [r] = await Promise.all([
+        fetch(`${SUPABASE_URL}/functions/v1/recuperar`, { method: "POST", headers: { ...cabeceras(), "content-type": "application/json" }, body: JSON.stringify({ serie }) }),
+        cargarQRLib(),
+      ]);
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { aviso(MENSAJES[d.error] || "No se pudo generar el código: " + (d.error || r.status), "error"); return; }
+      const qr = qrcode(0, "M"); qr.addData(d.url); qr.make();
+      const caja = $("qrcaja"); caja.innerHTML = qr.createImgTag(6, 0);
+      caja.querySelector("img").alt = "Código QR para recuperar la tarjeta";
+      $("textoQR").textContent = `Que ${nombre} escanee este código con su móvil nuevo. Recuperará su tarjeta con todos sus sellos.`;
+      $("capaQR").hidden = false;
+      const fin = new Date(d.expira_en).getTime();
+      clearInterval(qrTimer);
+      const tic = () => {
+        const s = Math.max(0, Math.round((fin - Date.now()) / 1000));
+        $("tiempoQR").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+        if (!s) { clearInterval(qrTimer); $("qrcaja").innerHTML = "<p style='color:#333;margin:0;padding:40px 10px'>Código caducado</p>"; }
+      };
+      tic(); qrTimer = setInterval(tic, 1000);
+    } catch (e) { aviso("No se pudo generar el código: " + e.message, "error"); }
+  }
+  $("cerrarQR").onclick = () => { clearInterval(qrTimer); $("capaQR").hidden = true; };
+
+  // ── Ajustes del programa (solo dueños) ──
+  let misNegocios = [], tipoElegido = "premio";
+  const programa = (n) => n.tipo === "bono"
+    ? `Bono de ${n.visitas_para_premio} ${n.unidad_plural}: cada visita descuenta una.`
+    : `Tarjeta de premio: ${n.premio} al llegar a ${n.visitas_para_premio} ${n.unidad_plural}.`;
+  async function cargarAjustes() {
+    try {
+      const filas = await leer("miembros?select=rol,negocio:negocios(id,nombre,tipo,premio,visitas_para_premio,unidad_singular,unidad_plural,programa)&rol=eq.dueno");
+      misNegocios = filas.map((f) => f.negocio).filter(Boolean);
+    } catch { misNegocios = []; }
+    $("ajustes").hidden = !misNegocios.length;
+    if (!misNegocios.length) return;
+    const sel = $("aNegocio"), previo = sel.value; sel.textContent = "";
+    for (const n of misNegocios) { const o = document.createElement("option"); o.value = n.id; o.textContent = n.nombre; sel.appendChild(o); }
+    if (previo && misNegocios.some((n) => n.id === previo)) sel.value = previo;
+    $("filaNegocio").hidden = misNegocios.length < 2;
+    $("resumenPrograma").textContent = misNegocios.length === 1 ? programa(misNegocios[0]) : misNegocios.map((n) => `${n.nombre}: ${programa(n)}`).join(" · ");
+    rellenarAjustes();
+  }
+  const NOMBRE_PLAN = { gratis: "Gratis", semilla: "Semilla", brote: "Brote", raiz: "Raíz" };
+  async function pintarUso(id) {
+    const c = $("usoPlan");
+    let u;
+    try { [u] = await leer(`rpc/uso_plan?p_negocio=${encodeURIComponent(id)}`); } catch { u = null; }
+    if (!u) { c.hidden = true; return; }
+    const fmt = (x) => Number(x).toLocaleString("es-ES"), pct = u.tarjetas / u.limite_tarjetas;
+    c.textContent = ""; c.hidden = false;
+    c.className = "uso" + (pct >= 1 ? " lleno" : pct >= 0.85 ? " casi" : "");
+    const l = document.createElement("div"); l.className = "linea-uso";
+    const a = document.createElement("span"); const b = document.createElement("b"); b.textContent = `Plan ${NOMBRE_PLAN[u.plan] || u.plan}`; a.append(b);
+    const t = document.createElement("span"); t.textContent = `${fmt(u.tarjetas)} de ${fmt(u.limite_tarjetas)} tarjetas`;
+    l.append(a, t);
+    const barra = document.createElement("span"); barra.className = "barra-uso";
+    const i = document.createElement("i"); i.style.width = `${Math.min(100, Math.max(3, pct * 100))}%`; barra.appendChild(i);
+    c.append(l, barra);
+    // Estado del pago (solo planes de pago)
+    if (["gracia", "impagada", "bloqueada", "pausada"].includes(u.estado_pago)) {
+      const n = document.createElement("span"); n.className = "nota";
+      const f = u.pagado_hasta ? new Date(u.pagado_hasta + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "long" }) : "";
+      n.textContent = u.estado_pago === "gracia" ? `Tu suscripción venció el ${f}. Tienes unos días para renovarla por transferencia; escríbenos a javier@marwanai.com.`
+        : u.estado_pago === "pausada" ? "Tu suscripción está en pausa: tus clientes no pueden crear tarjetas nuevas. Las que ya tienen siguen funcionando. Escríbenos a javier@marwanai.com."
+        : u.estado_pago === "bloqueada" ? "Suscripción sin pagar desde hace más de 15 días: no puedes sellar ni dar de alta tarjetas. Tus clientes conservan sus tarjetas y sus sellos. Escríbenos a javier@marwanai.com para renovarla."
+        : `Suscripción pendiente de pago: tus clientes no pueden crear tarjetas nuevas. Las que ya tienen siguen funcionando.${u.pagado_hasta ? ` Si no se renueva antes del ${new Date(new Date(u.pagado_hasta + "T12:00:00").getTime() + 16 * 864e5).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}, no podrás sellar.` : ""} Escríbenos a javier@marwanai.com para renovarla.`;
+      c.classList.add("lleno"); c.appendChild(n);
+    } else if (u.pagado_hasta && u.estado_pago === "activa") {
+      const dias = Math.round((new Date(u.pagado_hasta + "T12:00:00") - Date.now()) / 864e5);
+      if (dias <= 10) { const n = document.createElement("span"); n.className = "nota"; n.style.color = "var(--aviso)"; n.textContent = `Tu suscripción vence en ${dias} ${dias === 1 ? "día" : "días"}. Renuévala por transferencia para no perder las altas.`; c.appendChild(n); }
+    }
+    if (pct >= 0.85) {
+      const n = document.createElement("span"); n.className = "nota";
+      n.textContent = pct >= 1 ? "Has llegado al máximo: tus clientes no pueden crear tarjetas nuevas. Escríbenos para ampliar el plan." : "Te quedan pocas tarjetas en tu plan. Escríbenos si quieres ampliarlo.";
+      c.appendChild(n);
+    }
+  }
+  function elegirTipo(t) {
+    tipoElegido = t;
+    document.querySelectorAll(".tipos button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tipo === t)));
+    $("filaPremio").hidden = t === "bono";
+    $("aPasosTexto").textContent = t === "bono" ? "Sesiones del bono" : "Visitas para el premio";
+  }
+  function rellenarAjustes() {
+    const n = misNegocios.find((x) => x.id === $("aNegocio").value) || misNegocios[0];
+    if (!n) return;
+    elegirTipo(n.tipo || "premio");
+    pintarUso(n.id);
+    $("aPasos").value = n.visitas_para_premio; $("aPremio").value = n.premio || "";
+    $("aSingular").value = n.unidad_singular; $("aPlural").value = n.unidad_plural; $("aPrograma").value = n.programa || "";
+  }
+  document.querySelectorAll(".tipos button").forEach((b) => b.addEventListener("click", () => {
+    const antes = tipoElegido; elegirTipo(b.dataset.tipo);
+    // Sugerir nombres de paso al cambiar de tipo, si no se habían personalizado
+    if (antes !== tipoElegido) {
+      const s = $("aSingular"), p = $("aPlural");
+      if (tipoElegido === "bono" && (s.value === "visita" || !s.value)) { s.value = "sesión"; p.value = "sesiones"; }
+      if (tipoElegido === "premio" && (s.value === "sesión" || !s.value)) { s.value = "visita"; p.value = "visitas"; }
+    }
+  }));
+  $("aNegocio").addEventListener("change", rellenarAjustes);
+  $("btnAjustes").onclick = () => {
+    const f = $("formAjustes"), abrir = f.hidden; f.hidden = !abrir;
+    $("btnAjustes").setAttribute("aria-expanded", String(abrir)); $("btnAjustes").textContent = abrir ? "Cerrar" : "Ajustes";
+    if (abrir) rellenarAjustes();
+  };
+  $("formAjustes").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const m = $("msgAjustes"); m.className = "msg ancho";
+    const pasos = Number($("aPasos").value);
+    if (!Number.isInteger(pasos) || pasos < 1 || pasos > 50) { m.className = "msg ancho error"; m.textContent = MENSAJES.visitas_no_validas; return; }
+    if (tipoElegido === "premio" && !$("aPremio").value.trim()) { m.className = "msg ancho error"; m.textContent = MENSAJES.falta_premio; return; }
+    if (!(await asegurarSesion())) { pintar(); return; }
+    $("guardarAjustes").disabled = true; m.textContent = "Guardando y actualizando las tarjetas…";
+    try {
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/ajustes`, {
+        method: "POST", headers: { ...cabeceras(), "content-type": "application/json" },
+        body: JSON.stringify({ negocio_id: $("aNegocio").value, tipo: tipoElegido, visitas: pasos, premio: $("aPremio").value,
+          unidad_singular: $("aSingular").value, unidad_plural: $("aPlural").value, programa: $("aPrograma").value }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { m.className = "msg ancho error"; m.textContent = MENSAJES[d.error] || "No se pudo guardar: " + (d.error || r.status); return; }
+      m.textContent = "";
+      aviso(`Guardado. ${d.tarjetas} ${d.tarjetas === 1 ? "tarjeta actualizada" : "tarjetas actualizadas"} en los móviles de tus clientes.`, "ok");
+      $("formAjustes").hidden = true; $("btnAjustes").textContent = "Ajustes"; $("btnAjustes").setAttribute("aria-expanded", "false");
+      await cargarAjustes(); pintar();
+    } catch (e) { m.className = "msg ancho error"; m.textContent = "Sin conexión: " + e.message; }
+    finally { $("guardarAjustes").disabled = false; }
+  });
+
+  // ── Bienvenida con sello ──
+  function bienvenida() {
+    const b = $("bienvenida");
+    $("saludoTitulo").textContent = "¡Bienvenido!";
+    $("saludoTexto").textContent = nombresNegocio ? `Panel de ${nombresNegocio}` : "Listo para sellar";
+    b.hidden = true; void b.offsetWidth; b.hidden = false;
+    if (navigator.vibrate) setTimeout(() => navigator.vibrate(35), 480);
+    setTimeout(() => { b.hidden = true; }, 2400);
+  }
+
+  let corteTimer;
+  function animarCorte(serie, data) {
+    const capa = $("corte"), n = colores[serie] || {};
+    capa.style.setProperty("--c", n.color_etiquetas || "#7c5cff");
+    capa.style.setProperty("--f", n.color_fondo || "#ffffff");
+    const bono = data.tipo === "bono", u = data.unidad_plural || "";
+    $("corteTitulo").textContent = bono ? (data.quedan === 0 ? "Bono terminado" : "¡Sesión registrada!") : data.quedan === 0 ? "¡Premio conseguido!" : `¡Sellado! ${data.sellos}/${data.visitas_para_premio}`;
+    $("corteTexto").textContent = bono
+      ? (data.quedan === 0 ? `A ${data.cliente} ya no le quedan ${u}` : `A ${data.cliente} le quedan ${data.quedan} ${u}`)
+      : data.quedan === 0 ? `${data.cliente} ya puede canjearlo` : `A ${data.cliente} le quedan ${data.quedan}`;
+    capa.hidden = true; void capa.offsetWidth; // reinicia la animación
+    capa.hidden = false;
+    clearTimeout(corteTimer); corteTimer = setTimeout(() => { capa.hidden = true; }, 2900);
+  }
+
+  // ── Tarjeta abierta desde el QR (?t=serie) ──
+  const serieDeTexto = (texto) => {
+    let v = texto.trim();
+    try { const u = new URL(v); v = u.searchParams.get("t") || ""; } catch {}
+    v = v.toLowerCase();
+    return /^[0-9a-f]{16,64}$/.test(v) ? v : null;
+  };
+  let pendiente = serieDeTexto(new URLSearchParams(location.search).get("t") || "");
+  if (pendiente) history.replaceState(null, "", location.pathname);
+  function abrirPendiente() {
+    if (pendiente && sesion && sesionOk) { const s = pendiente; pendiente = null; mostrarFicha(s); }
+    else if (pendiente) $("loginMsg").textContent = "Entra para sellar la tarjeta que has escaneado.";
+  }
+
+  // ── Escáner de QR ──
+  let flujo = null, buscando = false;
+  function cargarJsQR() {
+    if (window.jsQR) return Promise.resolve();
+    return new Promise((ok, ko) => {
+      const s = document.createElement("script");
+      s.src = "vendor/jsqr-1.4.0.js";
+      s.onload = ok; s.onerror = () => ko(new Error("no se pudo cargar el lector de QR"));
+      document.head.appendChild(s);
+    });
+  }
+  async function abrirEscaner() {
+    $("ficha").hidden = true;
+    $("escaner").hidden = false; $("escanerMsg").textContent = "Abriendo la cámara…";
+    try {
+      let detector = null;
+      if ("BarcodeDetector" in window) {
+        try { if ((await BarcodeDetector.getSupportedFormats()).includes("qr_code")) detector = new BarcodeDetector({ formats: ["qr_code"] }); } catch {}
+      }
+      if (!detector) await cargarJsQR();
+      flujo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+      const v = $("video"); v.srcObject = flujo; await v.play();
+      $("escanerMsg").textContent = "Apunta al QR de la tarjeta del cliente";
+      buscando = true;
+      const lienzo = document.createElement("canvas"), ctx = lienzo.getContext("2d", { willReadFrequently: true });
+      const paso = async () => {
+        if (!buscando) return;
+        if (v.readyState >= 2 && v.videoWidth) {
+          let texto = null;
+          if (detector) {
+            try { const r = await detector.detect(v); if (r.length) texto = r[0].rawValue; } catch {}
+          } else {
+            const w = Math.min(640, v.videoWidth), h = Math.round(v.videoHeight * w / v.videoWidth);
+            lienzo.width = w; lienzo.height = h; ctx.drawImage(v, 0, 0, w, h);
+            const r = jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" });
+            if (r) texto = r.data;
+          }
+          if (texto) {
+            const serie = serieDeTexto(texto);
+            if (serie) { cerrarEscaner(); if (navigator.vibrate) navigator.vibrate(60); mostrarFicha(serie); return; }
+            $("escanerMsg").textContent = "Ese QR no es una tarjeta de sellos. Prueba con el de la tarjeta del cliente.";
+          }
+        }
+        requestAnimationFrame(paso);
+      };
+      requestAnimationFrame(paso);
+    } catch (e) {
+      $("escanerMsg").textContent = e.name === "NotAllowedError"
+        ? "No hay permiso para usar la cámara. Actívalo en los ajustes del navegador para esta página."
+        : e.name === "NotFoundError" ? "Este dispositivo no tiene cámara." : "No se pudo abrir la cámara: " + e.message;
+    }
+  }
+  function cerrarEscaner() {
+    buscando = false;
+    if (flujo) flujo.getTracks().forEach((t) => t.stop());
+    flujo = null; $("video").srcObject = null; $("escaner").hidden = true;
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden && flujo) cerrarEscaner(); });
+
+  async function mostrarFicha(serie) {
+    const f = $("ficha"), nom = $("fichaNombre"), det = $("fichaDetalle"), bt = $("fichaBotones");
+    f.hidden = false; nom.textContent = "Buscando la tarjeta…"; det.textContent = ""; bt.textContent = ""; $("fichaCuenta").textContent = ""; $("fichaPuntos").textContent = "";
+    f.scrollIntoView({ behavior: "smooth", block: "center" });
+    const boton = (txt, fn, principal) => { const b = document.createElement("button"); b.className = principal ? "btn principal" : "btn"; b.textContent = txt; b.onclick = fn; bt.appendChild(b); };
+    const otra = () => boton("Escanear otra", abrirEscaner);
+    try {
+      const r = await leer(`tarjetas?select=serie,nombre_cliente,sellos,baja_en,negocio_id,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo)&serie=eq.${encodeURIComponent(serie)}`);
+      if (!r.length) { nom.textContent = "Tarjeta no encontrada"; det.textContent = "No es de tu negocio o se ha borrado."; otra(); return; }
+      const t = r[0], total = t.negocio.visitas_para_premio;
+      if (t.baja_en) { nom.textContent = "Cliente dado de baja"; det.textContent = `Esta tarjeta de ${t.negocio.nombre} se anuló el ${new Date(t.baja_en).toLocaleDateString("es-ES")} y ya no se puede usar.`; otra(); return; }
+      colores[t.serie] = t.negocio;
+      nom.textContent = t.nombre_cliente;
+      const bono = t.negocio.tipo === "bono", quedan = Math.max(0, total - t.sellos);
+      det.textContent = `${t.negocio.nombre} · ` + (bono ? (quedan ? `${quedan} ${unidad(t.negocio, quedan)} disponibles` : "bono terminado") : t.sellos >= total ? "¡tiene el premio!" : `le quedan ${quedan}`);
+      $("fichaCuenta").innerHTML = "";
+      if (bono) $("fichaCuenta").append(String(quedan), Object.assign(document.createElement("small"), { textContent: ` de ${total}` }));
+      else $("fichaCuenta").append(String(t.sellos), Object.assign(document.createElement("small"), { textContent: `/${total}` }));
+      puntos($("fichaPuntos"), t.sellos, total, t.negocio.color_etiquetas, bono);
+      const hacer = (accion) => async (ev) => { const btn = ev.currentTarget; if (await accionar(t.serie, accion, btn)) f.hidden = true; };
+      if (bono) {
+        if (t.sellos >= total) boton("Renovar bono", hacer("canje"), true); else boton(`Usar ${t.negocio.unidad_singular}`, hacer("sello"), true);
+        if (t.sellos > 0 && t.sellos < total) boton("Renovar bono", hacer("canje"));
+      } else if (t.sellos >= total) boton("Canjear premio", hacer("canje"), true); else boton("Sellar visita", hacer("sello"), true);
+      if (t.sellos > 0) boton("Deshacer último", hacer("anulacion"));
+      boton("Pasar a otro móvil", () => pasarAOtroMovil(t.serie, t.nombre_cliente));
+      otra();
+      if (misNegocios.some((n) => n.id === t.negocio_id)) {
+        const b = document.createElement("button"); b.className = "btn peligro"; b.textContent = "Dar de baja";
+        b.onclick = () => darDeBaja(t.serie, t.nombre_cliente); bt.appendChild(b);
+      }
+    } catch (e) {
+      nom.textContent = "No se pudo leer la tarjeta"; det.textContent = MENSAJES[e.message] || e.message; otra();
+    }
+  }
+
+  // ── Dar de baja a un cliente (solo dueños) ──
+  async function darDeBaja(serie, nombre) {
+    const ok = confirm(`¿Dar de baja a ${nombre}?\n\nSe borrarán su nombre y su teléfono, su tarjeta quedará anulada en el móvil y dejará de contar en tu plan. No se puede deshacer.`);
+    if (!ok) return;
+    if (!(await asegurarSesion())) { pintar(); return; }
+    try {
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/baja`, { method: "POST", headers: { ...cabeceras(), "content-type": "application/json" }, body: JSON.stringify({ serie }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { aviso(MENSAJES[d.error] || "No se pudo dar de baja: " + (d.error || r.status), "error"); return; }
+      $("ficha").hidden = true;
+      aviso(`${nombre} se ha dado de baja. Su tarjeta queda anulada.`, "ok");
+      pintar(); if (misNegocios.length) rellenarAjustes();
+    } catch (e) { aviso("Sin conexión: " + e.message, "error"); }
+  }
+
+  // Botón en espera: círculo girando y el resto de botones de la tarjeta bloqueados (evita dobles sellos)
+  const ocupadas = new Set();
+  function enEspera(boton, accion) {
+    if (!boton) return () => {};
+    const grupo = [...(boton.parentElement?.querySelectorAll("button") ?? [boton])];
+    const antes = boton.innerHTML, ancho = boton.offsetWidth;
+    grupo.forEach((b) => (b.disabled = true));
+    boton.style.minWidth = ancho + "px"; boton.classList.add("cargando"); boton.setAttribute("aria-busy", "true");
+    const txt = accion === "canje" ? "Canjeando…" : accion === "anulacion" ? "Deshaciendo…" : "Sellando…";
+    boton.innerHTML = `<span class="giro" aria-hidden="true"></span>${txt}`;
+    return () => { grupo.forEach((b) => (b.disabled = false)); boton.innerHTML = antes; boton.classList.remove("cargando"); boton.removeAttribute("aria-busy"); boton.style.minWidth = ""; };
+  }
+
+  async function accionar(serie, accion, boton) {
+    if (ocupadas.has(serie)) return false;
+    if (!(await asegurarSesion())) { pintar(); return false; }
+    ocupadas.add(serie);
+    const listo = enEspera(boton, accion);
+    let data;
+    try {
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/sellar`, {
+        method: "POST", headers: { ...cabeceras(), "content-type": "application/json" },
+        body: JSON.stringify({ serie, accion }),
+      });
+      data = await r.json().catch(() => ({}));
+      if (!r.ok) { aviso(MENSAJES[data.error] || "No se pudo completar: " + (data.error || data.message || r.status), "error"); return false; }
+    } catch (err) { aviso("Sin conexión con el servidor: " + err.message, "error"); return false; }
+    finally { ocupadas.delete(serie); listo(); }
+
+    const av = data.avisos, g = data.google;
+    const partes = [];
+    if (data.dispositivos > 0) partes.push(av.enviados ? "iPhone actualizado." : `Falló el aviso a iPhone: ${JSON.stringify(av.detalle)}`);
+    if (g && g.estado === 200) partes.push("Android actualizado.");
+    else if (g && g.estado !== 404) partes.push(`Falló Google Wallet: ${g.motivo || g.estado}`);
+    if (!partes.length) partes.push("La tarjeta aún no está guardada en ningún móvil.");
+    const fallo = (data.dispositivos > 0 && !av.enviados) || (g && g.estado !== 200 && g.estado !== 404);
+    const bonoA = data.tipo === "bono";
+    const que = accion === "canje" ? (bonoA ? "bono renovado" : "premio canjeado") : accion === "anulacion" ? (bonoA ? "sesión devuelta" : "sello anulado")
+      : bonoA ? `le quedan ${data.quedan} ${data.unidad_plural || ""}` : `${data.sellos}/${data.visitas_para_premio}`;
+    aviso(`${data.cliente}: ${que}. ${partes.join(" ")}`, fallo ? "error" : "ok");
+    if (accion === "sello") animarCorte(serie, data);
+    pintar();
+    return true;
+  }
+
+  $("entrar").onclick = async () => {
+    const m = $("loginMsg"); m.className = "msg"; m.textContent = "Entrando…"; $("entrar").disabled = true;
+    try {
+      await entrar($("email").value.trim(), $("pass").value);
+      m.textContent = ""; $("pass").value = "";
+      await empezarVerificacion();
+    } catch (err) {
+      m.className = "msg error";
+      m.textContent = err.message === "invalid_credentials" ? "Email o contraseña incorrectos." : "No se pudo entrar: " + err.message;
+    } finally { $("entrar").disabled = false; }
+  };
+  $("pass").addEventListener("keydown", (ev) => { if (ev.key === "Enter") $("entrar").click(); });
+  $("email").addEventListener("keydown", (ev) => { if (ev.key === "Enter") $("pass").focus(); });
+  $("salir").onclick = async () => { await cerrarSesion(); $("ficha").hidden = true; misNegocios = []; $("ajustes").hidden = true; $("seguridad").hidden = true; pintar(); };
+  $("verificar").onclick = verificar;
+  $("codigo").addEventListener("keydown", (ev) => { if (ev.key === "Enter") verificar(); });
+  $("reenviar").onclick = pedirCodigoCorreo;
+  $("otraCuenta").onclick = async () => { await cerrarSesion(); mostrarPaso("clave"); $("email").focus(); };
+  // ── Seguridad de la cuenta ──
+  async function pintarSeguridad() {
+    $("msgSeguridad").textContent = ""; $("appAlta").hidden = true;
+    try {
+      const user = await auth("user");
+      const f = (user.factors || []).find((x) => x.factor_type === "totp" && x.status === "verified");
+      $("appEstado").textContent = f ? "Activada: para entrar te pediremos el código de tu app en lugar del correo." : "Si lo prefieres, en vez del código por correo puedes usar una app como Google Authenticator.";
+      $("appActivar").hidden = !!f; $("appQuitar").hidden = !f;
+    } catch { $("appEstado").textContent = "No se pudo comprobar."; }
+  }
+  $("btnSeguridad").onclick = () => { const s = $("seguridad"), abrir = s.hidden; s.hidden = !abrir; $("btnSeguridad").setAttribute("aria-expanded", String(abrir)); if (abrir) { pintarSeguridad(); s.scrollIntoView({ behavior: "smooth" }); } };
+  $("cerrarSeguridad").onclick = () => { $("seguridad").hidden = true; $("btnSeguridad").setAttribute("aria-expanded", "false"); };
+  $("cerrarTodas").onclick = async () => {
+    if (!confirm("Se cerrará la sesión en todos los móviles y ordenadores donde se haya entrado con tu cuenta, también en este. ¿Continuar?")) return;
+    await cerrarSesion(true); $("seguridad").hidden = true; $("ficha").hidden = true; $("ajustes").hidden = true; misNegocios = [];
+    mostrarPaso("clave"); $("loginMsg").className = "msg ok"; $("loginMsg").textContent = "Listo: se ha cerrado la sesión en todos los dispositivos.";
+  };
+  let altaFactor = null;
+  $("appActivar").onclick = async () => {
+    const m = $("msgSeguridad"); m.className = "msg"; m.textContent = "";
+    try {
+      const user = await auth("user");
+      for (const f of (user.factors || []).filter((x) => x.factor_type === "totp" && x.status !== "verified")) { try { await auth(`factors/${f.id}`, "DELETE"); } catch {} }
+      altaFactor = await auth("factors", "POST", { factor_type: "totp", friendly_name: "OnceMore " + new Date().toISOString().slice(0, 10) });
+      $("appQR").src = altaFactor.totp.qr_code; $("appClave").textContent = altaFactor.totp.secret;
+      $("appAlta").hidden = false; $("appActivar").hidden = true; $("appCodigo").value = ""; $("appCodigo").focus();
+    } catch (e) { m.className = "msg error"; m.textContent = "No se pudo empezar: " + e.message; }
+  };
+  $("appConfirmar").onclick = async () => {
+    const m = $("msgSeguridad"), code = $("appCodigo").value.replace(/\D/g, "");
+    if (code.length !== 6 || !altaFactor) { m.className = "msg error"; m.textContent = "Escribe las 6 cifras que te da la app."; return; }
+    try {
+      const ch = await auth(`factors/${altaFactor.id}/challenge`, "POST", {});
+      const d = await auth(`factors/${altaFactor.id}/verify`, "POST", { challenge_id: ch.id, code });
+      guardar(datosToken(d)); altaFactor = null;
+      m.className = "msg ok"; m.textContent = "App de códigos activada. La próxima vez te pediremos su código.";
+      await pintarSeguridad(); m.className = "msg ok"; m.textContent = "App de códigos activada. La próxima vez te pediremos su código.";
+    } catch (e) { m.className = "msg error"; m.textContent = "El código no es correcto. Revisa la hora del móvil e inténtalo de nuevo."; }
+  };
+  $("appQuitar").onclick = async () => {
+    const m = $("msgSeguridad"); m.className = "msg";
+    if (!confirm("¿Desactivar la app de códigos? Volveremos a enviarte el código por correo.")) return;
+    try {
+      const user = await auth("user");
+      for (const f of (user.factors || []).filter((x) => x.factor_type === "totp")) await auth(`factors/${f.id}`, "DELETE");
+      await pintarSeguridad(); m.className = "msg ok"; m.textContent = "App de códigos desactivada.";
+    } catch (e) { m.className = "msg error"; m.textContent = e.status === 401 || /aal/i.test(e.message) ? "Para desactivarla, sal y vuelve a entrar usando el código de la app." : "No se pudo desactivar: " + e.message; }
+  };
+  $("recargar").onclick = pintar;
+  $("corte").onclick = () => { $("corte").hidden = true; };
+  $("bienvenida").onclick = () => { $("bienvenida").hidden = true; };
+  // Búsqueda manual: enlace o código completo, o el código corto que sale bajo el QR («OnceMore · ABCD1234»)
+  async function buscarCodigo() {
+    const txt = $("serie").value;
+    const s = serieDeTexto(txt);
+    if (s) return mostrarFicha(s);
+    const corto = txt.replace(/oncemore/gi, "").replace(/[^0-9a-f]/gi, "").toLowerCase();
+    if (corto.length < 6) { aviso("Escribe el código que aparece debajo del QR de la tarjeta (8 letras y números).", "error"); return; }
+    try {
+      const r = await leer(`tarjetas?select=serie&serie=like.${corto}*&limit=2`);
+      if (r.length === 1) mostrarFicha(r[0].serie);
+      else aviso(r.length ? "Hay varias tarjetas con ese código: escribe alguna letra más." : "No hay ninguna tarjeta de tu negocio con ese código.", "error");
+    } catch (e) { aviso(MENSAJES[e.message] || "No se pudo buscar: " + e.message, "error"); }
+  }
+  document.querySelector("[data-from-input]").onclick = buscarCodigo;
+  $("serie").addEventListener("keydown", (ev) => { if (ev.key === "Enter") buscarCodigo(); });
+  $("btnEscanear").onclick = abrirEscaner;
+  $("cerrarEscaner").onclick = cerrarEscaner;
+  // ── ¿Has olvidado tu contraseña? ──
+  $("btnOlvido").onclick = () => {
+    const p = $("panelOlvido"), abrir = p.hidden; p.hidden = !abrir; $("btnOlvido").setAttribute("aria-expanded", String(abrir));
+    if (abrir) { $("emailOlvido").value = $("email").value.trim(); $("emailOlvido").focus(); }
+  };
+  $("pedirEnlace").onclick = async () => {
+    const email = $("emailOlvido").value.trim(), m = $("msgOlvido"); m.className = "msg";
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { m.className = "msg error"; m.textContent = "Escribe un email válido."; return; }
+    $("pedirEnlace").disabled = true; m.textContent = "Enviando…";
+    try {
+      // Supabase envía el correo con el enlace (servidor de correo propio); vuelve a restablecer.html
+      const vuelta = new URL("restablecer.html", location.href).href.startsWith("http") ? new URL("restablecer.html", location.href).href : "https://javicas20.github.io/punchweb/restablecer.html";
+      const r = await fetch(`${SUPABASE_URL}/auth/v1/recover?redirect_to=${encodeURIComponent(vuelta)}`, { method: "POST", headers: { apikey: SUPABASE_KEY, "content-type": "application/json" }, body: JSON.stringify({ email }) });
+      if (r.status === 429) { m.className = "msg error"; m.textContent = "Has pedido varios enlaces seguidos. Espera un minuto y vuelve a intentarlo."; return; }
+      if (!r.ok) throw new Error();
+      m.textContent = "Listo. Si el email está registrado, te llegará un correo con un enlace para crear una contraseña nueva. Revisa también la carpeta de spam.";
+    } catch { m.className = "msg error"; m.textContent = "No se pudo enviar. Revisa tu conexión e inténtalo de nuevo."; }
+    finally { $("pedirEnlace").disabled = false; }
+  };
+  (async () => {
+    const vieneDeActivar = location.hash === "#bienvenida";
+    if (vieneDeActivar) history.replaceState(null, "", location.pathname + location.search);
+    await pintar();
+    if (vieneDeActivar && sesionOk) { bienvenida(); setTimeout(abrirPendiente, 2000); } else if (sesionOk || !sesion) abrirPendiente();
+  })();
