@@ -241,16 +241,34 @@
   .historial li.sello .que{color:#3f6355} .historial li.anulacion .que{color:#a0442f}
   li.cliente > div:first-child{cursor:pointer}
   li.cliente > div:first-child:focus-visible{outline:2px solid var(--acento);outline-offset:4px;border-radius:8px}
+  .ficha-vacia{display:none}
+  li.cliente.activo{border-color:var(--acento);box-shadow:0 0 0 2px rgba(85,123,107,.18)}
   /* Ordenador y pantallas grandes: dos columnas (escáner y ficha a la izquierda, clientes a la derecha) */
   @media (min-width:1000px){
     .contenedor{max-width:1220px}
     .login{width:100%;max-width:480px;margin-inline:auto}
-    #app{display:grid!important;grid-template-columns:minmax(0,460px) minmax(0,1fr);align-items:start;gap:18px!important}
+    #app:not([hidden]){display:grid!important;grid-template-columns:minmax(0,460px) minmax(0,1fr);align-items:start;gap:18px!important}
     #app > .barra{grid-column:1/-1}
     #app > section{grid-column:1}
     #app > section.clientes{grid-column:2;grid-row:2/span 20;position:sticky;top:16px}
     #app > section.clientes #lista{max-height:calc(100vh - 210px);overflow:auto;padding-right:4px}
     .ficha .nom{font-size:34px}
+  }
+  /* Pantallas grandes: tres columnas (acciones · clientes · ficha del cliente) */
+  @media (min-width:1280px){
+    .contenedor{max-width:1480px}
+    #app:not([hidden]){grid-template-columns:minmax(0,340px) minmax(0,1fr) minmax(0,440px)}
+    #app > section{grid-column:1}
+    #app > section.clientes{grid-column:2;grid-row:2/span 20}
+    #app > section.ficha,#app > section.ficha-vacia{grid-column:3;grid-row:2/span 20;position:sticky;top:16px;animation:none}
+    #app > section.ficha{max-height:calc(100vh - 32px);overflow:auto}
+    #app > section.ficha:not([hidden]) + .ficha-vacia{display:none}
+    #app > section.ficha[hidden] + .ficha-vacia{display:grid;justify-items:center;text-align:center;gap:8px;padding:48px 28px;color:var(--suave)}
+    .ficha-vacia svg{width:44px;height:44px;color:var(--acento)}
+    .ficha-vacia b{font:400 24px/1.1 var(--display);color:var(--texto)}
+    .ficha-vacia span{font-size:14px;max-width:32ch}
+    .escanear h2{font-size:28px}
+    .historial ol{max-height:none}
   }
   .paso-texto{margin:0;text-align:center;color:var(--suave,#5f6f68);line-height:1.5}
   .seg-bloque{display:grid;gap:8px;padding:14px 0;border-top:1px solid var(--filo)}
@@ -348,6 +366,11 @@
         <p class="resumen-visitas" id="fichaResumen"></p>
         <ol id="fichaLista"></ol>
       </div>
+    </section>
+    <section class="ficha-vacia vidrio" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      <b>Elige un cliente</b>
+      <span>Pulsa en un cliente de la lista o escanea su tarjeta para ver su ficha, sellar o quitar sellos y ver sus visitas.</span>
     </section>
 
     <section class="ajustes vidrio" id="ajustes" hidden aria-labelledby="tituloAjustes">

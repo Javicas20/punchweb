@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "28";
+  const VERSION = "29";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -192,7 +192,7 @@
       for (const t of tarjetas) {
         const total = t.negocio.visitas_para_premio, completa = t.sellos >= total;
         colores[t.serie] = t.negocio;
-        const li = document.createElement("li"); li.className = "cliente";
+        const li = document.createElement("li"); li.className = "cliente" + (t.serie === fichaSerie && !$("ficha").hidden ? " activo" : ""); li.dataset.serie = t.serie;
         const info = document.createElement("div"); info.style.minWidth = "0";
         const nom = document.createElement("div"); nom.className = "nom"; nom.textContent = t.nombre_cliente;
         info.title = "Ver ficha y visitas"; info.tabIndex = 0; info.setAttribute("role", "button"); info.setAttribute("aria-label", `Ver ficha de ${t.nombre_cliente}`);
@@ -491,10 +491,14 @@
   }
   document.addEventListener("visibilitychange", () => { if (document.hidden && flujo) cerrarEscaner(); });
 
+  let fichaSerie = null;
+  const pantallaGrande = () => matchMedia("(min-width:1280px)").matches;
   async function mostrarFicha(serie) {
     const f = $("ficha"), nom = $("fichaNombre"), det = $("fichaDetalle"), bt = $("fichaBotones");
     f.hidden = false; nom.textContent = "Buscando la tarjeta…"; det.textContent = ""; bt.textContent = ""; $("fichaCuenta").textContent = ""; $("fichaPuntos").textContent = "";
-    f.scrollIntoView({ behavior: "smooth", block: "center" });
+    fichaSerie = serie; document.querySelectorAll("li.cliente").forEach((li) => li.classList.toggle("activo", li.dataset.serie === serie));
+    $("fichaHistorial").hidden = true;
+    if (!pantallaGrande()) f.scrollIntoView({ behavior: "smooth", block: "center" });
     const boton = (txt, fn, principal) => { const b = document.createElement("button"); b.className = principal ? "btn principal" : "btn"; b.textContent = txt; b.onclick = fn; bt.appendChild(b); };
     const otra = () => boton("Escanear otra", abrirEscaner);
     try {
@@ -510,7 +514,7 @@
       if (bono) $("fichaCuenta").append(String(quedan), Object.assign(document.createElement("small"), { textContent: ` de ${total}` }));
       else $("fichaCuenta").append(String(t.sellos), Object.assign(document.createElement("small"), { textContent: `/${total}` }));
       puntos($("fichaPuntos"), t.sellos, total, t.negocio.color_etiquetas, bono);
-      const hacer = (accion) => async (ev) => { const btn = ev.currentTarget; if (await accionar(t.serie, accion, btn)) f.hidden = true; };
+      const hacer = (accion) => async (ev) => { const btn = ev.currentTarget; if (await accionar(t.serie, accion, btn)) { if (pantallaGrande()) setTimeout(() => mostrarFicha(t.serie), 400); else f.hidden = true; } };
       if (bono) {
         if (t.sellos >= total) boton("Renovar bono", hacer("canje"), true); else boton(`Usar ${t.negocio.unidad_singular}`, hacer("sello"), true);
         if (t.sellos > 0 && t.sellos < total) boton("Renovar bono", hacer("canje"));
