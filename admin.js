@@ -541,7 +541,7 @@
       const mail = document.createElement("div"); mail.className = "mail"; mail.textContent = m.email;
       const est = document.createElement("div"); est.className = "est";
       est.textContent = (m.rol === "dueno" ? "Dueño" : "Empleado") + " · " + (m.ultimo_acceso ? `último acceso el ${new Date(m.ultimo_acceso).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}` : "todavía no ha entrado")
-        + ` · ${m.sesiones} ${m.sesiones === 1 ? "sesión abierta" : "sesiones abiertas"}` + (m.tiene_app ? " · usa app de códigos" : "");
+        + ` · ${m.sesiones} ${m.sesiones === 1 ? "sesión abierta" : "sesiones abiertas"}`;
       info.append(mail, est);
       const acc = document.createElement("div"); acc.className = "acciones";
       const mkb = (txt, fn) => { const x = document.createElement("button"); x.className = "btn"; x.textContent = txt; x.onclick = fn; acc.appendChild(x); };
@@ -552,10 +552,6 @@
       if (m.sesiones > 0) mkb("Cerrar sus sesiones", async () => {
         if (!confirm(`¿Cerrar todas las sesiones de ${m.email}? Tendrá que volver a entrar con contraseña y código.`)) return;
         try { const n = await rpc("admin_cerrar_sesiones", { p_user: m.user_id }); aviso(`Sesiones cerradas: ${n}.`, "ok"); cargarEquipo(); } catch (err) { aviso(textoError(err), "error"); }
-      });
-      if (m.tiene_app) mkb("Quitar app de códigos", async () => {
-        if (!confirm(`¿Quitar la app de códigos de ${m.email}? Volverá a recibir el código por correo. Hazlo solo si ha perdido el móvil y has comprobado que es esa persona.`)) return;
-        try { await rpc("admin_quitar_app", { p_user: m.user_id }); aviso("App de códigos quitada.", "ok"); cargarEquipo(); } catch (err) { aviso(textoError(err), "error"); }
       });
       mkb("Quitar del equipo", async () => {
         if (!confirm(`¿Quitar a ${m.email} del equipo de ${actual.nombre}? Dejará de poder entrar en su panel.`)) return;

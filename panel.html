@@ -403,21 +403,7 @@
         <p>Cierra la sesión en todos los móviles y ordenadores donde se haya entrado con tu cuenta. Tendrás que volver a entrar aquí también.</p>
         <button class="btn" id="cerrarTodas">Cerrar sesión en todos los dispositivos</button>
       </div>
-      <div class="seg-bloque">
-        <b>App de códigos (opcional)</b>
-        <p id="appEstado">Si lo prefieres, en vez del código por correo puedes usar una app como Google Authenticator.</p>
-        <button class="btn" id="appActivar">Activar app de códigos</button>
-        <div id="appAlta" hidden style="display:grid;gap:12px;justify-items:center">
-          <p>1. Abre tu app de códigos y escanea este QR (o escribe la clave).</p>
-          <img id="appQR" alt="QR para añadir OnceMore a tu app de códigos" width="180" height="180" style="background:#fff;border-radius:12px;padding:8px">
-          <code id="appClave" style="font-size:13px;word-break:break-all;text-align:center"></code>
-          <label class="campo" for="appCodigo" style="width:100%">2. Escribe el código de 6 cifras que te da la app
-            <input id="appCodigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="letter-spacing:.3em;text-align:center">
-          </label>
-          <button class="btn principal ancho" id="appConfirmar">Confirmar</button>
-        </div>
-        <button class="btn" id="appQuitar" hidden>Desactivar app de códigos</button>
-        <p class="msg" id="msgSeguridad" role="status"></p>
+      <p class="msg" id="msgSeguridad" role="status"></p>
       </div>
     </section>
 

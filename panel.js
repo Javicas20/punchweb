@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "30";
+  const VERSION = "31";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -94,8 +94,8 @@
     $("codigo").value = ""; $("codigoMsg").textContent = "";
     let user = {};
     try { user = await auth("user"); } catch (e) { await cerrarSesion(); mostrarPaso("clave"); return; }
-    factorApp = (user.factors || []).find((f) => f.factor_type === "totp" && f.status === "verified") || null;
-    modoCodigo = factorApp ? "app" : "correo";
+    // Los negocios entran siempre con el código del correo (la app de códigos es solo para administración)
+    factorApp = null; modoCodigo = "correo";
     const em = user.email || "", oculto = em.replace(/^(.{2})[^@]*(@.*)$/, "$1•••$2");
     $("codigoTexto").textContent = modoCodigo === "app"
       ? "Abre tu app de códigos (Google Authenticator u otra) y escribe el código de 6 cifras de OnceMore."
@@ -635,52 +635,13 @@
   $("reenviar").onclick = pedirCodigoCorreo;
   $("otraCuenta").onclick = async () => { await cerrarSesion(); mostrarPaso("clave"); $("email").focus(); };
   // ── Seguridad de la cuenta ──
-  async function pintarSeguridad() {
-    $("msgSeguridad").textContent = ""; $("appAlta").hidden = true;
-    try {
-      const user = await auth("user");
-      const f = (user.factors || []).find((x) => x.factor_type === "totp" && x.status === "verified");
-      $("appEstado").textContent = f ? "Activada: para entrar te pediremos el código de tu app en lugar del correo." : "Si lo prefieres, en vez del código por correo puedes usar una app como Google Authenticator.";
-      $("appActivar").hidden = !!f; $("appQuitar").hidden = !f;
-    } catch { $("appEstado").textContent = "No se pudo comprobar."; }
-  }
+  function pintarSeguridad() { $("msgSeguridad").textContent = ""; }
   $("btnSeguridad").onclick = () => { const s = $("seguridad"), abrir = s.hidden; s.hidden = !abrir; $("btnSeguridad").setAttribute("aria-expanded", String(abrir)); if (abrir) { pintarSeguridad(); s.scrollIntoView({ behavior: "smooth" }); } };
   $("cerrarSeguridad").onclick = () => { $("seguridad").hidden = true; $("btnSeguridad").setAttribute("aria-expanded", "false"); };
   $("cerrarTodas").onclick = async () => {
     if (!confirm("Se cerrará la sesión en todos los móviles y ordenadores donde se haya entrado con tu cuenta, también en este. ¿Continuar?")) return;
     await cerrarSesion(true); $("seguridad").hidden = true; $("ficha").hidden = true; $("ajustes").hidden = true; misNegocios = [];
     mostrarPaso("clave"); $("loginMsg").className = "msg ok"; $("loginMsg").textContent = "Listo: se ha cerrado la sesión en todos los dispositivos.";
-  };
-  let altaFactor = null;
-  $("appActivar").onclick = async () => {
-    const m = $("msgSeguridad"); m.className = "msg"; m.textContent = "";
-    try {
-      const user = await auth("user");
-      for (const f of (user.factors || []).filter((x) => x.factor_type === "totp" && x.status !== "verified")) { try { await auth(`factors/${f.id}`, "DELETE"); } catch {} }
-      altaFactor = await auth("factors", "POST", { factor_type: "totp", friendly_name: "OnceMore " + new Date().toISOString().slice(0, 10) });
-      $("appQR").src = altaFactor.totp.qr_code; $("appClave").textContent = altaFactor.totp.secret;
-      $("appAlta").hidden = false; $("appActivar").hidden = true; $("appCodigo").value = ""; $("appCodigo").focus();
-    } catch (e) { m.className = "msg error"; m.textContent = "No se pudo empezar: " + e.message; }
-  };
-  $("appConfirmar").onclick = async () => {
-    const m = $("msgSeguridad"), code = $("appCodigo").value.replace(/\D/g, "");
-    if (code.length !== 6 || !altaFactor) { m.className = "msg error"; m.textContent = "Escribe las 6 cifras que te da la app."; return; }
-    try {
-      const ch = await auth(`factors/${altaFactor.id}/challenge`, "POST", {});
-      const d = await auth(`factors/${altaFactor.id}/verify`, "POST", { challenge_id: ch.id, code });
-      guardar(datosToken(d)); altaFactor = null;
-      m.className = "msg ok"; m.textContent = "App de códigos activada. La próxima vez te pediremos su código.";
-      await pintarSeguridad(); m.className = "msg ok"; m.textContent = "App de códigos activada. La próxima vez te pediremos su código.";
-    } catch (e) { m.className = "msg error"; m.textContent = "El código no es correcto. Revisa la hora del móvil e inténtalo de nuevo."; }
-  };
-  $("appQuitar").onclick = async () => {
-    const m = $("msgSeguridad"); m.className = "msg";
-    if (!confirm("¿Desactivar la app de códigos? Volveremos a enviarte el código por correo.")) return;
-    try {
-      const user = await auth("user");
-      for (const f of (user.factors || []).filter((x) => x.factor_type === "totp")) await auth(`factors/${f.id}`, "DELETE");
-      await pintarSeguridad(); m.className = "msg ok"; m.textContent = "App de códigos desactivada.";
-    } catch (e) { m.className = "msg error"; m.textContent = e.status === 401 || /aal/i.test(e.message) ? "Para desactivarla, sal y vuelve a entrar usando el código de la app." : "No se pudo desactivar: " + e.message; }
   };
   $("recargar").onclick = pintar;
   $("corte").onclick = () => { $("corte").hidden = true; };
