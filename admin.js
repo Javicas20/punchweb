@@ -17,6 +17,7 @@
     radio_no_valido: "Elige un radio válido.",
     limite_equipo: "Cada negocio tiene como mucho un dueño y un empleado (contando invitaciones pendientes). Quita a quien ya está o anula su invitación.",
     miembro_no_encontrado: "Esa persona ya no está en el equipo.",
+    confirmacion_no_valida: "El nombre escrito no coincide: no se ha eliminado nada.",
     plan_no_valido: "Elige un plan válido.",
     meses_no_validos: "Elige cuántos meses se pagan.", importe_no_valido: "El importe no es válido.",
   };
@@ -535,14 +536,14 @@
     try { equipo = await rpc("admin_equipo", { p_negocio: actual.id }); } catch (e) { aviso(textoError(e), "error"); return; }
     if (!equipo.length) { const li = document.createElement("li"); li.textContent = "Todavía no hay nadie en el equipo. Invita al dueño en «Invitar»."; ul.appendChild(li); return; }
     for (const m of equipo) {
-      const li = document.createElement("li");
+      const li = document.createElement("li"); li.className = "miembro";
       const info = document.createElement("div"); info.style.minWidth = "0";
       const mail = document.createElement("div"); mail.className = "mail"; mail.textContent = m.email;
       const est = document.createElement("div"); est.className = "est";
       est.textContent = (m.rol === "dueno" ? "Dueño" : "Empleado") + " · " + (m.ultimo_acceso ? `último acceso el ${new Date(m.ultimo_acceso).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}` : "todavía no ha entrado")
         + ` · ${m.sesiones} ${m.sesiones === 1 ? "sesión abierta" : "sesiones abiertas"}` + (m.tiene_app ? " · usa app de códigos" : "");
       info.append(mail, est);
-      const acc = document.createElement("div"); acc.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end";
+      const acc = document.createElement("div"); acc.className = "acciones";
       const mkb = (txt, fn) => { const x = document.createElement("button"); x.className = "btn"; x.textContent = txt; x.onclick = fn; acc.appendChild(x); };
       mkb("Restablecer contraseña", async () => {
         try { const e = await enlaceRestablecer({ p_user: m.user_id }); cajaEnlace($("enlaceEquipo"), e.email, e.url); $("enlaceEquipo").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
@@ -577,5 +578,21 @@
     finally { $("entrar").disabled = false; }
   };
   $("pass").addEventListener("keydown", (ev) => { if (ev.key === "Enter") $("entrar").click(); });
+  // ── Eliminar negocio (definitivo) ──
+  $("eliminarNegocio").onclick = async () => {
+    if (!actual) return;
+    const escrito = prompt(`Vas a ELIMINAR «${actual.nombre}» para siempre.\n\n· Sus ${actual.tarjetas} tarjetas quedarán anuladas en los móviles.\n· Se borran los nombres de sus clientes.\n· Su equipo deja de poder entrar y su QR de alta deja de funcionar.\n\nNo se puede deshacer. Para confirmar, escribe: ${actual.slug}`);
+    if (escrito === null) return;
+    if (escrito.trim().toLowerCase() !== actual.slug) { aviso(ERRORES.confirmacion_no_valida, "error"); return; }
+    const b = $("eliminarNegocio"); b.disabled = true; b.textContent = "Eliminando…";
+    try {
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/eliminar-negocio`, { method: "POST", headers: { apikey: SUPABASE_KEY, authorization: `Bearer ${sesion.access_token}`, "content-type": "application/json" }, body: JSON.stringify({ negocio_id: actual.id, confirmacion: escrito.trim().toLowerCase() }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(ERRORES[d.error] || d.error || `HTTP ${r.status}`);
+      aviso(`«${actual.nombre}» eliminado. Tarjetas anuladas: ${d.tarjetas} (avisados ${d.iphones} iPhone y ${d.google} en Google Wallet).`, "ok");
+      actual = null; $("detalle").hidden = true; await cargarNegocios();
+    } catch (e) { aviso("No se pudo eliminar: " + e.message, "error"); }
+    finally { b.disabled = false; b.textContent = "Eliminar negocio"; }
+  };
   $("salir").onclick = () => { guardar(null); actual = null; $("detalle").hidden = true; pintar(); };
   pintar();
