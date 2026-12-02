@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "32";
+  const VERSION = "33";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -186,7 +186,7 @@
       const ul = $("lista"); ul.textContent = "";
       if (!tarjetas.length) {
         const li = document.createElement("li"); li.className = "vacio";
-        li.textContent = $("buscar").value.trim() ? "No hay ningún cliente con ese nombre." : "Todavía no hay clientes. Cuando alguien escanee el QR del mostrador, aparecerá aquí.";
+        li.textContent = $("buscar").value.trim() ? "No hay ningún cliente con ese nombre o código." : "Todavía no hay clientes. Cuando alguien escanee el QR del mostrador, aparecerá aquí.";
         ul.appendChild(li);
       }
       for (const t of tarjetas) {
@@ -218,6 +218,9 @@
     const v = $("buscar").value.trim();
     if (!v) return "";
     const texto = v.replace(/[^\p{L}\p{N} ]/gu, "").trim();
+    // El código que sale bajo el QR («OnceMore · ABCD1234»): letras a-f y números, con al menos una cifra
+    const codigo = v.replace(/oncemore/gi, "").replace(/[^0-9a-f]/gi, "").toLowerCase();
+    if (codigo.length >= 6 && /\d/.test(codigo) && !/[g-z]/i.test(v.replace(/oncemore/gi, ""))) return `&serie=like.${codigo}*`;
     return texto ? `&nombre_cliente=ilike.${encodeURIComponent(`*${texto}*`)}` : "";
   }
   let busquedaTimer;
@@ -646,21 +649,6 @@
   $("recargar").onclick = pintar;
   $("corte").onclick = () => { $("corte").hidden = true; };
   $("bienvenida").onclick = () => { $("bienvenida").hidden = true; };
-  // Búsqueda manual: enlace o código completo, o el código corto que sale bajo el QR («OnceMore · ABCD1234»)
-  async function buscarCodigo() {
-    const txt = $("serie").value;
-    const s = serieDeTexto(txt);
-    if (s) return mostrarFicha(s);
-    const corto = txt.replace(/oncemore/gi, "").replace(/[^0-9a-f]/gi, "").toLowerCase();
-    if (corto.length < 6) { aviso("Escribe el código que aparece debajo del QR de la tarjeta (8 letras y números).", "error"); return; }
-    try {
-      const r = await leer(`tarjetas?select=serie&serie=like.${corto}*&limit=2`);
-      if (r.length === 1) mostrarFicha(r[0].serie);
-      else aviso(r.length ? "Hay varias tarjetas con ese código: escribe alguna letra más." : "No hay ninguna tarjeta de tu negocio con ese código.", "error");
-    } catch (e) { aviso(MENSAJES[e.message] || "No se pudo buscar: " + e.message, "error"); }
-  }
-  document.querySelector("[data-from-input]").onclick = buscarCodigo;
-  $("serie").addEventListener("keydown", (ev) => { if (ev.key === "Enter") buscarCodigo(); });
   $("btnEscanear").onclick = abrirEscaner;
   $("cerrarEscaner").onclick = cerrarEscaner;
   // ── ¿Has olvidado tu contraseña? ──

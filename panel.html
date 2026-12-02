@@ -342,13 +342,6 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg>
         Escanear tarjeta
       </button>
-      <details>
-        <summary>¿No funciona la cámara? Escribe el código</summary>
-        <div class="fila">
-          <input id="serie" placeholder="Código bajo el QR (p. ej. AB12CD34)" autocomplete="off">
-          <button class="btn" data-from-input>Buscar</button>
-        </div>
-      </details>
     </section>
 
     <section class="ficha vidrio" id="ficha" hidden aria-live="polite">
@@ -412,7 +405,7 @@
         </button>
       </div>
       <div class="buscar">
-        <input id="buscar" type="search" placeholder="Buscar por nombre" autocomplete="off" inputmode="search">
+        <input id="buscar" type="search" placeholder="Buscar por nombre o código de la tarjeta" autocomplete="off" inputmode="search">
       </div>
       <ul id="lista"></ul>
     </section>
