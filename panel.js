@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "25";
+  const VERSION = "26";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -182,11 +182,11 @@
       const negocios = await leer("negocios?select=nombre");
       nombresNegocio = negocios.map((n) => n.nombre).join(" · ");
       $("negocio").textContent = nombresNegocio || "Sin negocio asignado";
-      const tarjetas = await leer(`tarjetas?select=serie,nombre_cliente,telefono,sellos,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo)${filtroBusqueda()}&baja_en=is.null&order=actualizada_en.desc&limit=50`);
+      const tarjetas = await leer(`tarjetas?select=serie,nombre_cliente,sellos,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo)${filtroBusqueda()}&baja_en=is.null&order=actualizada_en.desc&limit=50`);
       const ul = $("lista"); ul.textContent = "";
       if (!tarjetas.length) {
         const li = document.createElement("li"); li.className = "vacio";
-        li.textContent = $("buscar").value.trim() ? "No hay ningún cliente con ese teléfono o nombre." : "Todavía no hay clientes. Cuando alguien escanee el QR del mostrador, aparecerá aquí.";
+        li.textContent = $("buscar").value.trim() ? "No hay ningún cliente con ese nombre." : "Todavía no hay clientes. Cuando alguien escanee el QR del mostrador, aparecerá aquí.";
         ul.appendChild(li);
       }
       for (const t of tarjetas) {
@@ -195,9 +195,10 @@
         const li = document.createElement("li"); li.className = "cliente";
         const info = document.createElement("div"); info.style.minWidth = "0";
         const nom = document.createElement("div"); nom.className = "nom"; nom.textContent = t.nombre_cliente;
-        nom.title = "Ver ficha"; nom.onclick = () => mostrarFicha(t.serie);
+        info.title = "Ver ficha y visitas"; info.tabIndex = 0; info.setAttribute("role", "button"); info.setAttribute("aria-label", `Ver ficha de ${t.nombre_cliente}`);
+        info.onclick = () => mostrarFicha(t.serie); info.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); mostrarFicha(t.serie); } };
         const sub = document.createElement("div"); sub.className = "sub";
-        sub.textContent = `${t.negocio.nombre} · ${resumen(t)}` + (t.telefono ? ` · ···${t.telefono.slice(-3)}` : "");
+        sub.textContent = `${t.negocio.nombre} · ${resumen(t)}`;
         info.append(nom, sub);
         const acc = document.createElement("div"); acc.className = "acciones";
         const mk = (txt, accion, principal) => { const b = document.createElement("button"); b.className = principal ? "btn principal" : "btn"; b.textContent = txt; b.onclick = () => accionar(t.serie, accion, b); return b; };
@@ -212,16 +213,12 @@
     }
   }
 
-  // ── Búsqueda por teléfono o nombre ──
+  // ── Búsqueda por nombre ──
   function filtroBusqueda() {
     const v = $("buscar").value.trim();
     if (!v) return "";
     const texto = v.replace(/[^\p{L}\p{N} ]/gu, "").trim();
-    const digitos = v.replace(/\D/g, "");
-    const conds = [];
-    if (texto) conds.push(`nombre_cliente.ilike.*${texto}*`);
-    if (digitos.length >= 3) conds.push(`telefono.ilike.*${digitos}*`);
-    return conds.length ? `&or=(${encodeURIComponent(conds.join(","))})` : "";
+    return texto ? `&nombre_cliente=ilike.${encodeURIComponent(`*${texto}*`)}` : "";
   }
   let busquedaTimer;
   $("buscar").addEventListener("input", () => { clearTimeout(busquedaTimer); busquedaTimer = setTimeout(pintar, 300); });
@@ -250,6 +247,7 @@
       const caja = $("qrcaja"); caja.innerHTML = qr.createImgTag(6, 0);
       caja.querySelector("img").alt = "Código QR para recuperar la tarjeta";
       $("textoQR").textContent = `Que ${nombre} escanee este código con su móvil nuevo. Recuperará su tarjeta con todos sus sellos.`;
+      qrActual = { serie, nombre }; $("msgEnviar").textContent = "";
       $("capaQR").hidden = false;
       const fin = new Date(d.expira_en).getTime();
       clearInterval(qrTimer);
@@ -262,6 +260,26 @@
     } catch (e) { aviso("No se pudo generar el código: " + e.message, "error"); }
   }
   $("cerrarQR").onclick = () => { clearInterval(qrTimer); $("capaQR").hidden = true; };
+  // Enviar la tarjeta a quien la haya perdido (WhatsApp, correo…): enlace de 24 horas para un solo móvil.
+  // No hace falta pedirle el teléfono al darse de alta: el negocio se lo manda por donde ya hable con él.
+  let qrActual = null;
+  $("enviarQR").onclick = async () => {
+    if (!qrActual) return;
+    const m = $("msgEnviar"); m.className = "msg"; m.textContent = "Preparando el enlace…";
+    try {
+      if (!(await asegurarSesion())) { pintar(); return; }
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/recuperar`, { method: "POST", headers: { ...cabeceras(), "content-type": "application/json" }, body: JSON.stringify({ serie: qrActual.serie, envio: true }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(MENSAJES[d.error] || d.error || r.status);
+      const texto = `Hola, ${qrActual.nombre.split(" ")[0]}: aquí tienes tu tarjeta de ${nombresNegocio || "nuestro local"} con todos tus sellos. Ábrelo en tu móvil para guardarla (vale 24 horas):`;
+      if (navigator.share) {
+        try { await navigator.share({ title: "Tu tarjeta", text: texto, url: d.url }); m.textContent = "Enlace enviado. Caduca en 24 horas y sirve para un solo móvil."; return; }
+        catch (e) { if (e.name === "AbortError") { m.textContent = ""; return; } }
+      }
+      try { await navigator.clipboard.writeText(`${texto} ${d.url}`); m.className = "msg ok"; m.textContent = "Enlace copiado: pégalo en WhatsApp o en un correo. Caduca en 24 horas."; }
+      catch { m.className = "msg"; m.textContent = d.url; }
+    } catch (e) { m.className = "msg error"; m.textContent = "No se pudo preparar el enlace: " + e.message; }
+  };
 
   // ── Ajustes del programa (solo dueños) ──
   let misNegocios = [], tipoElegido = "premio";
@@ -383,8 +401,13 @@
   let corteTimer;
   function animarCorte(serie, data) {
     const capa = $("corte"), n = colores[serie] || {};
-    capa.style.setProperty("--c", n.color_etiquetas || "#7c5cff");
-    capa.style.setProperty("--f", n.color_fondo || "#ffffff");
+    // Matasellos: negocio arriba, fecha y hora abajo
+    const ahora = new Date(), nombreN = (n.nombre || nombresNegocio || "OnceMore").toUpperCase();
+    $("matNegocio").textContent = nombreN.length > 18 ? nombreN.slice(0, 17) + "…" : nombreN;
+    $("matFecha").textContent = ahora.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }).replace(".", "").toUpperCase() + " · " + ahora.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+    $("sobreNombre").textContent = data.cliente || "";
+    $("sobreNegocio").textContent = n.nombre || nombresNegocio || "";
+    setTimeout(() => { try { navigator.vibrate && navigator.vibrate(35); } catch {} }, 500);
     const bono = data.tipo === "bono", u = data.unidad_plural || "";
     $("corteTitulo").textContent = bono ? (data.quedan === 0 ? "Bono terminado" : "¡Sesión registrada!") : data.quedan === 0 ? "¡Premio conseguido!" : `¡Sellado! ${data.sellos}/${data.visitas_para_premio}`;
     $("corteTexto").textContent = bono
@@ -492,21 +515,46 @@
         if (t.sellos >= total) boton("Renovar bono", hacer("canje"), true); else boton(`Usar ${t.negocio.unidad_singular}`, hacer("sello"), true);
         if (t.sellos > 0 && t.sellos < total) boton("Renovar bono", hacer("canje"));
       } else if (t.sellos >= total) boton("Canjear premio", hacer("canje"), true); else boton("Sellar visita", hacer("sello"), true);
-      if (t.sellos > 0) boton("Deshacer último", hacer("anulacion"));
+      if (t.sellos > 0) boton(bono ? "Devolver una sesión" : "Quitar un sello", hacer("anulacion"));
       boton("Pasar a otro móvil", () => pasarAOtroMovil(t.serie, t.nombre_cliente));
       otra();
       if (misNegocios.some((n) => n.id === t.negocio_id)) {
         const b = document.createElement("button"); b.className = "btn peligro"; b.textContent = "Dar de baja";
         b.onclick = () => darDeBaja(t.serie, t.nombre_cliente); bt.appendChild(b);
       }
+      cargarHistorial(t.serie, t.negocio);
     } catch (e) {
       nom.textContent = "No se pudo leer la tarjeta"; det.textContent = MENSAJES[e.message] || e.message; otra();
     }
   }
 
+  // ── Historial de visitas del cliente (fecha, día y hora de cada sello) ──
+  async function cargarHistorial(serie, n) {
+    const caja = $("fichaHistorial"), ol = $("fichaLista"); ol.textContent = ""; $("fichaResumen").textContent = "Cargando…"; caja.hidden = false;
+    try {
+      const filas = await rpc("historial_tarjeta", { p_serie: serie });
+      const bono = n.tipo === "bono";
+      const nombreTipo = { sello: bono ? "Sesión usada" : "Sello", canje: bono ? "Bono renovado" : "Premio canjeado", anulacion: bono ? "Sesión devuelta" : "Sello quitado", alta: "Se dio de alta" };
+      const visitas = filas.filter((f) => f.tipo === "sello");
+      const fmtDia = (d) => d.toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+      const fmtHora = (d) => d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+      $("fichaResumen").textContent = visitas.length
+        ? `${visitas.length} ${visitas.length === 1 ? "visita" : "visitas"} · última el ${fmtDia(new Date(visitas[0].fecha))} a las ${fmtHora(new Date(visitas[0].fecha))}`
+        : "Todavía no tiene visitas selladas.";
+      for (const f of filas) {
+        const d = new Date(f.fecha), li = document.createElement("li"); li.className = f.tipo;
+        const dia = document.createElement("span"); dia.className = "dia"; dia.textContent = `${fmtDia(d)}, ${fmtHora(d)}`;
+        const que = document.createElement("span"); que.className = "que"; que.textContent = nombreTipo[f.tipo] + (f.tipo !== "alta" ? ` · ${f.quien}` : "");
+        const num = document.createElement("span"); num.className = "n";
+        num.textContent = f.tipo === "alta" ? "" : bono ? `quedan ${Math.max(0, n.visitas_para_premio - f.sellos_tras)}` : `${f.sellos_tras}/${n.visitas_para_premio}`;
+        li.append(dia, que, num); ol.appendChild(li);
+      }
+    } catch (e) { $("fichaResumen").textContent = "No se pudo cargar el historial."; }
+  }
+
   // ── Dar de baja a un cliente (solo dueños) ──
   async function darDeBaja(serie, nombre) {
-    const ok = confirm(`¿Dar de baja a ${nombre}?\n\nSe borrarán su nombre y su teléfono, su tarjeta quedará anulada en el móvil y dejará de contar en tu plan. No se puede deshacer.`);
+    const ok = confirm(`¿Dar de baja a ${nombre}?\n\nSe borrará su nombre, su tarjeta quedará anulada en el móvil y dejará de contar en tu plan. No se puede deshacer.`);
     if (!ok) return;
     if (!(await asegurarSesion())) { pintar(); return; }
     try {

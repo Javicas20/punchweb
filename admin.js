@@ -15,7 +15,8 @@
     usuario_no_encontrado: "No hay ninguna cuenta con ese email.",
     ubicacion_no_valida: "Esas coordenadas no son válidas. En Google Maps, mantén pulsado el local y copia los dos números (latitud, longitud).",
     radio_no_valido: "Elige un radio válido.",
-    limite_equipo: "El equipo ya tiene todas las personas que permite su plan (contando invitaciones pendientes). Sube el plan o anula una invitación.",
+    limite_equipo: "Cada negocio tiene como mucho un dueño y un empleado (contando invitaciones pendientes). Quita a quien ya está o anula su invitación.",
+    miembro_no_encontrado: "Esa persona ya no está en el equipo.",
     plan_no_valido: "Elige un plan válido.",
     meses_no_validos: "Elige cuántos meses se pagan.", importe_no_valido: "El importe no es válido.",
   };
@@ -538,14 +539,28 @@
       const info = document.createElement("div"); info.style.minWidth = "0";
       const mail = document.createElement("div"); mail.className = "mail"; mail.textContent = m.email;
       const est = document.createElement("div"); est.className = "est";
-      est.textContent = (m.rol === "dueno" ? "Dueño" : "Empleado") + " · " + (m.ultimo_acceso ? `último acceso el ${new Date(m.ultimo_acceso).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}` : "todavía no ha entrado");
+      est.textContent = (m.rol === "dueno" ? "Dueño" : "Empleado") + " · " + (m.ultimo_acceso ? `último acceso el ${new Date(m.ultimo_acceso).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}` : "todavía no ha entrado")
+        + ` · ${m.sesiones} ${m.sesiones === 1 ? "sesión abierta" : "sesiones abiertas"}` + (m.tiene_app ? " · usa app de códigos" : "");
       info.append(mail, est);
-      const b = document.createElement("button"); b.className = "btn"; b.textContent = "Restablecer contraseña";
-      b.onclick = async () => {
+      const acc = document.createElement("div"); acc.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end";
+      const mkb = (txt, fn) => { const x = document.createElement("button"); x.className = "btn"; x.textContent = txt; x.onclick = fn; acc.appendChild(x); };
+      mkb("Restablecer contraseña", async () => {
         try { const e = await enlaceRestablecer({ p_user: m.user_id }); cajaEnlace($("enlaceEquipo"), e.email, e.url); $("enlaceEquipo").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
         catch (err) { aviso(textoError(err), "error"); }
-      };
-      li.append(info, b); ul.appendChild(li);
+      });
+      if (m.sesiones > 0) mkb("Cerrar sus sesiones", async () => {
+        if (!confirm(`¿Cerrar todas las sesiones de ${m.email}? Tendrá que volver a entrar con contraseña y código.`)) return;
+        try { const n = await rpc("admin_cerrar_sesiones", { p_user: m.user_id }); aviso(`Sesiones cerradas: ${n}.`, "ok"); cargarEquipo(); } catch (err) { aviso(textoError(err), "error"); }
+      });
+      if (m.tiene_app) mkb("Quitar app de códigos", async () => {
+        if (!confirm(`¿Quitar la app de códigos de ${m.email}? Volverá a recibir el código por correo. Hazlo solo si ha perdido el móvil y has comprobado que es esa persona.`)) return;
+        try { await rpc("admin_quitar_app", { p_user: m.user_id }); aviso("App de códigos quitada.", "ok"); cargarEquipo(); } catch (err) { aviso(textoError(err), "error"); }
+      });
+      mkb("Quitar del equipo", async () => {
+        if (!confirm(`¿Quitar a ${m.email} del equipo de ${actual.nombre}? Dejará de poder entrar en su panel.`)) return;
+        try { await rpc("admin_quitar_miembro", { p_negocio: actual.id, p_user: m.user_id }); aviso("Quitado del equipo.", "ok"); cargarEquipo(); cargarNegocios(); } catch (err) { aviso(textoError(err), "error"); }
+      });
+      li.append(info, acc); ul.appendChild(li);
     }
   }
 

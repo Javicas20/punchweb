@@ -200,32 +200,58 @@
   .escaner .panel{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));padding:16px;display:grid;gap:12px;border-radius:22px;background:var(--vidrio-fuerte)}
   .escaner .panel p{margin:0;text-align:center;font-weight:600}
 
-  /* Animación de corte al sellar (colores del negocio) */
-  .corte{position:fixed;inset:0;z-index:75;display:grid;place-items:center;background:rgba(14,20,17,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer}
-  .corte .escena{position:relative;width:220px;height:260px;display:grid;justify-items:center}
-  .sello{position:relative;width:180px;height:180px}
-  .mitad{position:absolute;inset:0;border-radius:50%;border:5px dashed var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
-  .izq{transform-origin:50% 100%;clip-path:inset(-10px 50% -10px -10px);animation:sepIzq .55s .95s cubic-bezier(.3,.7,.4,1) forwards}
-  .der{transform-origin:50% 100%;clip-path:inset(-10px -10px -10px 50%);animation:sepDer .55s .95s cubic-bezier(.3,.7,.4,1) forwards}
-  .linea{position:absolute;left:calc(50% - 1.5px);top:-12px;width:3px;height:204px;background:var(--c);transform-origin:top;transform:scaleY(0);animation:linea .85s .1s linear forwards,fuera .2s .95s forwards;box-shadow:0 0 10px var(--c)}
-  .tijeras{position:absolute;left:calc(50% - 34px);top:-70px;width:68px;height:68px;color:#fff;transform:rotate(90deg);animation:bajar .85s .1s linear forwards,fuera .25s 1s forwards;filter:drop-shadow(0 0 8px var(--c))}
-  .tijeras .a{transform-origin:12px 12px;animation:hojaA .17s 5 alternate ease-in-out}
-  .tijeras .b{transform-origin:12px 12px;animation:hojaB .17s 5 alternate ease-in-out}
-  .nuevo{position:absolute;inset:16px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:var(--f);transform:scale(0);animation:pop .45s 1.25s cubic-bezier(.2,1.6,.4,1) forwards}
-  .nuevo svg{width:64px;height:64px}
-  .rotulo{margin-top:22px;color:#fff;text-align:center;opacity:0;animation:aparecer .3s 1.45s forwards}
+  /* Animación al sellar: matasellos de OnceMore sobre un sobre */
+  .corte{position:fixed;inset:0;z-index:75;display:grid;place-items:center;background:rgba(14,20,17,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer;padding:20px}
+  .corte .escena{position:relative;width:min(340px,100%);display:grid;justify-items:center}
+  .sobre{position:relative;width:100%;aspect-ratio:16/10;border-radius:14px;background:#fbf8f1;box-shadow:0 30px 60px rgba(0,0,0,.35);overflow:hidden;animation:sobreEntra .35s cubic-bezier(.2,.9,.3,1.1) both,sobreGolpe .28s .5s ease-out}
+  .sobre::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-45deg,#c9a24d 0 10px,transparent 10px 20px,#557b6b 20px 30px,transparent 30px 40px);-webkit-mask:linear-gradient(#000,#000) top/100% 7px no-repeat,linear-gradient(#000,#000) bottom/100% 7px no-repeat;mask:linear-gradient(#000,#000) top/100% 7px no-repeat,linear-gradient(#000,#000) bottom/100% 7px no-repeat;opacity:.55}
+  .sobre .para{position:absolute;left:24px;bottom:26px;right:24px;color:#1b2e27}
+  .sobre .para small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7b8a83}
+  .sobre .para b{display:block;font:400 26px/1.1 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sobre .para span{display:block;font-size:13px;color:#5f6f68;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-top:1px solid rgba(27,46,39,.15);margin-top:6px;padding-top:6px}
+  .franqueo{position:absolute;right:22px;top:22px;width:62px;height:74px;background:#fff;display:grid;place-items:center;outline:3px dotted #fbf8f1;outline-offset:-1px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .franqueo i{position:absolute;inset:6px;background:#1b2e27;border-radius:3px}
+  .franqueo svg{position:relative;width:38px;height:38px;color:#a9cbb9}
+  .mat-tinta{position:absolute;right:6px;top:4px;width:250px;height:125px;color:#24493c;opacity:0;transform:scale(1.18) rotate(-9deg);transform-origin:70% 45%;animation:tinta .2s .5s ease-out forwards;mix-blend-mode:multiply}
+  .mat-tinta text{font:700 11px var(--cuerpo);letter-spacing:.16em;fill:currentColor}
+  .mango{position:absolute;z-index:3;right:40px;top:-150px;width:92px;height:150px;animation:mangoBaja .5s .05s cubic-bezier(.55,0,.9,.4) forwards,mangoSube .4s .62s cubic-bezier(.2,.7,.3,1) forwards}
+  .mango .palo{position:absolute;left:30px;top:0;width:32px;height:92px;border-radius:16px 16px 6px 6px;background:linear-gradient(90deg,#8a5a32,#b8834f 45%,#7a4c28)}
+  .mango .pie{position:absolute;left:0;top:88px;width:92px;height:30px;border-radius:8px;background:linear-gradient(#2b3530,#1b2e27)}
+  .mango .goma{position:absolute;left:4px;top:116px;width:84px;height:10px;border-radius:0 0 6px 6px;background:#2f5446}
+  .rotulo{margin-top:22px;color:#fff;text-align:center;opacity:0;animation:aparecer .3s .85s forwards}
   .rotulo strong{display:block;font:400 30px/1.15 var(--display)} .rotulo span{font-size:15px;opacity:.85}
-  @keyframes bajar{from{top:-70px}to{top:170px}}
-  @keyframes linea{to{transform:scaleY(1)}}
-  @keyframes hojaA{from{transform:rotate(14deg)}to{transform:rotate(-2deg)}}
-  @keyframes hojaB{from{transform:rotate(-14deg)}to{transform:rotate(2deg)}}
-  @keyframes sepIzq{to{transform:translate(-70px,40px) rotate(-24deg);opacity:0}}
-  @keyframes sepDer{to{transform:translate(70px,40px) rotate(24deg);opacity:0}}
-  @keyframes fuera{to{opacity:0}}
-  @keyframes pop{to{transform:scale(1)}}
+  @keyframes sobreEntra{from{transform:translateY(30px) scale(.94);opacity:0}}
+  @keyframes sobreGolpe{0%{transform:translateY(0) scale(1)}35%{transform:translateY(5px) scale(.985) rotate(-.6deg)}70%{transform:translateY(-2px) rotate(.3deg)}100%{transform:none}}
+  @keyframes mangoBaja{to{top:-14px}}
+  @keyframes mangoSube{from{top:-14px;opacity:1}to{top:-190px;opacity:0}}
+  @keyframes tinta{to{opacity:.9;transform:scale(1) rotate(-9deg)}}
+  @media (prefers-reduced-motion:reduce){.mango{display:none}.mat-tinta{opacity:.9;transform:rotate(-9deg)}}
 
   .sinjs{position:relative;z-index:2;margin:16px;padding:12px 14px;border-radius:14px;background:#f6dcd8;color:#7a2a20;font-weight:600}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}}
+  .historial{border-top:1px solid var(--filo);padding-top:12px;display:grid;gap:8px}
+  .historial h4{margin:0;font:400 20px/1 var(--display)}
+  .resumen-visitas{margin:0;font-size:13px;color:var(--suave)}
+  .historial ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;max-height:300px;overflow:auto}
+  .historial li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:7px 2px;border-bottom:1px dashed var(--filo);font-size:14px}
+  .historial li:last-child{border-bottom:0}
+  .historial .dia{font-variant-numeric:tabular-nums;color:var(--texto);white-space:nowrap}
+  .historial .que{color:var(--suave);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .historial .n{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+  .historial li.sello .que{color:#3f6355} .historial li.anulacion .que{color:#a0442f}
+  li.cliente > div:first-child{cursor:pointer}
+  li.cliente > div:first-child:focus-visible{outline:2px solid var(--acento);outline-offset:4px;border-radius:8px}
+  /* Ordenador y pantallas grandes: dos columnas (escáner y ficha a la izquierda, clientes a la derecha) */
+  @media (min-width:1000px){
+    .contenedor{max-width:1220px}
+    .login{width:100%;max-width:480px;margin-inline:auto}
+    #app{display:grid!important;grid-template-columns:minmax(0,460px) minmax(0,1fr);align-items:start;gap:18px!important}
+    #app > .barra{grid-column:1/-1}
+    #app > section{grid-column:1}
+    #app > section.clientes{grid-column:2;grid-row:2/span 20;position:sticky;top:16px}
+    #app > section.clientes #lista{max-height:calc(100vh - 210px);overflow:auto;padding-right:4px}
+    .ficha .nom{font-size:34px}
+  }
   .paso-texto{margin:0;text-align:center;color:var(--suave,#5f6f68);line-height:1.5}
   .seg-bloque{display:grid;gap:8px;padding:14px 0;border-top:1px solid var(--filo)}
   .seg-bloque p{margin:0;color:var(--suave,#5f6f68);font-size:14px;line-height:1.5}
@@ -317,6 +343,11 @@
       </div>
       <div class="puntos" id="fichaPuntos" aria-hidden="true"></div>
       <div class="btns" id="fichaBotones"></div>
+      <div class="historial" id="fichaHistorial" hidden>
+        <h4>Visitas</h4>
+        <p class="resumen-visitas" id="fichaResumen"></p>
+        <ol id="fichaLista"></ol>
+      </div>
     </section>
 
     <section class="ajustes vidrio" id="ajustes" hidden aria-labelledby="tituloAjustes">
@@ -375,7 +406,7 @@
         </button>
       </div>
       <div class="buscar">
-        <input id="buscar" type="search" placeholder="Buscar por teléfono o nombre" autocomplete="off" inputmode="search">
+        <input id="buscar" type="search" placeholder="Buscar por nombre" autocomplete="off" inputmode="search">
       </div>
       <ul id="lista"></ul>
     </section>
@@ -390,6 +421,8 @@
     <p id="textoQR"></p>
     <div class="qrcaja" id="qrcaja"></div>
     <p>Caduca en <span class="tiempo" id="tiempoQR">15:00</span> · para un solo móvil</p>
+    <button class="btn principal ancho" id="enviarQR">¿No está aquí? Enviarle el enlace</button>
+    <p class="msg" id="msgEnviar" role="status" style="margin:0"></p>
     <button class="btn ancho" id="cerrarQR">Cerrar</button>
   </div>
 </div>
@@ -416,15 +449,28 @@
 
 <div class="corte" id="corte" hidden aria-live="polite">
   <div class="escena">
-    <div class="sello">
-      <div class="mitad izq"></div><div class="mitad der"></div>
-      <div class="linea"></div>
-      <svg class="tijeras" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-        <g class="a"><circle cx="6" cy="6" r="3"/><path d="M8.1 8.1 20 20"/></g>
-        <g class="b"><circle cx="6" cy="18" r="3"/><path d="M8.1 15.9 20 4"/></g>
+    <div class="sobre" aria-hidden="true">
+      <div class="franqueo"><i></i><svg><use href="#logoMarca"/></svg></div>
+      <svg class="mat-tinta" viewBox="0 0 250 125">
+        <defs>
+          <filter id="tintaGastada"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1 1.3"/><feComposite in="SourceGraphic" operator="in"/></filter>
+          <path id="arcoArriba" d="M128,62 a46,46 0 1,1 92,0"/><path id="arcoAbajo" d="M122,62 a52,52 0 0,0 104,0"/>
+        </defs>
+        <g filter="url(#tintaGastada)">
+          <circle cx="174" cy="62" r="57" fill="none" stroke="currentColor" stroke-width="3.5"/>
+          <circle cx="174" cy="62" r="40" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <text><textPath href="#arcoArriba" startOffset="50%" text-anchor="middle" id="matNegocio">ONCEMORE</textPath></text>
+          <text><textPath href="#arcoAbajo" startOffset="50%" text-anchor="middle" id="matFecha"></textPath></text>
+          <svg x="150" y="38" width="48" height="48" viewBox="0 0 200 200"><use href="#logoMarca"/></svg>
+          <g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round">
+            <path d="M2 32q9-9 18 0t18 0 18 0 18 0 18 0 18 0"/><path d="M2 50q9-9 18 0t18 0 18 0 18 0 18 0 18 0"/>
+            <path d="M2 68q9-9 18 0t18 0 18 0 18 0 18 0 18 0"/><path d="M2 86q9-9 18 0t18 0 18 0 18 0 18 0 18 0"/>
+          </g>
+        </g>
       </svg>
-      <div class="nuevo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg></div>
+      <div class="para"><small>Sellado para</small><b id="sobreNombre"></b><span id="sobreNegocio"></span></div>
     </div>
+    <div class="mango" aria-hidden="true"><div class="palo"></div><div class="pie"></div><div class="goma"></div></div>
     <div class="rotulo"><strong id="corteTitulo"></strong><span id="corteTexto"></span></div>
   </div>
 </div>
