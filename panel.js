@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "39";
+  const VERSION = "40";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -373,7 +373,7 @@
     const cifras = document.createElement("div"); cifras.className = "cifras";
     const cifra = (k, v, nota) => { const d = document.createElement("div"); d.className = "cifra"; d.append(Object.assign(document.createElement("span"), { textContent: k }), Object.assign(document.createElement("b"), { textContent: v })); if (nota) d.append(Object.assign(document.createElement("small"), { textContent: nota })); cifras.appendChild(d); };
     const fechaCorta = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }).replace(".", "");
-    cifra("Plan", NOMBRE_PLAN[u.plan] || u.plan, PRECIO_PLAN[u.plan] ? `${PRECIO_PLAN[u.plan]} € al mes` : "sin coste");
+    cifra("Plan", NOMBRE_PLAN[u.plan] || u.plan, PRECIO_PLAN[u.plan] ? `${PRECIO_PLAN[u.plan]} € al mes + IVA` : "sin coste");
     cifra("Tarjetas activas", `${fmtNum(u.tarjetas)} de ${fmtNum(u.limite_tarjetas)}`);
     if (u.plan !== "gratis") cifra(u.metodo_pago === "stripe" ? "Próximo cobro" : "Pagado hasta", u.pagado_hasta ? fechaCorta(u.pagado_hasta) : "—");
     if (u.plan !== "gratis") cifra("Forma de pago", u.metodo_pago === "stripe" ? "Tarjeta" : "Transferencia");
@@ -414,7 +414,7 @@
       msg.className = "msg"; msg.textContent = "";
       const portal = nombre === "stripe-portal";
       dialogoPago("ir", portal ? "Abriendo tu suscripción" : "Preparando tu pago seguro",
-        portal ? "Te llevamos a Stripe para cambiar de plan o de tarjeta, o ver tus facturas." : `Plan ${NOMBRE_PLAN[cuerpo.plan]} · ${PRECIO_PLAN[cuerpo.plan]} € al mes. Te llevamos a Stripe, la plataforma de pago.`);
+        portal ? "Te llevamos a Stripe para cambiar de plan o de tarjeta, o ver tus facturas." : `Plan ${NOMBRE_PLAN[cuerpo.plan]} · ${PRECIO_PLAN[cuerpo.plan]} € al mes + IVA. Te llevamos a Stripe, la plataforma de pago.`);
       try { try { sessionStorage.setItem("oncemore-pago-negocio", id); } catch {} const d = await llamarFuncion(nombre, cuerpo); setTimeout(() => { location.href = d.url; }, 900); }
       catch (e) { cerrarDialogoPago(); msg.className = "msg error"; msg.textContent = TEXTO_PAGO[e.message] || "No se pudo abrir el pago: " + e.message; document.querySelectorAll("#vistaPlan .btn").forEach((b) => { b.disabled = false; }); }
     };
@@ -430,7 +430,7 @@
     for (const k of ["gratis", "semilla", "tallo", "brote", "raiz"]) {
       const li = document.createElement("li"); if (k === u.plan) li.className = "actual";
       li.append(Object.assign(document.createElement("span"), { className: "nombre", textContent: NOMBRE_PLAN[k] }),
-        Object.assign(document.createElement("span"), { className: "precio", textContent: PRECIO_PLAN[k] ? `${PRECIO_PLAN[k]} € al mes` : "0 €" }),
+        Object.assign(document.createElement("span"), { className: "precio", textContent: PRECIO_PLAN[k] ? `${PRECIO_PLAN[k]} € al mes + IVA` : "0 €" }),
         Object.assign(document.createElement("span"), { className: "limite", textContent: `Hasta ${fmtNum(LIMITE_PLAN[k])} tarjetas` }));
       if (k === u.plan) li.append(Object.assign(document.createElement("span"), { className: "tuyo", textContent: "✓ Tu plan" }));
       else if (k !== "gratis" && conTarjeta && !suscrito) {
