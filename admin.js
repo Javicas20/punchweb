@@ -209,7 +209,7 @@
     const atencion = negocios.filter(necesitaAtencion);
     cifras($("cifras"), [
       ["Negocios", fmt(negocios.length), `${dePago} de pago · ${negocios.length - dePago} gratis`],
-      ["Tarjetas activas", fmt(tarjetas), "en los móviles de sus clientes"],
+      ["Tarjetas activas", fmt(tarjetas), "clientes de los últimos 6 meses"],
       ["Cuotas al mes", `${fmt(cuotaMes(negocios))} €`, "planes de pago, sin IVA"],
       ["Necesitan atención", fmt(atencion.length), atencion.length ? "mira la lista de abajo" : "todo en orden"],
     ]);
