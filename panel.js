@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "34";
+  const VERSION = "35";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -337,7 +337,45 @@
       n.textContent = pct >= 1 ? "Has llegado al máximo: tus clientes no pueden crear tarjetas nuevas. Escríbenos para ampliar el plan." : "Te quedan pocas tarjetas en tu plan. Escríbenos si quieres ampliarlo.";
       c.appendChild(n);
     }
+    pintarPagoTarjeta(c, u, id);
   }
+  // ── Pago con tarjeta (Stripe). Solo aparece cuando Stripe está activo en el servidor ──
+  const PRECIO_PLAN = { semilla: 29, tallo: 49, brote: 70, raiz: 99 };
+  let stripeActivo = null;
+  async function llamarFuncion(nombre, cuerpo) {
+    if (!(await asegurarSesion())) throw new Error("sin_sesion");
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/${nombre}`, { method: "POST", headers: { ...cabeceras(), "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
+    const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`); return d;
+  }
+  const TEXTO_PAGO = { pagos_no_activos: "El pago con tarjeta todavía no está disponible.", ya_suscrito: "Ya tienes una suscripción con tarjeta: gestiónala desde «Gestionar mi suscripción».", stripe_no_disponible: "No se pudo conectar con el sistema de pago. Inténtalo en un momento.", no_autorizado: "Solo el dueño del negocio puede gestionar el pago." };
+  async function pintarPagoTarjeta(c, u, id) {
+    if (stripeActivo === null) { try { stripeActivo = !!(await llamarFuncion("stripe-checkout", { accion: "estado" })).activo; } catch { stripeActivo = false; } }
+    if (!stripeActivo) return;
+    const caja = document.createElement("div"); caja.className = "pago-tarjeta";
+    const msg = document.createElement("p"); msg.className = "msg"; msg.setAttribute("role", "status");
+    const ir = async (boton, nombre, cuerpo) => {
+      boton.disabled = true; msg.className = "msg"; msg.textContent = "Abriendo el pago seguro…";
+      try { const d = await llamarFuncion(nombre, cuerpo); location.href = d.url; }
+      catch (e) { msg.className = "msg error"; msg.textContent = TEXTO_PAGO[e.message] || "No se pudo abrir el pago: " + e.message; boton.disabled = false; }
+    };
+    if (u.con_stripe && u.metodo_pago === "stripe") {
+      const b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = "Gestionar mi suscripción";
+      b.onclick = () => ir(b, "stripe-portal", { negocio_id: id });
+      const t = document.createElement("span"); t.className = "nota"; t.textContent = "Pagas con tarjeta: puedes cambiar la tarjeta, ver tus facturas o darte de baja.";
+      caja.append(t, b);
+    } else {
+      const sel = document.createElement("select"); sel.setAttribute("aria-label", "Plan que quieres pagar");
+      for (const [k, v] of Object.entries(PRECIO_PLAN)) { const o = document.createElement("option"); o.value = k; o.textContent = `${NOMBRE_PLAN[k]} · ${v} €/mes`; if (k === (u.plan === "gratis" ? "semilla" : u.plan)) o.selected = true; sel.appendChild(o); }
+      const b = document.createElement("button"); b.className = "btn principal"; b.type = "button"; b.textContent = "Pagar con tarjeta";
+      b.onclick = () => ir(b, "stripe-checkout", { negocio_id: id, plan: sel.value });
+      const fila = document.createElement("div"); fila.className = "fila-pago"; fila.append(sel, b);
+      caja.append(fila);
+    }
+    caja.append(msg); c.appendChild(caja);
+  }
+  // Vuelta desde la página de pago de Stripe
+  { const pago = new URLSearchParams(location.search).get("pago");
+    if (pago) { history.replaceState(null, "", location.pathname); setTimeout(() => aviso(pago === "ok" ? "¡Gracias! Pago recibido: tu plan se actualizará en unos segundos." : "Has cancelado el pago. No se ha cobrado nada.", pago === "ok" ? "ok" : ""), 1200); } }
   function elegirTipo(t) {
     tipoElegido = t;
     document.querySelectorAll(".tipos button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tipo === t)));
