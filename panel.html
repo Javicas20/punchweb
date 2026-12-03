@@ -300,9 +300,16 @@
   .datos{margin:0;display:grid;gap:10px}
   .datos div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--filo)}
   .datos dt{color:var(--suave);font-size:14px} .datos dd{margin:0;font-weight:600;overflow-wrap:anywhere}
-  .cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
   .cifra{padding:12px 14px;border-radius:14px;border:1px solid var(--filo);background:#fafcfb}
-  .cifra span{display:block;font-size:13px;color:var(--suave)} .cifra b{display:block;margin-top:2px;font:600 20px/1.2 var(--display);color:var(--tinta,#1b2e27)}
+  #planActual{display:grid;gap:12px}
+  #msgPago:empty,#msgAjustes:empty,#msgSeguridad:empty{display:none}
+  .planes li .btn{align-self:end}
+  .planes li{grid-template-rows:auto auto 1fr auto}
+  @media (min-width:700px){.vista-estrecha .ajustes{padding:24px;gap:16px}}
+  .cifra{display:grid;gap:2px;align-content:start}
+  .cifra span{display:block;font-size:13px;color:var(--suave)} .cifra b{display:block;font:600 19px/1.25 var(--display);color:var(--tinta,#1b2e27);overflow-wrap:anywhere}
+  .cifra small{display:block;font-size:13px;color:var(--suave)}
   .planes{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:10px}
   .planes li{display:grid;gap:4px;align-content:start;padding:14px;border-radius:14px;border:1px solid var(--filo);background:#fff}
   .planes li.actual{border-color:var(--tinta,#1b2e27);box-shadow:0 0 0 3px rgba(27,46,39,.08)}
@@ -567,6 +574,6 @@
   </div>
 </div>
 
-<script src="panel.js"></script>
+<script src="panel.js?v=38"></script>
 </body>
 </html>

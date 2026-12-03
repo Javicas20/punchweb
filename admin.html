@@ -101,7 +101,7 @@
   .rejilla{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
   @media (max-width:560px){.rejilla{grid-template-columns:minmax(0,1fr)}}
   .rejilla .ancho{grid-column:1/-1}
-  .campo small{font-weight:400;color:var(--tenue)}
+  .campo small{font-weight:400;color:var(--suave)}
   .campo select{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--linea);background:var(--campo);font-size:16px;color:var(--texto)}
   .colores{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
   .color{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;border:1px solid var(--linea);background:var(--campo);font-size:13px;color:var(--suave);cursor:pointer}
@@ -130,7 +130,7 @@
   .negocio{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px;border-radius:18px;background:rgba(255,255,255,.62);border:1px solid var(--linea)}
   .negocio .muestra{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font:400 22px var(--display)}
   .negocio .nom{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .negocio .datos{font-size:12px;color:var(--tenue)}
+  .negocio .datos{font-size:12px;color:var(--suave)}
   .negocio.activo{border-color:var(--acento);box-shadow:0 0 0 3px rgba(85,123,107,.14)}
   .vacio{padding:18px;text-align:center;color:var(--suave)}
 
@@ -173,7 +173,7 @@
   .invs{list-style:none;margin:0;padding:0;display:grid;gap:8px}
   .invs li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:11px 12px;border-radius:14px;background:rgba(255,255,255,.6);border:1px solid var(--linea);font-size:14px}
   .invs .mail{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .invs .est{font-size:12px;color:var(--tenue)}
+  .invs .est{font-size:12px;color:var(--suave)}
   .invs li.miembro{grid-template-columns:minmax(0,1fr);gap:10px}
   .invs li.miembro .acciones{display:flex;gap:8px;flex-wrap:wrap}
   .invs li.miembro .acciones .btn{padding:9px 13px;font-size:14px}
@@ -189,6 +189,49 @@
   .toast.ok{border-color:rgba(47,125,87,.45)} .toast.error{border-color:rgba(181,71,58,.5);color:var(--error)}
   .sinjs{position:relative;z-index:2;margin:16px;padding:12px 14px;border-radius:14px;background:#f6dcd8;color:#7a2a20;font-weight:600}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+  /* Secciones de administración */
+  .secciones{display:flex;gap:6px;padding:6px;border:1px solid var(--filo);border-radius:16px;background:#fff;box-shadow:var(--sombra);overflow-x:auto}
+  .secciones button{flex:none;display:flex;align-items:center;gap:8px;padding:10px 16px;border:0;border-radius:12px;background:none;color:var(--suave);font-size:15px;font-weight:600}
+  .secciones button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .secciones button[aria-current="page"]{color:var(--tinta,#1b2e27);background:#e8f0ec}
+  .secciones button:hover{color:var(--tinta,#1b2e27)}
+  @media (max-width:560px){.secciones{justify-content:space-around}.secciones button{flex:1;flex-direction:column;gap:3px;padding:8px 4px;font-size:12.5px}}
+  .vista{display:flex;flex-direction:column;gap:16px}
+  .volver{display:inline-block;margin:0 0 6px;padding:2px 0;border:0;background:none;color:var(--suave);font-size:14px;font-weight:600;cursor:pointer}
+  .volver:hover{color:var(--tinta,#1b2e27);text-decoration:underline}
+  .cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .cifra{padding:14px;border-radius:14px;border:1px solid var(--linea);background:#fafcfb}
+  .cifra span{display:block;font-size:13px;color:var(--suave)} .cifra b{display:block;margin-top:2px;font:600 24px/1.15 var(--display);color:var(--tinta,#1b2e27)}
+  .cifra small{display:block;margin-top:2px;font-size:12px;color:var(--suave)}
+  .atencion{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .atencion li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid var(--linea);background:#fafcfb}
+  .atencion li .que{font-size:13px;color:var(--suave)} .atencion li b{display:block}
+  .atencion li.ok{grid-template-columns:1fr;color:var(--suave)}
+  .filtros{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .filtros input{flex:1;min-width:180px;padding:11px 13px;border-radius:10px;border:1px solid rgba(27,46,39,.16);background:#fff;font-size:15px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chips button{border:1px solid var(--linea);background:#fff;border-radius:999px;padding:8px 13px;font-size:14px;font-weight:500}
+  .chips button[aria-pressed="true"]{background:var(--tinta,#1b2e27);border-color:var(--tinta,#1b2e27);color:#fff}
+  .pill.grande{font-size:13px;padding:5px 12px}
+  #detalle h3{margin:0;font:600 18px/1.2 var(--display);letter-spacing:-.02em;color:var(--tinta,#1b2e27)}
+  .tabla-envoltorio{overflow-x:auto}
+  .tabla{width:100%;border-collapse:collapse;font-size:14px}
+  .tabla th{text-align:left;font-size:12.5px;font-weight:600;color:var(--suave);padding:8px 10px;border-bottom:1px solid var(--linea);white-space:nowrap}
+  .tabla td{padding:10px;border-bottom:1px solid var(--linea);vertical-align:middle}
+  .tabla td:first-child{font-weight:600}
+  .tabla .btn{padding:7px 12px;font-size:13.5px}
+  .oculto{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (max-width:640px){
+    .tabla thead{display:none}
+    .tabla tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--linea)}
+    .tabla td{padding:0;border:0} .tabla td:first-child{grid-column:1} .tabla td:last-child{grid-column:2;grid-row:1/span 5;align-self:center}
+    .tabla td[data-k]::before{content:attr(data-k) ": ";color:var(--suave);font-size:12.5px}
+  }
+  @media (min-width:1000px){.contenedor{max-width:980px}}
+  .barra .izq{min-width:0}
+  @media (max-width:400px){.barra .titulo{display:none}}
+  @media (max-width:440px){.seccion{padding:16px}.uso{grid-template-columns:minmax(0,1fr)}.plan-fila .fila{flex-wrap:wrap}.plan-fila .fila select,.plan-fila .fila input{flex:1 1 100%}.pestanas button{padding:8px 11px}.uso div{min-width:0}}
 </style>
 <link rel="stylesheet" href="tema-app.css">
 </head>
@@ -245,18 +288,48 @@
       <button class="btn icono" id="salir" title="Salir" aria-label="Salir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg></button>
     </header>
 
+    <nav class="secciones" id="secciones" aria-label="Secciones de administración">
+      <button type="button" data-vista="resumen" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM14 4v4h6V4zM4 20h6v-4H4z"/></svg><span>Resumen</span></button>
+      <button type="button" data-vista="negocios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9M3 9h18M3 9v1a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0V9M5 13v7h14v-7"/><path d="M10 20v-4h4v4"/></svg><span>Negocios</span></button>
+      <button type="button" data-vista="cobros"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg><span>Cobros</span></button>
+    </nav>
+
+    <!-- Resumen -->
+    <div class="vista" id="vistaResumen">
+      <section class="seccion vidrio" aria-labelledby="tituloResumen">
+        <div class="cab"><h2 id="tituloResumen">Resumen</h2><span class="sub" id="resumenFecha" style="margin:0"></span></div>
+        <div class="cifras" id="cifras"></div>
+      </section>
+      <section class="seccion vidrio" aria-labelledby="tituloAtencion">
+        <div class="cab"><h3 id="tituloAtencion">Necesitan atención</h3></div>
+        <ul class="atencion" id="atencion"></ul>
+      </section>
+    </div>
+
     <!-- Negocios -->
+    <div class="vista" id="vistaNegocios" hidden>
     <section class="seccion vidrio" aria-labelledby="tituloNegocios">
       <div class="cab">
         <h2 id="tituloNegocios">Negocios</h2>
         <button class="btn principal" id="btnNuevo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nuevo negocio</button>
       </div>
+      <div class="filtros">
+        <input id="buscarNeg" type="search" placeholder="Buscar por nombre" autocomplete="off" aria-label="Buscar negocio por nombre">
+        <div class="chips" role="group" aria-label="Filtrar negocios">
+          <button type="button" data-filtro="todos" aria-pressed="true">Todos</button>
+          <button type="button" data-filtro="atencion" aria-pressed="false">Atención</button>
+          <button type="button" data-filtro="pago" aria-pressed="false">De pago</button>
+          <button type="button" data-filtro="gratis" aria-pressed="false">Gratis</button>
+        </div>
+      </div>
       <div class="negocios" id="negocios"></div>
     </section>
+    </div>
 
     <!-- Nuevo negocio -->
-    <section class="seccion vidrio" id="nuevo" hidden aria-labelledby="tituloNuevo">
-      <div class="cab"><h2 id="tituloNuevo">Nuevo negocio</h2><button class="btn" id="cancelarNuevo">Cancelar</button></div>
+    <div class="vista" id="vistaNuevo" hidden>
+    <section class="seccion vidrio" id="nuevo" aria-labelledby="tituloNuevo">
+      <div class="cab"><div><button type="button" class="volver" data-volver>← Negocios</button><h2 id="tituloNuevo">Nuevo negocio</h2></div><button class="btn" id="cancelarNuevo">Cancelar</button></div>
       <form id="formNegocio" class="rejilla" novalidate>
         <label class="campo ancho" for="nNombre">Nombre del negocio<input id="nNombre" maxlength="40" placeholder="Por ejemplo, Barbería Sur" required></label>
         <div class="campo ancho"><span>Tipo de tarjeta</span>
@@ -292,24 +365,33 @@
         <p class="msg" id="msgNuevo" role="alert" style="grid-column:1/-1"></p>
       </form>
     </section>
+    </div>
 
-    <!-- Detalle -->
-    <section class="seccion vidrio" id="detalle" hidden aria-labelledby="tituloDetalle">
-      <div class="cab"><div><h2 id="tituloDetalle"></h2><p class="sub" id="detalleSub"></p></div></div>
+    <!-- Ficha de un negocio -->
+    <div class="vista" id="vistaFicha" hidden>
+    <section class="seccion vidrio" id="detalle" aria-labelledby="tituloDetalle">
+      <div class="cab"><div><button type="button" class="volver" data-volver>← Negocios</button><h2 id="tituloDetalle"></h2><p class="sub" id="detalleSub"></p></div><span class="pill grande" id="fichaEstado"></span></div>
+      <div class="pestanas" role="tablist" aria-label="Apartados del negocio">
+        <button role="tab" id="tabGeneral" aria-controls="panGeneral" aria-selected="true">General</button>
+        <button role="tab" id="tabPago" aria-controls="panPago" aria-selected="false">Pago</button>
+        <button role="tab" id="tabEquipo" aria-controls="panEquipo" aria-selected="false">Equipo</button>
+        <button role="tab" id="tabProg" aria-controls="panProg" aria-selected="false">Tarjeta</button>
+        <button role="tab" id="tabQR" aria-controls="panQR" aria-selected="false">QR de alta</button>
+      </div>
+
+      <div id="panGeneral" role="tabpanel" aria-labelledby="tabGeneral" style="display:grid;gap:14px">
       <div class="plan-fila">
         <div class="uso" id="usoPlan"></div>
         <form class="fila" id="formPlan" novalidate><select id="dPlan" aria-label="Plan del negocio"><option value="gratis">Gratis · 6 tarjetas</option><option value="semilla">Semilla · 300 tarjetas</option><option value="tallo">Tallo · 600 tarjetas</option><option value="brote">Brote · 1.500 tarjetas</option><option value="raiz">Raíz · 5.000 tarjetas</option></select><button class="btn" type="submit" id="guardarPlan">Cambiar plan</button></form>
       </div>
-      <div class="plan-fila ubicacion">
-        <div><b>Ubicación del local</b> <span class="sub" style="margin:0;display:inline">· al acercarse, la tarjeta aparece en la pantalla de bloqueo</span></div>
-        <form class="fila" id="formUbic" novalidate>
-          <input id="uCoords" placeholder="Pega aquí las coordenadas de Google Maps (p. ej. 40.4168, -3.7038)" autocomplete="off" inputmode="decimal">
-          <select id="uRadio" aria-label="Radio"><option value="10">10 m</option><option value="30">30 m</option><option value="50">50 m</option><option value="100">100 m</option></select>
-          <button class="btn" type="submit" id="guardarUbic">Guardar</button>
-        </form>
-        <p class="sub" id="uEstado" style="margin:0"></p>
+      <div class="zona-peligro">
+        <div><b>Eliminar negocio</b><span>Definitivo. Anula todas sus tarjetas (en los móviles salen como no válidas), borra los nombres de sus clientes, quita a su equipo y desactiva su QR de alta. Para algo reversible, usa «Pausar».</span></div>
+        <button class="btn peligro" id="eliminarNegocio">Eliminar negocio</button>
       </div>
-      <div class="plan-fila pago" id="bloquePago">
+      </div>
+
+      <div id="panPago" role="tabpanel" aria-labelledby="tabPago" hidden style="display:grid;gap:14px">
+      <div class="plan-fila pago" id="bloquePago" style="border:0;background:none;padding:0">
         <div class="pago-cab"><b>Pago</b><span class="pill" id="pEstado"></span><span class="sub" id="pResumen" style="margin:0"></span></div>
         <form class="fila" id="formPago" novalidate>
           <select id="pMeses" aria-label="Meses pagados"><option value="1">1 mes</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12">12 meses</option></select>
@@ -319,15 +401,17 @@
         </form>
         <div class="pago-pie"><button class="btn" type="button" id="pausarPago"></button><details id="pHistorial"><summary>Historial de pagos</summary><ul class="pagos" id="pLista"></ul></details></div>
       </div>
-      <div class="pestanas" role="tablist">
-        <button role="tab" id="tabInvitar" aria-selected="true">Invitar</button>
-        <button role="tab" id="tabQR" aria-selected="false">QR de alta</button>
-        <button role="tab" id="tabInvs" aria-selected="false">Invitaciones</button>
-        <button role="tab" id="tabProg" aria-selected="false">Programa</button>
-        <button role="tab" id="tabEquipo" aria-selected="false">Equipo</button>
       </div>
 
+      <div id="panEquipo" role="tabpanel" aria-labelledby="tabEquipo" hidden style="display:grid;gap:18px">
+        <div style="display:grid;gap:12px">
+        <h3>Equipo</h3>
+        <p class="sub" style="margin:0">Como mucho un dueño y un empleado (cuentan también las invitaciones pendientes).</p>
+        <ul class="invs" id="listaEquipo"></ul>
+        <div id="enlaceEquipo"></div>
+        </div>
       <div id="panInvitar" style="display:grid;gap:12px">
+        <h3>Invitar</h3>
         <form id="formInvitar" class="rejilla" novalidate>
           <label class="campo" for="iEmail">Email del dueño o empleado<input id="iEmail" type="email" inputmode="email" placeholder="dueno@negocio.com"></label>
           <label class="campo" for="iRol">Rol<select id="iRol"><option value="dueno">Dueño</option><option value="empleado">Empleado</option></select></label>
@@ -344,22 +428,12 @@
         </div>
       </div>
 
-      <div id="panQR" hidden style="display:grid;gap:12px">
-        <p class="sub" style="margin:0">Imprime este QR en el mostrador. Al escanearlo, el cliente crea su tarjeta de sellos.</p>
-        <div class="qrcaja" id="qrAlta"></div>
-        <div class="enlace"><code id="urlAlta"></code>
-          <div class="acciones"><button class="btn" id="copiarAlta">Copiar enlace</button><button class="btn principal" id="descargarQR">Descargar QR</button></div>
-        </div>
+        <div style="display:grid;gap:12px"><h3>Invitaciones</h3><ul class="invs" id="listaInvs"></ul></div>
       </div>
 
-      <div id="panInvs" hidden><ul class="invs" id="listaInvs"></ul></div>
-
-      <div id="panEquipo" hidden style="display:grid;gap:12px">
-        <ul class="invs" id="listaEquipo"></ul>
-        <div id="enlaceEquipo"></div>
-      </div>
-
-      <form id="panProg" hidden class="rejilla" novalidate>
+      <div id="panProg" role="tabpanel" aria-labelledby="tabProg" hidden style="display:grid;gap:14px">
+        <h3>Reglas del programa</h3>
+      <form id="formProg" class="rejilla" novalidate>
         <div class="campo ancho"><span>Tipo de tarjeta</span>
           <div class="tipos" role="group" aria-label="Tipo de tarjeta" data-grupo="prog">
             <button type="button" data-tipo="premio" aria-pressed="true"><b>Tarjeta de premio</b><span>Cada visita suma; al completarla hay premio</span></button>
@@ -375,15 +449,45 @@
         <p class="msg" id="msgProg" role="status" style="grid-column:1/-1"></p>
       </form>
 
-      <div class="zona-peligro">
-        <div><b>Eliminar negocio</b><span>Definitivo. Anula todas sus tarjetas (en los móviles salen como no válidas), borra los nombres de sus clientes, quita a su equipo y desactiva su QR de alta. Para algo reversible, usa «Pausar».</span></div>
-        <button class="btn peligro" id="eliminarNegocio">Eliminar negocio</button>
+      <div class="plan-fila ubicacion">
+        <div><b>Ubicación del local</b> <span class="sub" style="margin:0;display:inline">· al acercarse, la tarjeta aparece en la pantalla de bloqueo</span></div>
+        <form class="fila" id="formUbic" novalidate>
+          <input id="uCoords" placeholder="Pega aquí las coordenadas de Google Maps (p. ej. 40.4168, -3.7038)" autocomplete="off" inputmode="decimal">
+          <select id="uRadio" aria-label="Radio"><option value="10">10 m</option><option value="30">30 m</option><option value="50">50 m</option><option value="100">100 m</option></select>
+          <button class="btn" type="submit" id="guardarUbic">Guardar</button>
+        </form>
+        <p class="sub" id="uEstado" style="margin:0"></p>
       </div>
+      </div>
+
+      <div id="panQR" role="tabpanel" aria-labelledby="tabQR" hidden style="display:grid;gap:12px">
+        <p class="sub" style="margin:0">Imprime este QR en el mostrador. Al escanearlo, el cliente crea su tarjeta de sellos.</p>
+        <div class="qrcaja" id="qrAlta"></div>
+        <div class="enlace"><code id="urlAlta"></code>
+          <div class="acciones"><button class="btn" id="copiarAlta">Copiar enlace</button><button class="btn principal" id="descargarQR">Descargar QR</button></div>
+        </div>
+      </div>
+
     </section>
+    </div>
+
+    <!-- Cobros -->
+    <div class="vista" id="vistaCobros" hidden>
+      <section class="seccion vidrio" aria-labelledby="tituloCobros">
+        <div class="cab"><h2 id="tituloCobros">Cobros</h2></div>
+        <p class="sub" style="margin:0" id="cobrosNota"></p>
+        <div class="cifras" id="cifrasCobros"></div>
+        <div class="tabla-envoltorio"><table class="tabla" id="tablaCobros">
+          <caption class="oculto">Estado de pago de cada negocio</caption>
+          <thead><tr><th scope="col">Negocio</th><th scope="col">Plan</th><th scope="col">Estado</th><th scope="col">Pagado hasta</th><th scope="col">Forma</th><th scope="col"><span class="oculto">Acción</span></th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </section>
+    </div>
   </div>
   <p class="pie">OnceMore · administración · <a href="privacidad.html" style="color:inherit">Privacidad</a> · <a href="aviso-legal.html" style="color:inherit">Aviso legal</a></p>
 </div>
 <div class="toast vidrio" id="estado" role="status" aria-live="polite"></div>
-<script src="admin.js"></script>
+<script src="admin.js?v=2"></script>
 </body>
 </html>

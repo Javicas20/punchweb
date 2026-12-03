@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "37";
+  const VERSION = "38";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -370,10 +370,11 @@
     c.textContent = "";
     // Cifras principales
     const cifras = document.createElement("div"); cifras.className = "cifras";
-    const cifra = (k, v) => { const d = document.createElement("div"); d.className = "cifra"; d.append(Object.assign(document.createElement("span"), { textContent: k }), Object.assign(document.createElement("b"), { textContent: v })); cifras.appendChild(d); };
-    cifra("Plan", `${NOMBRE_PLAN[u.plan] || u.plan}${PRECIO_PLAN[u.plan] ? ` · ${PRECIO_PLAN[u.plan]} €/mes` : ""}`);
+    const cifra = (k, v, nota) => { const d = document.createElement("div"); d.className = "cifra"; d.append(Object.assign(document.createElement("span"), { textContent: k }), Object.assign(document.createElement("b"), { textContent: v })); if (nota) d.append(Object.assign(document.createElement("small"), { textContent: nota })); cifras.appendChild(d); };
+    const fechaCorta = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }).replace(".", "");
+    cifra("Plan", NOMBRE_PLAN[u.plan] || u.plan, PRECIO_PLAN[u.plan] ? `${PRECIO_PLAN[u.plan]} € al mes` : "sin coste");
     cifra("Tarjetas activas", `${fmtNum(u.tarjetas)} de ${fmtNum(u.limite_tarjetas)}`);
-    if (u.plan !== "gratis") cifra(u.metodo_pago === "stripe" ? "Próximo cobro" : "Pagado hasta", u.pagado_hasta ? fmtFecha(u.pagado_hasta) : "—");
+    if (u.plan !== "gratis") cifra(u.metodo_pago === "stripe" ? "Próximo cobro" : "Pagado hasta", u.pagado_hasta ? fechaCorta(u.pagado_hasta) : "—");
     if (u.plan !== "gratis") cifra("Forma de pago", u.metodo_pago === "stripe" ? "Tarjeta" : "Transferencia");
     c.appendChild(cifras);
     // Barra de uso

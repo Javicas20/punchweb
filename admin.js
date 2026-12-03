@@ -154,9 +154,18 @@
     // Primero los que necesitan atención: impagados, pausados, en gracia y los que vencen pronto
     const prioridad = (n) => ({ bloqueada: 0, impagada: 1, pausada: 2, gracia: 3 }[n.estado_pago] ?? (estadoPagoTexto(n).clase === "vence" ? 4 : 5));
     negocios.sort((x, y) => prioridad(x) - prioridad(y));
+    pintarResumen(); pintarCobros(); pintarLista();
+  }
+  // ── Lista de negocios con búsqueda y filtro ──
+  let filtro = "todos";
+  const necesitaAtencion = (n) => motivosAtencion(n).length > 0;
+  function pintarLista() {
     const c = $("negocios"); c.textContent = "";
-    if (!negocios.length) { const p = document.createElement("p"); p.className = "vacio"; p.textContent = "Todavía no hay negocios. Crea el primero con «Nuevo negocio»."; c.appendChild(p); }
-    for (const n of negocios) {
+    const q = $("buscarNeg").value.trim().toLowerCase();
+    const lista = negocios.filter((n) => (!q || n.nombre.toLowerCase().includes(q))
+      && (filtro === "todos" || (filtro === "atencion" && necesitaAtencion(n)) || (filtro === "pago" && n.plan !== "gratis") || (filtro === "gratis" && n.plan === "gratis")));
+    if (!lista.length) { const p = document.createElement("p"); p.className = "vacio"; p.textContent = negocios.length ? "Ningún negocio coincide con la búsqueda." : "Todavía no hay negocios. Crea el primero con «Nuevo negocio»."; c.appendChild(p); }
+    for (const n of lista) {
       const el = document.createElement("div"); el.className = "negocio" + (actual?.id === n.id ? " activo" : "");
       const m = document.createElement("div"); m.className = "muestra"; m.style.background = n.color_fondo; m.style.color = n.color_etiquetas; m.textContent = n.nombre.charAt(0).toUpperCase();
       const info = document.createElement("div"); info.style.minWidth = "0";
@@ -166,10 +175,95 @@
       const ep = estadoPagoTexto(n); if (ep.aviso) { const a = document.createElement("span"); a.className = "pill " + ep.clase; a.textContent = ep.corto; d.append(a); }
       d.append(pl, `${limiteTexto(n.tarjetas, n.limite_tarjetas)} tarjetas · ${limiteTexto(n.personal, n.limite_equipo)} en el equipo` + (n.invitaciones_pendientes > 0 ? ` · ${n.invitaciones_pendientes} invitación pendiente` : ""));
       info.append(nom, d);
-      const b = document.createElement("button"); b.className = "btn"; b.textContent = "Gestionar"; b.onclick = () => abrir(n.id);
+      const b = document.createElement("button"); b.className = "btn"; b.textContent = "Gestionar"; b.setAttribute("aria-label", `Gestionar ${n.nombre}`); b.onclick = () => abrir(n.id);
       el.append(m, info, b); c.appendChild(el);
     }
   }
+  $("buscarNeg").addEventListener("input", pintarLista);
+  document.querySelectorAll(".chips button").forEach((b) => b.addEventListener("click", () => {
+    filtro = b.dataset.filtro; document.querySelectorAll(".chips button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); pintarLista();
+  }));
+
+  // ── Resumen: cifras y lo que necesita atención ──
+  function motivosAtencion(n) {
+    const m = [], ep = estadoPagoTexto(n);
+    if (["bloqueada", "impagada", "gracia", "pausada", "vence"].includes(ep.clase)) m.push({ texto: ep.largo, tab: "tabPago", accion: ep.clase === "pausada" ? "Ver pago" : "Registrar pago" });
+    if (n.limite_tarjetas && n.tarjetas / n.limite_tarjetas >= 0.85) m.push({ texto: `${n.tarjetas >= n.limite_tarjetas ? "Ha llegado al límite" : "Cerca del límite"} de tarjetas (${limiteTexto(n.tarjetas, n.limite_tarjetas)}): ofrécele un plan mayor.`, tab: "tabGeneral", accion: "Cambiar plan" });
+    if (!Number(n.personal) && !Number(n.invitaciones_pendientes)) m.push({ texto: "No tiene a nadie en el equipo: invita al dueño.", tab: "tabEquipo", accion: "Invitar" });
+    else if (!Number(n.personal) && Number(n.invitaciones_pendientes)) m.push({ texto: "La invitación al dueño sigue sin aceptar.", tab: "tabEquipo", accion: "Ver equipo" });
+    return m;
+  }
+  const cuotaMes = (lista) => lista.filter((n) => n.plan !== "gratis" && !n.suscripcion_pausada).reduce((t, n) => t + (PRECIO_PLAN[n.plan] || 0), 0);
+  function cifras(cont, datos) {
+    cont.textContent = "";
+    for (const [k, v, nota] of datos) {
+      const d = document.createElement("div"); d.className = "cifra";
+      d.append(Object.assign(document.createElement("span"), { textContent: k }), Object.assign(document.createElement("b"), { textContent: v }));
+      if (nota) d.append(Object.assign(document.createElement("small"), { textContent: nota }));
+      cont.appendChild(d);
+    }
+  }
+  function pintarResumen() {
+    $("resumenFecha").textContent = new Date().toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+    const tarjetas = negocios.reduce((t, n) => t + Number(n.tarjetas || 0), 0), dePago = negocios.filter((n) => n.plan !== "gratis").length;
+    const atencion = negocios.filter(necesitaAtencion);
+    cifras($("cifras"), [
+      ["Negocios", fmt(negocios.length), `${dePago} de pago · ${negocios.length - dePago} gratis`],
+      ["Tarjetas activas", fmt(tarjetas), "en los móviles de sus clientes"],
+      ["Cuotas al mes", `${fmt(cuotaMes(negocios))} €`, "planes de pago, sin IVA"],
+      ["Necesitan atención", fmt(atencion.length), atencion.length ? "mira la lista de abajo" : "todo en orden"],
+    ]);
+    const ul = $("atencion"); ul.textContent = "";
+    if (!atencion.length) { const li = document.createElement("li"); li.className = "ok"; li.textContent = "Nada pendiente: todos los negocios están al día y con su equipo."; ul.appendChild(li); return; }
+    for (const n of atencion) for (const m of motivosAtencion(n)) {
+      const li = document.createElement("li");
+      const info = document.createElement("div"); info.style.minWidth = "0";
+      info.append(Object.assign(document.createElement("b"), { textContent: n.nombre }), Object.assign(document.createElement("span"), { className: "que", textContent: m.texto }));
+      const b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = m.accion; b.setAttribute("aria-label", `${m.accion}: ${n.nombre}`);
+      b.onclick = () => abrir(n.id, m.tab);
+      li.append(info, b); ul.appendChild(li);
+    }
+  }
+
+  // ── Cobros: estado de pago de todos los negocios ──
+  function pintarCobros() {
+    const dePago = negocios.filter((n) => n.plan !== "gratis");
+    const cuenta = (f) => dePago.filter(f).length;
+    cifras($("cifrasCobros"), [
+      ["Al día", fmt(cuenta((n) => n.estado_pago === "activa")), "de " + fmt(dePago.length) + " de pago"],
+      ["Con retraso", fmt(cuenta((n) => ["gracia", "impagada"].includes(n.estado_pago))), "en gracia o impagados"],
+      ["Bloqueados", fmt(cuenta((n) => n.estado_pago === "bloqueada")), "no pueden sellar"],
+      ["Cuotas al mes", `${fmt(cuotaMes(negocios))} €`, "sin IVA"],
+    ]);
+    $("cobrosNota").textContent = "Las transferencias se apuntan en la ficha de cada negocio (Pago). Los pagos con tarjeta se apuntan solos.";
+    const tb = $("tablaCobros").querySelector("tbody"); tb.textContent = "";
+    const orden = [...negocios].sort((a, b) => (a.plan === "gratis") - (b.plan === "gratis") || String(a.pagado_hasta || "0").localeCompare(String(b.pagado_hasta || "0")));
+    for (const n of orden) {
+      const ep = estadoPagoTexto(n), tr = document.createElement("tr");
+      const td = (txt, k) => { const c = document.createElement("td"); if (k) c.dataset.k = k; if (txt instanceof Node) c.append(txt); else c.textContent = txt; tr.appendChild(c); return c; };
+      td(n.nombre);
+      td(`${NOMBRE_PLAN[n.plan] || n.plan}${PRECIO_PLAN[n.plan] ? ` · ${PRECIO_PLAN[n.plan]} €` : ""}`, "Plan");
+      td(Object.assign(document.createElement("span"), { className: "pill " + ep.clase, textContent: ep.corto }), "Estado");
+      td(n.plan === "gratis" ? "—" : n.pagado_hasta ? fechaES(n.pagado_hasta) : "sin pagos", "Pagado hasta");
+      td(n.plan === "gratis" ? "—" : n.metodo_pago === "stripe" ? "Tarjeta" : "Transferencia", "Forma");
+      const b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = n.plan === "gratis" ? "Ver" : "Pago"; b.setAttribute("aria-label", `Ver el pago de ${n.nombre}`);
+      b.onclick = () => abrir(n.id, "tabPago"); td(b);
+      tb.appendChild(tr);
+    }
+  }
+
+  // ── Secciones de administración ──
+  const VISTAS = { resumen: "vistaResumen", negocios: "vistaNegocios", nuevo: "vistaNuevo", ficha: "vistaFicha", cobros: "vistaCobros" };
+  let vistaActual = "resumen";
+  function verVista(v) {
+    vistaActual = v;
+    for (const [k, id] of Object.entries(VISTAS)) $(id).hidden = k !== v;
+    const nav = v === "nuevo" || v === "ficha" ? "negocios" : v;
+    document.querySelectorAll("#secciones button").forEach((b) => { if (b.dataset.vista === nav) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    window.scrollTo({ top: 0 });
+  }
+  document.querySelectorAll("#secciones button").forEach((b) => b.addEventListener("click", () => { verVista(b.dataset.vista); if (b.dataset.vista === "negocios") { actual = null; pintarLista(); } }));
+  document.querySelectorAll("[data-volver]").forEach((b) => b.addEventListener("click", () => { actual = null; verVista("negocios"); pintarLista(); }));
 
   // ── Tipo de tarjeta (premio o bono) ──
   const tipos = { nuevo: "premio", prog: "premio" };
@@ -219,8 +313,8 @@
     }
   }
   ["nNombre", "nPremio", "nVisitas", "nSingular", "nPlural", "cFondo", "cTexto", "cAcento"].forEach((id) => $(id).addEventListener("input", previa));
-  $("btnNuevo").onclick = () => { $("nuevo").hidden = false; $("detalle").hidden = true; previa(); $("nuevo").scrollIntoView({ behavior: "smooth" }); $("nNombre").focus(); };
-  $("cancelarNuevo").onclick = () => { $("nuevo").hidden = true; };
+  $("btnNuevo").onclick = () => { verVista("nuevo"); previa(); $("nNombre").focus(); };
+  $("cancelarNuevo").onclick = () => verVista("negocios");
   $("formNegocio").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const m = $("msgNuevo"); m.className = "msg";
@@ -237,28 +331,27 @@
         p_telefono: $("nTelefono").value, p_direccion: $("nDireccion").value,
       });
       if ($("nPlan").value !== "gratis") await rpc("admin_cambiar_plan", { p_negocio: n.id, p_plan: $("nPlan").value });
-      m.textContent = ""; $("formNegocio").reset(); elegirTipo("nuevo", "premio"); $("nuevo").hidden = true;
+      m.textContent = ""; $("formNegocio").reset(); elegirTipo("nuevo", "premio");
       aviso(`Negocio creado. Ahora invita a su dueño.`, "ok");
-      await cargarNegocios(); abrir(n.id);
+      await cargarNegocios(); abrir(n.id, "tabEquipo");
     } catch (e) { m.className = "msg error"; m.textContent = textoError(e); }
     finally { $("crear").disabled = false; }
   });
 
   // ── Detalle de un negocio ──
   function pestana(cual) {
-    for (const [tab, pan] of [["tabInvitar", "panInvitar"], ["tabQR", "panQR"], ["tabInvs", "panInvs"], ["tabProg", "panProg"], ["tabEquipo", "panEquipo"]]) {
-      $(tab).setAttribute("aria-selected", String(tab === cual)); $(pan).hidden = tab !== cual;
+    for (const [tab, pan] of PESTANAS) {
+      $(tab).setAttribute("aria-selected", String(tab === cual)); $(tab).tabIndex = tab === cual ? 0 : -1; $(pan).hidden = tab !== cual;
     }
     if (cual === "tabQR") pintarQR();
-    if (cual === "tabInvs") cargarInvitaciones();
-    if (cual === "tabEquipo") cargarEquipo();
+    if (cual === "tabEquipo") { cargarEquipo(); cargarInvitaciones(); }
     if (cual === "tabProg") {
       elegirTipo("prog", actual.tipo || "premio");
       $("gPasos").value = actual.visitas_para_premio; $("gPremio").value = actual.premio || "";
       $("gSingular").value = actual.unidad_singular; $("gPlural").value = actual.unidad_plural; $("gPrograma").value = actual.programa || ""; $("msgProg").textContent = "";
     }
   }
-  $("panProg").addEventListener("submit", async (ev) => {
+  $("formProg").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const m = $("msgProg"); m.className = "msg";
     const pasos = Number($("gPasos").value);
@@ -274,25 +367,29 @@
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { m.className = "msg error"; m.textContent = ERRORES[d.error] || "No se pudo guardar: " + (d.error || r.status); return; }
       m.textContent = ""; aviso(`Guardado. ${d.tarjetas} ${d.tarjetas === 1 ? "tarjeta actualizada" : "tarjetas actualizadas"}.`, "ok");
-      const id = actual.id; await cargarNegocios(); abrir(id); pestana("tabProg");
+      const id = actual.id; await cargarNegocios(); abrir(id, "tabProg");
     } catch (e) { m.className = "msg error"; m.textContent = "Sin conexión: " + e.message; }
     finally { $("guardarProg").disabled = false; }
   });
-  $("tabInvitar").onclick = () => pestana("tabInvitar");
-  $("tabQR").onclick = () => pestana("tabQR");
-  $("tabInvs").onclick = () => pestana("tabInvs");
-  $("tabProg").onclick = () => pestana("tabProg");
-  $("tabEquipo").onclick = () => pestana("tabEquipo");
+  const PESTANAS = [["tabGeneral", "panGeneral"], ["tabPago", "panPago"], ["tabEquipo", "panEquipo"], ["tabProg", "panProg"], ["tabQR", "panQR"]];
+  PESTANAS.forEach(([tab], i) => {
+    $(tab).onclick = () => pestana(tab);
+    // Flechas izquierda/derecha para moverse entre pestañas
+    $(tab).addEventListener("keydown", (ev) => {
+      const d = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0; if (!d) return;
+      ev.preventDefault(); const sig = PESTANAS[(i + d + PESTANAS.length) % PESTANAS.length][0]; pestana(sig); $(sig).focus();
+    });
+  });
 
-  function abrir(id) {
+  function abrir(id, tab = "tabGeneral") {
     actual = negocios.find((n) => n.id === id); if (!actual) return;
-    $("detalle").hidden = false; $("nuevo").hidden = true;
+    verVista("ficha");
+    const ep = estadoPagoTexto(actual); $("fichaEstado").className = "pill grande " + ep.clase; $("fichaEstado").textContent = `${NOMBRE_PLAN[actual.plan] || actual.plan} · ${ep.corto}`;
     $("tituloDetalle").textContent = actual.nombre;
     $("detalleSub").textContent = (actual.tipo === "bono" ? `Bono de ${actual.visitas_para_premio} ${actual.unidad_plural}` : `${actual.premio} cada ${actual.visitas_para_premio} ${actual.unidad_plural}`) ;
     pintarUso();
     $("enlaceInv").hidden = true; $("msgInvitar").textContent = ""; $("iEmail").value = "";
-    pestana("tabInvitar"); cargarNegocios();
-    $("detalle").scrollIntoView({ behavior: "smooth", block: "start" });
+    pestana(tab);
   }
 
   function pintarUso() {
@@ -354,7 +451,7 @@
         const d = await r.json().catch(() => ({})); n = d.tarjetas || 0;
       }
       aviso(c[0] == null ? "Ubicación quitada." : `Ubicación guardada. ${n} ${n === 1 ? "tarjeta actualizada" : "tarjetas actualizadas"}.`, "ok");
-      const id = actual.id; await cargarNegocios(); abrir(id);
+      const id = actual.id; await cargarNegocios(); abrir(id, "tabProg");
     } catch (e) { aviso(textoError(e), "error"); pintarUbic(); }
     finally { $("guardarUbic").disabled = false; }
   });
@@ -390,7 +487,7 @@
     try {
       const [r] = await rpc("admin_registrar_pago", { p_negocio: actual.id, p_importe: importe, p_meses: meses, p_referencia: $("pRef").value });
       aviso(`Pago registrado. ${actual.nombre} queda pagado hasta el ${fechaES(r.pagado_hasta)}.`, "ok");
-      const id = actual.id; await cargarNegocios(); abrir(id);
+      const id = actual.id; await cargarNegocios(); abrir(id, "tabPago");
     } catch (e) { aviso(textoError(e), "error"); }
     finally { $("guardarPago").disabled = false; }
   });
@@ -400,7 +497,7 @@
     try {
       await rpc("admin_pausar_suscripcion", { p_negocio: actual.id, p_pausada: pausar });
       aviso(pausar ? "Suscripción pausada." : "Suscripción reactivada.", "ok");
-      const id = actual.id; await cargarNegocios(); abrir(id);
+      const id = actual.id; await cargarNegocios(); abrir(id, "tabPago");
     } catch (e) { aviso(textoError(e), "error"); }
   });
 
@@ -586,9 +683,9 @@
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(ERRORES[d.error] || d.error || `HTTP ${r.status}`);
       aviso(`«${actual.nombre}» eliminado. Tarjetas anuladas: ${d.tarjetas} (avisados ${d.iphones} iPhone y ${d.google} en Google Wallet).`, "ok");
-      actual = null; $("detalle").hidden = true; await cargarNegocios();
+      actual = null; await cargarNegocios(); verVista("negocios");
     } catch (e) { aviso("No se pudo eliminar: " + e.message, "error"); }
     finally { b.disabled = false; b.textContent = "Eliminar negocio"; }
   };
-  $("salir").onclick = () => { guardar(null); actual = null; $("detalle").hidden = true; pintar(); };
+  $("salir").onclick = () => { guardar(null); actual = null; verVista("resumen"); pintar(); };
   pintar();
