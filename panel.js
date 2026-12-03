@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "36";
+  const VERSION = "37";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -179,7 +179,8 @@
     $("login").hidden = true; $("app").hidden = false;
     try {
       if (!misNegocios.length) cargarAjustes();
-      const negocios = await leer("negocios?select=nombre");
+      const negocios = await leer("negocios?select=id,nombre");
+      if (!pagoComprobado) { pagoComprobado = true; comprobarPago(negocios); }
       nombresNegocio = negocios.map((n) => n.nombre).join(" · ");
       $("negocio").textContent = nombresNegocio || "Sin negocio asignado";
       const tarjetas = await leer(`tarjetas?select=serie,nombre_cliente,sellos,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo)${filtroBusqueda()}&baja_en=is.null&order=actualizada_en.desc&limit=50`);
@@ -284,6 +285,45 @@
     } catch (e) { m.className = "msg error"; m.textContent = "No se pudo preparar el enlace: " + e.message; }
   };
 
+  // ── Secciones del panel: Clientes · Tarjeta · Plan y pagos · Cuenta ──
+  let vistaActual = "clientes", vistaPendiente = null, pagoComprobado = false;
+  const VISTAS = { clientes: "vistaClientes", tarjeta: "vistaTarjeta", plan: "vistaPlan", cuenta: "vistaCuenta" };
+  function actualizarSelector() { $("filaNegocio").hidden = !(misNegocios.length > 1 && ["tarjeta", "plan"].includes(vistaActual)); }
+  function verVista(v) {
+    if (["tarjeta", "plan"].includes(v) && !misNegocios.length) v = "clientes";
+    vistaActual = v;
+    for (const [k, id] of Object.entries(VISTAS)) $(id).hidden = k !== v;
+    document.querySelectorAll("#secciones button").forEach((b) => { if (b.dataset.vista === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    actualizarSelector();
+    if (v === "plan") { $("planActual").textContent = "Cargando…"; rellenarAjustes(); }
+    if (v === "tarjeta") { $("msgAjustes").textContent = ""; rellenarAjustes(); }
+    if (v === "cuenta") pintarCuenta();
+    window.scrollTo({ top: 0 });
+  }
+  document.querySelectorAll("#secciones button").forEach((b) => b.addEventListener("click", () => verVista(b.dataset.vista)));
+  // Aviso en «Clientes» si el pago bloquea altas o sellos (lo ven dueño y trabajador)
+  async function comprobarPago(negocios) {
+    const caja = $("avisoPago"); caja.hidden = true; caja.textContent = "";
+    for (const n of negocios) {
+      const u = await leerUso(n.id); if (!u) continue;
+      const esDueno = misNegocios.some((x) => x.id === n.id);
+      const t = textoEstado(u, esDueno); if (!t) continue;
+      caja.className = "aviso-pago" + (u.estado_pago === "gracia" || u.estado_pago === "pausada" ? " suave" : "");
+      caja.append(Object.assign(document.createElement("b"), { textContent: negocios.length > 1 ? `${n.nombre}: ` : "" }), t);
+      if (esDueno) { const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = "Ver plan y pagos"; b.onclick = () => { $("aNegocio").value = n.id; verVista("plan"); }; caja.append(document.createElement("br"), b); }
+      caja.hidden = false; break;
+    }
+  }
+  // Cuenta: correo y a qué negocios tiene acceso
+  async function pintarCuenta() {
+    $("msgSeguridad").textContent = "";
+    try { const datos = JSON.parse(atob(sesion.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); $("cuentaEmail").textContent = datos.email || "—"; } catch { $("cuentaEmail").textContent = "—"; }
+    try {
+      const filas = await leer("miembros?select=rol,negocio:negocios(nombre)");
+      $("cuentaRol").textContent = filas.filter((f) => f.negocio).map((f) => `${f.rol === "dueno" ? "Dueño" : "Trabajador"} de ${f.negocio.nombre}`).join(" · ") || "Sin negocio asignado";
+    } catch { $("cuentaRol").textContent = "—"; }
+  }
+
   // ── Ajustes del programa (solo dueños) ──
   let misNegocios = [], tipoElegido = "premio";
   const programa = (n) => n.tipo === "bono"
@@ -294,50 +334,65 @@
       const filas = await leer("miembros?select=rol,negocio:negocios(id,nombre,tipo,premio,visitas_para_premio,unidad_singular,unidad_plural,programa)&rol=eq.dueno");
       misNegocios = filas.map((f) => f.negocio).filter(Boolean);
     } catch { misNegocios = []; }
-    $("ajustes").hidden = !misNegocios.length;
-    if (!misNegocios.length) return;
+    document.querySelectorAll("#secciones [data-dueno]").forEach((b) => { b.hidden = !misNegocios.length; });
+    $("rolBarra").textContent = misNegocios.length ? "Tu negocio" : "Sellando en";
+    if (!misNegocios.length) { if (["tarjeta", "plan"].includes(vistaActual)) verVista("clientes"); return; }
     const sel = $("aNegocio"), previo = sel.value; sel.textContent = "";
     for (const n of misNegocios) { const o = document.createElement("option"); o.value = n.id; o.textContent = n.nombre; sel.appendChild(o); }
     if (previo && misNegocios.some((n) => n.id === previo)) sel.value = previo;
-    $("filaNegocio").hidden = misNegocios.length < 2;
+    actualizarSelector();
     $("resumenPrograma").textContent = misNegocios.length === 1 ? programa(misNegocios[0]) : misNegocios.map((n) => `${n.nombre}: ${programa(n)}`).join(" · ");
     rellenarAjustes();
+    if (vistaPendiente) { const v = vistaPendiente; vistaPendiente = null; verVista(v); }
   }
   const NOMBRE_PLAN = { gratis: "Gratis", semilla: "Semilla", tallo: "Tallo", brote: "Brote", raiz: "Raíz" };
+  const LIMITE_PLAN = { gratis: 6, semilla: 300, tallo: 600, brote: 1500, raiz: 5000 };
+  const ESTADO_PAGO = { gratis: ["Plan gratis", ""], activa: ["Al día", ""], gracia: ["Pago vencido", "ojo"], impagada: ["Pendiente de pago", "mal"], bloqueada: ["Bloqueada por impago", "mal"], pausada: ["En pausa", "ojo"] };
+  const fmtFecha = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+  const fmtNum = (x) => String(Math.round(Number(x))).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  // Texto del aviso según el estado del pago (lo usan «Plan y pagos» y el aviso de la vista Clientes)
+  function textoEstado(u, dueno = true) {
+    const contacto = dueno ? " Escríbenos a javier@marwanai.com." : " Avisa al dueño del negocio.";
+    if (u.estado_pago === "gracia") return `Tu suscripción venció el ${fmtFecha(u.pagado_hasta)}. Tienes unos días para renovarla antes de que tus clientes no puedan crear tarjetas nuevas.` + contacto;
+    if (u.estado_pago === "pausada") return "La suscripción está en pausa: tus clientes no pueden crear tarjetas nuevas. Las que ya tienen siguen funcionando." + contacto;
+    if (u.estado_pago === "bloqueada") return "Suscripción sin pagar desde hace más de 15 días: no se puede sellar ni dar de alta tarjetas. Tus clientes conservan sus tarjetas y sus sellos." + contacto;
+    if (u.estado_pago === "impagada") return `Suscripción pendiente de pago: tus clientes no pueden crear tarjetas nuevas. Las que ya tienen siguen funcionando.${u.pagado_hasta ? ` Si no se renueva antes del ${new Date(new Date(u.pagado_hasta + "T12:00:00").getTime() + 16 * 864e5).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}, no se podrá sellar.` : ""}` + contacto;
+    return "";
+  }
+  async function leerUso(id) { try { const [u] = await leer(`rpc/uso_plan?p_negocio=${encodeURIComponent(id)}`); return u || null; } catch { return null; } }
   async function pintarUso(id) {
-    const c = $("usoPlan");
-    let u;
-    try { [u] = await leer(`rpc/uso_plan?p_negocio=${encodeURIComponent(id)}`); } catch { u = null; }
-    if (!u) { c.hidden = true; return; }
-    const fmt = (x) => Number(x).toLocaleString("es-ES"), pct = u.tarjetas / u.limite_tarjetas;
-    c.textContent = ""; c.hidden = false;
-    c.className = "uso" + (pct >= 1 ? " lleno" : pct >= 0.85 ? " casi" : "");
+    const c = $("planActual"), est = $("planEstado");
+    const u = await leerUso(id);
+    if (!u) { c.textContent = ""; c.append(Object.assign(document.createElement("p"), { className: "resumen", textContent: "No se pudo cargar tu plan. Inténtalo de nuevo en un momento." })); est.textContent = ""; return; }
+    const pct = u.tarjetas / u.limite_tarjetas;
+    const [txtEstado, claseEstado] = ESTADO_PAGO[u.estado_pago] || [u.estado_pago, ""];
+    est.textContent = txtEstado; est.className = "etiqueta " + claseEstado;
+    c.textContent = "";
+    // Cifras principales
+    const cifras = document.createElement("div"); cifras.className = "cifras";
+    const cifra = (k, v) => { const d = document.createElement("div"); d.className = "cifra"; d.append(Object.assign(document.createElement("span"), { textContent: k }), Object.assign(document.createElement("b"), { textContent: v })); cifras.appendChild(d); };
+    cifra("Plan", `${NOMBRE_PLAN[u.plan] || u.plan}${PRECIO_PLAN[u.plan] ? ` · ${PRECIO_PLAN[u.plan]} €/mes` : ""}`);
+    cifra("Tarjetas activas", `${fmtNum(u.tarjetas)} de ${fmtNum(u.limite_tarjetas)}`);
+    if (u.plan !== "gratis") cifra(u.metodo_pago === "stripe" ? "Próximo cobro" : "Pagado hasta", u.pagado_hasta ? fmtFecha(u.pagado_hasta) : "—");
+    if (u.plan !== "gratis") cifra("Forma de pago", u.metodo_pago === "stripe" ? "Tarjeta" : "Transferencia");
+    c.appendChild(cifras);
+    // Barra de uso
+    const uso = document.createElement("div"); uso.className = "uso" + (pct >= 1 ? " lleno" : pct >= 0.85 ? " casi" : "");
     const l = document.createElement("div"); l.className = "linea-uso";
-    const a = document.createElement("span"); const b = document.createElement("b"); b.textContent = `Plan ${NOMBRE_PLAN[u.plan] || u.plan}`; a.append(b);
-    const t = document.createElement("span"); t.textContent = `${fmt(u.tarjetas)} de ${fmt(u.limite_tarjetas)} tarjetas`;
-    l.append(a, t);
-    const barra = document.createElement("span"); barra.className = "barra-uso";
+    l.append(Object.assign(document.createElement("span"), { textContent: "Uso de tu plan" }), Object.assign(document.createElement("b"), { textContent: `${Math.round(pct * 100)} %` }));
+    const barra = document.createElement("span"); barra.className = "barra-uso"; barra.setAttribute("role", "img"); barra.setAttribute("aria-label", `${fmtNum(u.tarjetas)} de ${fmtNum(u.limite_tarjetas)} tarjetas usadas`);
     const i = document.createElement("i"); i.style.width = `${Math.min(100, Math.max(3, pct * 100))}%`; barra.appendChild(i);
-    c.append(l, barra);
-    // Estado del pago (solo planes de pago)
-    if (["gracia", "impagada", "bloqueada", "pausada"].includes(u.estado_pago)) {
-      const n = document.createElement("span"); n.className = "nota";
-      const f = u.pagado_hasta ? new Date(u.pagado_hasta + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "long" }) : "";
-      n.textContent = u.estado_pago === "gracia" ? `Tu suscripción venció el ${f}. Tienes unos días para renovarla por transferencia; escríbenos a javier@marwanai.com.`
-        : u.estado_pago === "pausada" ? "Tu suscripción está en pausa: tus clientes no pueden crear tarjetas nuevas. Las que ya tienen siguen funcionando. Escríbenos a javier@marwanai.com."
-        : u.estado_pago === "bloqueada" ? "Suscripción sin pagar desde hace más de 15 días: no puedes sellar ni dar de alta tarjetas. Tus clientes conservan sus tarjetas y sus sellos. Escríbenos a javier@marwanai.com para renovarla."
-        : `Suscripción pendiente de pago: tus clientes no pueden crear tarjetas nuevas. Las que ya tienen siguen funcionando.${u.pagado_hasta ? ` Si no se renueva antes del ${new Date(new Date(u.pagado_hasta + "T12:00:00").getTime() + 16 * 864e5).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}, no podrás sellar.` : ""} Escríbenos a javier@marwanai.com para renovarla.`;
-      c.classList.add("lleno"); c.appendChild(n);
-    } else if (u.pagado_hasta && u.estado_pago === "activa") {
+    uso.append(l, barra);
+    const nota = (txt, color) => { const n = document.createElement("span"); n.className = "nota"; if (color) n.style.color = color; n.textContent = txt; uso.appendChild(n); };
+    const aviso = textoEstado(u);
+    if (aviso) { uso.classList.add("lleno"); nota(aviso); }
+    else if (u.pagado_hasta && u.estado_pago === "activa" && u.metodo_pago !== "stripe") {
       const dias = Math.round((new Date(u.pagado_hasta + "T12:00:00") - Date.now()) / 864e5);
-      if (dias <= 10) { const n = document.createElement("span"); n.className = "nota"; n.style.color = "var(--aviso)"; n.textContent = `Tu suscripción vence en ${dias} ${dias === 1 ? "día" : "días"}. Renuévala por transferencia para no perder las altas.`; c.appendChild(n); }
+      if (dias <= 10) nota(`Tu suscripción vence en ${dias} ${dias === 1 ? "día" : "días"}. Renuévala para no perder las altas.`, "var(--aviso)");
     }
-    if (pct >= 0.85) {
-      const n = document.createElement("span"); n.className = "nota";
-      n.textContent = pct >= 1 ? "Has llegado al máximo: tus clientes no pueden crear tarjetas nuevas. Escríbenos para ampliar el plan." : "Te quedan pocas tarjetas en tu plan. Escríbenos si quieres ampliarlo.";
-      c.appendChild(n);
-    }
-    pintarPagoTarjeta(c, u, id);
+    if (pct >= 0.85) nota(pct >= 1 ? "Has llegado al máximo: tus clientes no pueden crear tarjetas nuevas. Pasa a un plan mayor." : "Te quedan pocas tarjetas en tu plan. Si sigues creciendo, pasa a un plan mayor.");
+    c.appendChild(uso);
+    await pintarPlanes(u, id);
   }
   // ── Pago con tarjeta (Stripe). Solo aparece cuando Stripe está activo en el servidor ──
   const PRECIO_PLAN = { semilla: 29, tallo: 49, brote: 70, raiz: 99 };
@@ -348,34 +403,53 @@
     const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`); return d;
   }
   const TEXTO_PAGO = { pagos_no_activos: "El pago con tarjeta todavía no está disponible.", ya_suscrito: "Ya tienes una suscripción con tarjeta: gestiónala desde «Gestionar mi suscripción».", stripe_no_disponible: "No se pudo conectar con el sistema de pago. Inténtalo en un momento.", no_autorizado: "Solo el dueño del negocio puede gestionar el pago." };
-  async function pintarPagoTarjeta(c, u, id) {
+  async function pintarPlanes(u, id) {
     if (!(id in stripeActivo)) { try { stripeActivo[id] = !!(await llamarFuncion("stripe-checkout", { accion: "estado", negocio_id: id })).activo; } catch { stripeActivo[id] = false; } }
-    if (!stripeActivo[id]) return;
-    const caja = document.createElement("div"); caja.className = "pago-tarjeta";
-    const msg = document.createElement("p"); msg.className = "msg"; msg.setAttribute("role", "status");
+    const conTarjeta = stripeActivo[id], suscrito = u.con_stripe && u.metodo_pago === "stripe";
+    const msg = $("msgPago"); msg.className = "msg"; msg.textContent = "";
     const ir = async (boton, nombre, cuerpo) => {
-      boton.disabled = true; msg.className = "msg"; msg.textContent = "Abriendo el pago seguro…";
+      document.querySelectorAll("#vistaPlan .btn").forEach((b) => { b.disabled = true; });
+      msg.className = "msg"; msg.textContent = "Abriendo el pago seguro…";
       try { const d = await llamarFuncion(nombre, cuerpo); location.href = d.url; }
-      catch (e) { msg.className = "msg error"; msg.textContent = TEXTO_PAGO[e.message] || "No se pudo abrir el pago: " + e.message; boton.disabled = false; }
+      catch (e) { msg.className = "msg error"; msg.textContent = TEXTO_PAGO[e.message] || "No se pudo abrir el pago: " + e.message; document.querySelectorAll("#vistaPlan .btn").forEach((b) => { b.disabled = false; }); }
     };
-    if (u.con_stripe && u.metodo_pago === "stripe") {
+    // Gestionar la suscripción con tarjeta (cambiar tarjeta, facturas, baja)
+    if (suscrito && conTarjeta) {
+      const fila = document.createElement("div"); fila.className = "acciones-plan";
       const b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = "Gestionar mi suscripción";
       b.onclick = () => ir(b, "stripe-portal", { negocio_id: id });
-      const t = document.createElement("span"); t.className = "nota"; t.textContent = "Pagas con tarjeta: puedes cambiar la tarjeta, ver tus facturas o darte de baja.";
-      caja.append(t, b);
-    } else {
-      const sel = document.createElement("select"); sel.setAttribute("aria-label", "Plan que quieres pagar");
-      for (const [k, v] of Object.entries(PRECIO_PLAN)) { const o = document.createElement("option"); o.value = k; o.textContent = `${NOMBRE_PLAN[k]} · ${v} €/mes`; if (k === (u.plan === "gratis" ? "semilla" : u.plan)) o.selected = true; sel.appendChild(o); }
-      const b = document.createElement("button"); b.className = "btn principal"; b.type = "button"; b.textContent = "Pagar con tarjeta";
-      b.onclick = () => ir(b, "stripe-checkout", { negocio_id: id, plan: sel.value });
-      const fila = document.createElement("div"); fila.className = "fila-pago"; fila.append(sel, b);
-      caja.append(fila);
+      fila.append(b);
+      $("planActual").append(Object.assign(document.createElement("p"), { className: "ayuda", textContent: "Pagas con tarjeta: desde aquí puedes cambiar de plan o de tarjeta, descargar tus facturas o darte de baja." }), fila);
     }
-    caja.append(msg); c.appendChild(caja);
+    const ul = $("listaPlanes"); ul.textContent = "";
+    for (const k of ["gratis", "semilla", "tallo", "brote", "raiz"]) {
+      const li = document.createElement("li"); if (k === u.plan) li.className = "actual";
+      li.append(Object.assign(document.createElement("span"), { className: "nombre", textContent: NOMBRE_PLAN[k] }),
+        Object.assign(document.createElement("span"), { className: "precio", textContent: PRECIO_PLAN[k] ? `${PRECIO_PLAN[k]} € al mes` : "0 €" }),
+        Object.assign(document.createElement("span"), { className: "limite", textContent: `Hasta ${fmtNum(LIMITE_PLAN[k])} tarjetas` }));
+      if (k === u.plan) li.append(Object.assign(document.createElement("span"), { className: "tuyo", textContent: "✓ Tu plan" }));
+      else if (k !== "gratis" && conTarjeta && !suscrito) {
+        const b = document.createElement("button"); b.className = "btn principal"; b.type = "button"; b.textContent = "Pagar";
+        b.setAttribute("aria-label", `Pagar el plan ${NOMBRE_PLAN[k]} con tarjeta`);
+        b.onclick = () => ir(b, "stripe-checkout", { negocio_id: id, plan: k });
+        li.append(b);
+      }
+      ul.appendChild(li);
+    }
+    if (!conTarjeta) {
+      const p = document.createElement("p"); p.className = "ayuda"; p.style.margin = "0";
+      const a = document.createElement("a"); a.href = "mailto:javier@marwanai.com?subject=Cambiar%20de%20plan%20en%20OnceMore"; a.textContent = "javier@marwanai.com";
+      p.append("¿Quieres cambiar de plan? Escríbenos a ", a, " y lo cambiamos al momento.");
+      ul.after(p); p.id = "notaPlanes"; document.querySelectorAll("#notaPlanes").forEach((x) => { if (x !== p) x.remove(); });
+    } else document.querySelectorAll("#notaPlanes").forEach((x) => x.remove());
   }
   // Vuelta desde la página de pago de Stripe
   { const pago = new URLSearchParams(location.search).get("pago");
-    if (pago) { history.replaceState(null, "", location.pathname); setTimeout(() => aviso(pago === "ok" ? "¡Gracias! Pago recibido: tu plan se actualizará en unos segundos." : "Has cancelado el pago. No se ha cobrado nada.", pago === "ok" ? "ok" : ""), 1200); } }
+    if (pago) {
+      history.replaceState(null, "", location.pathname); vistaPendiente = "plan";
+      setTimeout(() => aviso(pago === "ok" ? "¡Gracias! Pago recibido: tu plan se actualizará en unos segundos." : "Has cancelado el pago. No se ha cobrado nada.", pago === "ok" ? "ok" : ""), 1200);
+      if (pago === "ok") [5000, 12000].forEach((ms) => setTimeout(() => { if (vistaActual === "plan") rellenarAjustes(); }, ms));
+    } }
   function elegirTipo(t) {
     tipoElegido = t;
     document.querySelectorAll(".tipos button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tipo === t)));
@@ -386,7 +460,7 @@
     const n = misNegocios.find((x) => x.id === $("aNegocio").value) || misNegocios[0];
     if (!n) return;
     elegirTipo(n.tipo || "premio");
-    pintarUso(n.id);
+    if (vistaActual === "plan") pintarUso(n.id);
     $("aPasos").value = n.visitas_para_premio; $("aPremio").value = n.premio || "";
     $("aSingular").value = n.unidad_singular; $("aPlural").value = n.unidad_plural; $("aPrograma").value = n.programa || "";
   }
@@ -400,11 +474,6 @@
     }
   }));
   $("aNegocio").addEventListener("change", rellenarAjustes);
-  $("btnAjustes").onclick = () => {
-    const f = $("formAjustes"), abrir = f.hidden; f.hidden = !abrir;
-    $("btnAjustes").setAttribute("aria-expanded", String(abrir)); $("btnAjustes").textContent = abrir ? "Cerrar" : "Ajustes";
-    if (abrir) rellenarAjustes();
-  };
   $("formAjustes").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const m = $("msgAjustes"); m.className = "msg ancho";
@@ -423,7 +492,6 @@
       if (!r.ok) { m.className = "msg ancho error"; m.textContent = MENSAJES[d.error] || "No se pudo guardar: " + (d.error || r.status); return; }
       m.textContent = "";
       aviso(`Guardado. ${d.tarjetas} ${d.tarjetas === 1 ? "tarjeta actualizada" : "tarjetas actualizadas"} en los móviles de tus clientes.`, "ok");
-      $("formAjustes").hidden = true; $("btnAjustes").textContent = "Ajustes"; $("btnAjustes").setAttribute("aria-expanded", "false");
       await cargarAjustes(); pintar();
     } catch (e) { m.className = "msg ancho error"; m.textContent = "Sin conexión: " + e.message; }
     finally { $("guardarAjustes").disabled = false; }
@@ -535,6 +603,7 @@
   let fichaSerie = null;
   const pantallaGrande = () => matchMedia("(min-width:1280px)").matches;
   async function mostrarFicha(serie) {
+    if (vistaActual !== "clientes") verVista("clientes");
     const f = $("ficha"), nom = $("fichaNombre"), det = $("fichaDetalle"), bt = $("fichaBotones");
     f.hidden = false; nom.textContent = "Buscando la tarjeta…"; det.textContent = ""; bt.textContent = ""; $("fichaCuenta").textContent = ""; $("fichaPuntos").textContent = "";
     fichaSerie = serie; document.querySelectorAll("li.cliente").forEach((li) => li.classList.toggle("activo", li.dataset.serie === serie));
@@ -670,18 +739,18 @@
   };
   $("pass").addEventListener("keydown", (ev) => { if (ev.key === "Enter") $("entrar").click(); });
   $("email").addEventListener("keydown", (ev) => { if (ev.key === "Enter") $("pass").focus(); });
-  $("salir").onclick = async () => { await cerrarSesion(); $("ficha").hidden = true; misNegocios = []; $("ajustes").hidden = true; $("seguridad").hidden = true; pintar(); };
+  function reiniciarPanel() { $("ficha").hidden = true; misNegocios = []; pagoComprobado = false; $("avisoPago").hidden = true; document.querySelectorAll("#secciones [data-dueno]").forEach((b) => { b.hidden = true; }); verVista("clientes"); }
+  $("salir").onclick = async () => { await cerrarSesion(); reiniciarPanel(); pintar(); };
+  $("salirCuenta").onclick = () => $("salir").click();
   $("verificar").onclick = verificar;
   $("codigo").addEventListener("keydown", (ev) => { if (ev.key === "Enter") verificar(); });
   $("reenviar").onclick = pedirCodigoCorreo;
   $("otraCuenta").onclick = async () => { await cerrarSesion(); mostrarPaso("clave"); $("email").focus(); };
   // ── Seguridad de la cuenta ──
-  function pintarSeguridad() { $("msgSeguridad").textContent = ""; }
-  $("btnSeguridad").onclick = () => { const s = $("seguridad"), abrir = s.hidden; s.hidden = !abrir; $("btnSeguridad").setAttribute("aria-expanded", String(abrir)); if (abrir) { pintarSeguridad(); s.scrollIntoView({ behavior: "smooth" }); } };
-  $("cerrarSeguridad").onclick = () => { $("seguridad").hidden = true; $("btnSeguridad").setAttribute("aria-expanded", "false"); };
+
   $("cerrarTodas").onclick = async () => {
     if (!confirm("Se cerrará la sesión en todos los móviles y ordenadores donde se haya entrado con tu cuenta, también en este. ¿Continuar?")) return;
-    await cerrarSesion(true); $("seguridad").hidden = true; $("ficha").hidden = true; $("ajustes").hidden = true; misNegocios = [];
+    await cerrarSesion(true); reiniciarPanel();
     mostrarPaso("clave"); $("loginMsg").className = "msg ok"; $("loginMsg").textContent = "Listo: se ha cerrado la sesión en todos los dispositivos.";
   };
   $("recargar").onclick = pintar;

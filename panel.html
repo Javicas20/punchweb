@@ -131,7 +131,7 @@
   li.cliente{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:13px;border-radius:16px;background:rgba(255,255,255,.62);border:1px solid var(--linea)}
   li.cliente .nom{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
   li.cliente .nom:hover{text-decoration:underline;text-underline-offset:3px}
-  li.cliente .sub{font-size:12px;color:var(--tenue)}
+  li.cliente .sub{font-size:12px;color:var(--suave)}
   li.cliente .acciones{display:flex;gap:6px;grid-row:span 2;align-items:center}
   li.cliente .acciones .btn{padding:9px 13px;font-size:14px;border-radius:12px}
   li.vacio{padding:18px;text-align:center;color:var(--suave);font-size:14px}
@@ -244,23 +244,25 @@
   @media (min-width:1000px){
     .contenedor{max-width:1220px}
     .login{width:100%;max-width:480px;margin-inline:auto}
-    #app:not([hidden]){display:grid!important;grid-template-columns:minmax(0,460px) minmax(0,1fr);align-items:start;gap:18px!important}
-    #app > .barra{grid-column:1/-1}
-    #app > section{grid-column:1}
-    #app > section.clientes{grid-column:2;grid-row:2/span 20;position:sticky;top:16px}
-    #app > section.clientes #lista{max-height:calc(100vh - 210px);overflow:auto;padding-right:4px}
+    #vistaClientes:not([hidden]){display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);align-items:start;gap:18px}
+    #vistaClientes > .aviso-pago{grid-column:1/-1}
+    #vistaClientes > section{grid-column:1}
+    #vistaClientes > section.clientes{grid-column:2;grid-row:1/span 20;position:sticky;top:16px}
+    #vistaClientes:has(> .aviso-pago:not([hidden])) > section.clientes{grid-row:2/span 20}
+    #vistaClientes > section.clientes #lista{max-height:calc(100vh - 260px);overflow:auto;padding-right:4px}
     .ficha .nom{font-size:34px}
   }
   /* Pantallas grandes: tres columnas (acciones · clientes · ficha del cliente) */
   @media (min-width:1280px){
     .contenedor{max-width:1480px}
-    #app:not([hidden]){grid-template-columns:minmax(0,340px) minmax(0,1fr) minmax(0,440px)}
-    #app > section{grid-column:1}
-    #app > section.clientes{grid-column:2;grid-row:2/span 20}
-    #app > section.ficha,#app > section.ficha-vacia{grid-column:3;grid-row:2/span 20;position:sticky;top:16px;animation:none}
-    #app > section.ficha{max-height:calc(100vh - 32px);overflow:auto}
-    #app > section.ficha:not([hidden]) + .ficha-vacia{display:none}
-    #app > section.ficha[hidden] + .ficha-vacia{display:grid;justify-items:center;text-align:center;gap:8px;padding:48px 28px;color:var(--suave)}
+    #vistaClientes:not([hidden]){grid-template-columns:minmax(0,340px) minmax(0,1fr) minmax(0,440px)}
+    #vistaClientes > section{grid-column:1}
+    #vistaClientes > section.clientes{grid-column:2}
+    #vistaClientes > section.ficha,#vistaClientes > section.ficha-vacia{grid-column:3;grid-row:1/span 20;position:sticky;top:16px;animation:none}
+    #vistaClientes:has(> .aviso-pago:not([hidden])) > section.ficha,#vistaClientes:has(> .aviso-pago:not([hidden])) > section.ficha-vacia{grid-row:2/span 20}
+    #vistaClientes > section.ficha{max-height:calc(100vh - 32px);overflow:auto}
+    #vistaClientes > section.ficha:not([hidden]) + .ficha-vacia{display:none}
+    #vistaClientes > section.ficha[hidden] + .ficha-vacia{display:grid;justify-items:center;text-align:center;gap:8px;padding:48px 28px;color:var(--suave)}
     .ficha-vacia svg{width:44px;height:44px;color:var(--acento)}
     .ficha-vacia b{font:400 24px/1.1 var(--display);color:var(--texto)}
     .ficha-vacia span{font-size:14px;max-width:32ch}
@@ -273,6 +275,50 @@
   .seg-bloque{display:grid;gap:8px;padding:14px 0;border-top:1px solid var(--filo)}
   .seg-bloque p{margin:0;color:var(--suave,#5f6f68);font-size:14px;line-height:1.5}
   .seg-bloque .btn{justify-self:start}
+
+  /* Secciones del panel: abajo en el móvil (como una app), pestañas arriba en el ordenador */
+  .secciones{position:fixed;z-index:50;left:0;right:0;bottom:0;display:flex;justify-content:space-around;gap:2px;
+    padding:6px max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));
+    background:rgba(255,255,255,.96);border-top:1px solid var(--filo);box-shadow:0 -6px 20px rgba(20,40,30,.06)}
+  .secciones button{flex:1;max-width:140px;display:grid;justify-items:center;gap:3px;padding:7px 4px;border:0;border-radius:12px;background:none;color:var(--suave);font-size:12px;font-weight:600;line-height:1.15;text-align:center}
+  .secciones button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .secciones button[aria-current="page"]{color:var(--tinta,#1b2e27);background:#e8f0ec}
+  .secciones button:hover{color:var(--tinta,#1b2e27)}
+  .contenedor:has(#app:not([hidden])){padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+  .vista{display:flex;flex-direction:column;gap:16px}
+  .vista-estrecha{width:100%;max-width:760px;margin-inline:auto}
+  .ajustes h2{margin:0;font:600 24px/1.1 var(--display);letter-spacing:-.025em;color:var(--tinta,#1b2e27)}
+  .ayuda{margin:-4px 0 0;font-size:14px;color:var(--suave);line-height:1.5}
+  .selector-negocio{display:flex;align-items:center;gap:12px;padding:10px 14px;font-size:14px;font-weight:600;color:var(--suave)}
+  .selector-negocio select{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid rgba(27,46,39,.16);background:#fff;font:inherit;font-size:16px;color:var(--texto)}
+  .aviso-pago{padding:14px 16px;border-radius:16px;border:1px solid rgba(181,71,58,.35);background:#fbefed;color:#7a2a20;font-size:14px;line-height:1.5}
+  .aviso-pago.suave{border-color:rgba(168,116,28,.35);background:#fbf4e6;color:#6b4a10}
+  .aviso-pago button{margin-top:8px;padding:9px 14px;font-size:14px}
+  .etiqueta{display:inline-block;padding:5px 11px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap;background:#e8f0ec;color:#2f5446}
+  .etiqueta.mal{background:#fbefed;color:#9a3a2e} .etiqueta.ojo{background:#fbf4e6;color:#7a5512}
+  .datos{margin:0;display:grid;gap:10px}
+  .datos div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--filo)}
+  .datos dt{color:var(--suave);font-size:14px} .datos dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+  .cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .cifra{padding:12px 14px;border-radius:14px;border:1px solid var(--filo);background:#fafcfb}
+  .cifra span{display:block;font-size:13px;color:var(--suave)} .cifra b{display:block;margin-top:2px;font:600 20px/1.2 var(--display);color:var(--tinta,#1b2e27)}
+  .planes{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:10px}
+  .planes li{display:grid;gap:4px;align-content:start;padding:14px;border-radius:14px;border:1px solid var(--filo);background:#fff}
+  .planes li.actual{border-color:var(--tinta,#1b2e27);box-shadow:0 0 0 3px rgba(27,46,39,.08)}
+  .planes .nombre{font:600 18px/1.2 var(--display);color:var(--tinta,#1b2e27)}
+  .planes .precio{font-size:15px;font-weight:600} .planes .limite{font-size:13px;color:var(--suave)}
+  .planes .btn{margin-top:8px;padding:10px 12px;font-size:14px}
+  .planes .tuyo{margin-top:8px;font-size:13px;font-weight:600;color:#2f5446}
+  .acciones-plan{display:flex;gap:8px;flex-wrap:wrap}
+  @media (min-width:1000px){
+    .secciones{position:static;justify-content:flex-start;gap:6px;padding:6px;border:1px solid var(--filo);border-radius:16px;box-shadow:var(--sombra);background:#fff}
+    .secciones button{flex:none;max-width:none;display:flex;align-items:center;gap:8px;padding:10px 16px;font-size:15px}
+    .secciones button svg{width:20px;height:20px}
+    .contenedor:has(#app:not([hidden])){padding-bottom:max(24px,env(safe-area-inset-bottom))}
+    .toast{bottom:max(18px,env(safe-area-inset-bottom))}
+    .selector-negocio{max-width:760px;width:100%;margin-inline:auto}
+  }
 </style>
 <link rel="stylesheet" href="tema-app.css">
 </head>
@@ -327,16 +373,25 @@
     <header class="barra vidrio">
       <div class="marca"><svg aria-hidden="true"><use href="#logoMarca"/></svg><span>Once<b>More</b></span></div>
       <div class="derecha">
-        <div class="negocio"><span>Sellando en</span><b id="negocio"></b></div>
-        <button class="btn icono" id="btnSeguridad" title="Seguridad de tu cuenta" aria-label="Seguridad de tu cuenta" aria-expanded="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
-        </button>
+        <div class="negocio"><span id="rolBarra">Sellando en</span><b id="negocio"></b></div>
         <button class="btn icono" id="salir" title="Salir" aria-label="Salir">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg>
         </button>
       </div>
     </header>
 
+    <nav class="secciones" id="secciones" aria-label="Secciones del panel">
+      <button type="button" data-vista="clientes" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.3c2.1.7 3.5 2.8 3.5 5.7"/></svg><span>Clientes</span></button>
+      <button type="button" data-vista="tarjeta" data-dueno hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><circle cx="7.5" cy="14.5" r="1.4"/><circle cx="12" cy="14.5" r="1.4"/><circle cx="16.5" cy="14.5" r="1.4"/><path d="M6 9h6"/></svg><span>Tarjeta</span></button>
+      <button type="button" data-vista="plan" data-dueno hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg><span>Plan y pagos</span></button>
+      <button type="button" data-vista="cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Cuenta</span></button>
+    </nav>
+
+    <label class="selector-negocio vidrio" id="filaNegocio" for="aNegocio" hidden><span>Negocio</span><select id="aNegocio"></select></label>
+
+    <!-- Clientes: sellar, buscar y ficha -->
+    <div class="vista" id="vistaClientes">
+    <div class="aviso-pago" id="avisoPago" role="status" hidden></div>
     <section class="escanear vidrio" aria-labelledby="tituloEscanear">
       <h2 id="tituloEscanear">¿Quién viene hoy?</h2>
       <p>Escanea el QR de la tarjeta del cliente para sellar su visita.</p>
@@ -365,12 +420,27 @@
       <span>Pulsa en un cliente de la lista o escanea su tarjeta para ver su ficha, sellar o quitar sellos y ver sus visitas.</span>
     </section>
 
-    <section class="ajustes vidrio" id="ajustes" hidden aria-labelledby="tituloAjustes">
-      <div class="cab"><h3 id="tituloAjustes">Tu programa</h3><button class="btn" id="btnAjustes" aria-expanded="false">Ajustes</button></div>
+    <section class="clientes vidrio" aria-labelledby="tituloClientes">
+      <div class="cab">
+        <h3 id="tituloClientes">Clientes</h3>
+        <button class="btn icono" id="recargar" title="Actualizar" aria-label="Actualizar lista">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
+        </button>
+      </div>
+      <div class="buscar">
+        <input id="buscar" type="search" placeholder="Buscar por nombre o código de la tarjeta" autocomplete="off" inputmode="search">
+      </div>
+      <ul id="lista"></ul>
+    </section>
+    </div>
+
+    <!-- Tarjeta: reglas del programa (solo dueños) -->
+    <div class="vista vista-estrecha" id="vistaTarjeta" hidden>
+    <section class="ajustes vidrio" id="ajustes" aria-labelledby="tituloAjustes">
+      <div class="cab"><h2 id="tituloAjustes">Tu tarjeta de fidelización</h2></div>
       <p class="resumen" id="resumenPrograma"></p>
-      <div class="uso" id="usoPlan" hidden></div>
-      <form id="formAjustes" hidden novalidate>
-        <label class="campo ancho" for="aNegocio" id="filaNegocio" hidden>Negocio<select id="aNegocio"></select></label>
+      <p class="ayuda">Aquí cambias las reglas: cuántas visitas hacen falta y cuál es el premio. Al guardar, la tarjeta se actualiza sola en el móvil de todos tus clientes. El diseño (colores y foto) lo hacemos nosotros: si quieres cambiarlo, escríbenos.</p>
+      <form id="formAjustes" novalidate>
         <div class="campo ancho"><span>Tipo de tarjeta</span>
           <div class="tipos" role="group" aria-label="Tipo de tarjeta">
             <button type="button" data-tipo="premio" aria-pressed="true"><b>Tarjeta de premio</b><span>Cada visita suma; al completarla hay premio</span></button>
@@ -387,29 +457,52 @@
       </form>
     </section>
 
-    <section class="ajustes vidrio" id="seguridad" hidden aria-labelledby="tituloSeguridad">
-      <div class="cab"><h3 id="tituloSeguridad">Seguridad de tu cuenta</h3><button class="btn" id="cerrarSeguridad">Cerrar</button></div>
-      <p class="resumen">Para entrar pedimos tu contraseña y un código que llega a tu correo. Te lo pediremos cada 30 días, o antes si no usas el panel en 10 días.</p>
-      <div class="seg-bloque">
-        <b>¿Has perdido el móvil o se ha ido alguien del equipo?</b>
-        <p>Cierra la sesión en todos los móviles y ordenadores donde se haya entrado con tu cuenta. Tendrás que volver a entrar aquí también.</p>
-        <button class="btn" id="cerrarTodas">Cerrar sesión en todos los dispositivos</button>
-      </div>
-      <p class="msg" id="msgSeguridad" role="status"></p>
-    </section>
+    </div>
 
-    <section class="clientes vidrio" aria-labelledby="tituloClientes">
-      <div class="cab">
-        <h3 id="tituloClientes">Clientes</h3>
-        <button class="btn icono" id="recargar" title="Actualizar" aria-label="Actualizar lista">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
-        </button>
-      </div>
-      <div class="buscar">
-        <input id="buscar" type="search" placeholder="Buscar por nombre o código de la tarjeta" autocomplete="off" inputmode="search">
-      </div>
-      <ul id="lista"></ul>
-    </section>
+    <!-- Plan y pagos (solo dueños) -->
+    <div class="vista vista-estrecha" id="vistaPlan" hidden>
+      <section class="ajustes vidrio" aria-labelledby="tituloPlan">
+        <div class="cab"><h2 id="tituloPlan">Tu plan</h2><span class="etiqueta" id="planEstado"></span></div>
+        <div id="planActual"><p class="resumen">Cargando…</p></div>
+      </section>
+      <section class="ajustes vidrio" aria-labelledby="tituloPlanes">
+        <div class="cab"><h3 id="tituloPlanes">Planes</h3></div>
+        <p class="ayuda">Pagas según las tarjetas activas, es decir, las que tus clientes tienen guardadas en el móvil. Sin permanencia. Todos los planes incluyen tu diseño a medida, un dueño y un trabajador.</p>
+        <ul class="planes" id="listaPlanes"></ul>
+        <p class="msg" id="msgPago" role="status"></p>
+      </section>
+    </div>
+
+    <!-- Cuenta: datos, seguridad y ayuda -->
+    <div class="vista vista-estrecha" id="vistaCuenta" hidden>
+      <section class="ajustes vidrio" aria-labelledby="tituloCuenta">
+        <div class="cab"><h2 id="tituloCuenta">Tu cuenta</h2></div>
+        <dl class="datos">
+          <div><dt>Correo</dt><dd id="cuentaEmail">—</dd></div>
+          <div><dt>Acceso</dt><dd id="cuentaRol">—</dd></div>
+        </dl>
+      </section>
+      <section class="ajustes vidrio" id="seguridad" aria-labelledby="tituloSeguridad">
+        <div class="cab"><h3 id="tituloSeguridad">Seguridad</h3></div>
+        <p class="resumen">Para entrar pedimos tu contraseña y un código que llega a tu correo. Te lo pediremos cada 30 días, o antes si no usas el panel en 10 días.</p>
+        <div class="seg-bloque">
+          <b>¿Has perdido el móvil o se ha ido alguien del equipo?</b>
+          <p>Cierra la sesión en todos los móviles y ordenadores donde se haya entrado con tu cuenta. Tendrás que volver a entrar aquí también.</p>
+          <button class="btn" id="cerrarTodas">Cerrar sesión en todos los dispositivos</button>
+        </div>
+        <div class="seg-bloque">
+          <b>¿Quieres cambiar la contraseña?</b>
+          <p>Sal del panel y pulsa «¿Has olvidado tu contraseña?». Te llegará un enlace al correo para crear una nueva.</p>
+        </div>
+        <p class="msg" id="msgSeguridad" role="status"></p>
+      </section>
+      <section class="ajustes vidrio" aria-labelledby="tituloAyuda">
+        <div class="cab"><h3 id="tituloAyuda">¿Necesitas ayuda?</h3></div>
+        <p class="resumen">Escríbenos para cambiar el diseño de la tarjeta, añadir a alguien del equipo o cualquier duda.</p>
+        <a class="btn" style="text-decoration:none" href="mailto:javier@marwanai.com?subject=Ayuda%20con%20OnceMore">Escribir a javier@marwanai.com</a>
+      </section>
+      <button class="btn ancho" id="salirCuenta">Cerrar sesión en este dispositivo</button>
+    </div>
   </div>
 
   <p class="pie"><span id="pie">OnceMore</span> · <a href="./" style="color:inherit">Inicio</a> · <a href="privacidad.html" style="color:inherit">Privacidad</a> · <a href="aviso-legal.html" style="color:inherit">Aviso legal</a></p>
