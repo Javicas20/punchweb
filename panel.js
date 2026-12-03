@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "41";
+  const VERSION = "42";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -347,7 +347,7 @@
     if (vistaPendiente) { const v = vistaPendiente; vistaPendiente = null; verVista(v); if (vuelta === "ok") $("planActual").textContent = "Cargando…"; }
   }
   const NOMBRE_PLAN = { gratis: "Gratis", semilla: "Semilla", tallo: "Tallo", brote: "Brote", raiz: "Raíz" };
-  const LIMITE_PLAN = { gratis: 6, semilla: 300, tallo: 600, brote: 1500, raiz: 5000 };
+  const LIMITE_PLAN = { gratis: 20, semilla: 300, tallo: 600, brote: 1500, raiz: 5000 };
   const ESTADO_PAGO = { gratis: ["Plan gratis", ""], activa: ["Al día", ""], gracia: ["Pago vencido", "ojo"], impagada: ["Pendiente de pago", "mal"], bloqueada: ["Bloqueada por impago", "mal"], pausada: ["En pausa", "ojo"] };
   const fmtFecha = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
   const fmtNum = (x) => String(Math.round(Number(x))).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
