@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "35";
+  const VERSION = "36";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -341,7 +341,7 @@
   }
   // ── Pago con tarjeta (Stripe). Solo aparece cuando Stripe está activo en el servidor ──
   const PRECIO_PLAN = { semilla: 29, tallo: 49, brote: 70, raiz: 99 };
-  let stripeActivo = null;
+  const stripeActivo = {};
   async function llamarFuncion(nombre, cuerpo) {
     if (!(await asegurarSesion())) throw new Error("sin_sesion");
     const r = await fetch(`${SUPABASE_URL}/functions/v1/${nombre}`, { method: "POST", headers: { ...cabeceras(), "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
@@ -349,8 +349,8 @@
   }
   const TEXTO_PAGO = { pagos_no_activos: "El pago con tarjeta todavía no está disponible.", ya_suscrito: "Ya tienes una suscripción con tarjeta: gestiónala desde «Gestionar mi suscripción».", stripe_no_disponible: "No se pudo conectar con el sistema de pago. Inténtalo en un momento.", no_autorizado: "Solo el dueño del negocio puede gestionar el pago." };
   async function pintarPagoTarjeta(c, u, id) {
-    if (stripeActivo === null) { try { stripeActivo = !!(await llamarFuncion("stripe-checkout", { accion: "estado" })).activo; } catch { stripeActivo = false; } }
-    if (!stripeActivo) return;
+    if (!(id in stripeActivo)) { try { stripeActivo[id] = !!(await llamarFuncion("stripe-checkout", { accion: "estado", negocio_id: id })).activo; } catch { stripeActivo[id] = false; } }
+    if (!stripeActivo[id]) return;
     const caja = document.createElement("div"); caja.className = "pago-tarjeta";
     const msg = document.createElement("p"); msg.className = "msg"; msg.setAttribute("role", "status");
     const ir = async (boton, nombre, cuerpo) => {
