@@ -7,7 +7,8 @@
 <meta name="theme-color" content="#ffffff">
 <title>OnceMore · Tarjetas de sellos en Apple Wallet y Google Wallet</title>
 <meta name="description" content="OnceMore convierte la tarjeta de sellos de cartón en una tarjeta para Apple Wallet y Google Wallet que se actualiza sola y avisa a tus clientes. Para peluquerías, cafeterías, fisioterapia, estética y más.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='46' fill='#1b2e27'/%3E%3Cg transform='translate(22 20) scale(.78)'%3E%3Cpath d='M64 34H136A12 12 0 0 1 148 46V82A12 12 0 0 1 136 94H64A12 12 0 0 1 52 82V46A12 12 0 0 1 64 34Z' fill='#557b6b'/%3E%3Cpath d='M54 53H146A14 14 0 0 1 160 67V109A14 14 0 0 1 146 123H54A14 14 0 0 1 40 109V67A14 14 0 0 1 54 53Z' fill='#8fb7a3'/%3E%3Cpath d='M43 76H157A17 17 0 0 1 174 93V151A17 17 0 0 1 157 168H43A17 17 0 0 1 26 151V93A17 17 0 0 1 43 76ZM50.5 96H87.5A4.5 4.5 0 0 1 92 100.5V100.5A4.5 4.5 0 0 1 87.5 105H50.5A4.5 4.5 0 0 1 46 100.5V100.5A4.5 4.5 0 0 1 50.5 96ZM50 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM76 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM102 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM130 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z' fill='#f4efe5' fill-rule='evenodd'/%3E%3Cpath d='M133.8 138a6.2 6.2 0 1 0 12.4 0a6.2 6.2 0 1 0 -12.4 0Z' fill='#f4efe5'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script>
   // Los QR de las tarjetas antiguas y los enlaces de activación apuntan a la portada: se envían al panel
   if (/[?&]t=/.test(location.search) || location.hash === "#bienvenida") location.replace("panel.html" + location.search + location.hash);
@@ -417,7 +418,7 @@
   .rec-tarjeta .qr{margin:6px auto 14px;background:#fff;border-radius:8px;padding:6px;aspect-ratio:1}
   .rec-tarjeta .qr svg{display:block;width:100%;height:100%}
   .rec-franja{position:relative;aspect-ratio:375/144;overflow:hidden} .rec-franja > img{width:100%;height:100%;object-fit:cover;display:block}
-  .rec-tinta{position:absolute;right:2px;top:-4px;width:122px;height:122px;color:#cfe8f3;opacity:0;transform:rotate(-12deg) scale(1.15);mix-blend-mode:screen}
+  .rec-tinta{position:absolute;right:2px;top:-4px;width:122px;height:122px;color:#cfe8f3;opacity:0;transform:rotate(-12deg) scale(1.15)}
   .rec-tinta text{font:700 10px var(--cuerpo,sans-serif);letter-spacing:.18em;fill:currentColor}
   .rec-cuenta .despues{display:none}
   .rec-mango{position:absolute;right:30px;top:-150px;width:76px;height:120px;opacity:0;pointer-events:none}
@@ -456,6 +457,13 @@
   @media (min-width:960px){
     .rec-escena{position:sticky;top:110px}
   }
+  /* El móvil fijo mide unos 695 px (top va dividido por el zoom: queda a ~84 px reales): en ventanas bajas (portátiles con barras) se reduce para que quepa entero y no salte */
+  @media (min-width:960px) and (max-height:840px){ .rec-escena{top:98px;zoom:.86} }
+  @media (min-width:960px) and (max-height:740px){ .rec-escena{top:114px;zoom:.74} }
+  @media (min-width:960px) and (max-height:640px){ .rec-escena{top:135px;zoom:.62} }
+  @media (min-width:960px) and (max-height:540px){ .rec-escena{position:static;zoom:1} }
+  .rec-escena{contain:layout}
+  .rec-visual{transform:translateZ(0)}
   @media (max-width:959px){
     .rec-rejilla{grid-template-columns:minmax(0,1fr);gap:28px}
     .rec-escena{order:-1}
@@ -844,8 +852,8 @@
       </article>
     </div>
     <div class="plan-gratis aparece">
-      <div><b>¿Quieres probar primero? <small>Plan Gratis · 0 €</small></b><p>Hasta 20 tarjetas activas con el diseño estándar de OnceMore. Sin tarjeta de crédito ni compromiso.</p></div>
-      <a class="btn claro" href="#contacto">Probar gratis</a>
+      <div><b>¿Quieres verla antes de decidir?</b><p>Te preparamos tu tarjeta con tu logo y te la enseñamos en tu móvil, sin compromiso.</p></div>
+      <a class="btn claro" href="#contacto">Pedir demo</a>
     </div>
     <div class="incluido aparece">
       <h3>Incluido en todos los planes</h3>

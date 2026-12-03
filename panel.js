@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "42";
+  const VERSION = "43";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -427,7 +427,8 @@
       $("planActual").append(Object.assign(document.createElement("p"), { className: "ayuda", textContent: "Pagas con tarjeta: desde aquí puedes cambiar de plan o de tarjeta, descargar tus facturas o darte de baja." }), fila);
     }
     const ul = $("listaPlanes"); ul.textContent = "";
-    for (const k of ["gratis", "semilla", "tallo", "brote", "raiz"]) {
+    // El plan Gratis es interno: solo se muestra si el negocio está en él
+    for (const k of [...(u.plan === "gratis" ? ["gratis"] : []), "semilla", "tallo", "brote", "raiz"]) {
       const li = document.createElement("li"); if (k === u.plan) li.className = "actual";
       li.append(Object.assign(document.createElement("span"), { className: "nombre", textContent: NOMBRE_PLAN[k] }),
         Object.assign(document.createElement("span"), { className: "precio", textContent: PRECIO_PLAN[k] ? `${PRECIO_PLAN[k]} € al mes + IVA` : "0 €" }),
