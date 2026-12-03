@@ -93,6 +93,10 @@
   .barra .derecha{display:flex;align-items:center;gap:10px;min-width:0}
   .barra .negocio{min-width:0;text-align:right;font-size:12px;color:var(--suave);line-height:1.3}
   .barra .negocio b{display:block;color:var(--texto);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .barra .negocio span{white-space:nowrap}
+  /* Móvil: sin la etiqueta «Tu negocio» (el nombre basta) y, si es muy estrecho, sin nombre (ya sale en el selector) */
+  @media (max-width:430px){ .barra .negocio span{display:none} .barra .negocio b{max-width:34vw} }
+  @media (max-width:360px){ .barra .negocio{display:none} }
 
   /* Escanear */
   .escanear{padding:26px 22px 22px;display:grid;gap:14px;text-align:center}
@@ -238,6 +242,7 @@
   .historial .que{color:var(--suave);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .historial .n{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
   .historial li.sello .que{color:#3f6355} .historial li.anulacion .que{color:#a0442f}
+  @media (max-width:400px){ .historial li{grid-template-columns:minmax(0,1fr) auto;row-gap:0} .historial .que{grid-column:1/-1;grid-row:2;font-size:13px} }
   li.cliente > div:first-child{cursor:pointer}
   li.cliente > div:first-child:focus-visible{outline:2px solid var(--acento);outline-offset:4px;border-radius:8px}
   .ficha-vacia{display:none}
@@ -310,7 +315,8 @@
   .planes li{grid-template-rows:auto auto 1fr auto}
   @media (min-width:700px){.vista-estrecha .ajustes{padding:24px;gap:16px}}
   .cifra{display:grid;gap:2px;align-content:start}
-  .cifra span{display:block;font-size:13px;color:var(--suave)} .cifra b{display:block;font:600 19px/1.25 var(--display);color:var(--tinta,#1b2e27);overflow-wrap:anywhere}
+  .cifra span{display:block;font-size:13px;color:var(--suave)} .cifra b{display:block;font:600 19px/1.25 var(--display);color:var(--tinta,#1b2e27);overflow-wrap:break-word;hyphens:auto}
+  @media (max-width:430px){ .cifra b{font-size:17px} }
   .cifra small{display:block;font-size:13px;color:var(--suave)}
   .planes{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:10px}
   .planes li{display:grid;gap:4px;align-content:start;padding:14px;border-radius:14px;border:1px solid var(--filo);background:#fff}
@@ -480,7 +486,7 @@
         </button>
       </div>
       <div class="buscar">
-        <input id="buscar" type="search" placeholder="Buscar por nombre o código de la tarjeta" autocomplete="off" inputmode="search">
+        <input id="buscar" type="search" placeholder="Buscar por nombre o código" autocomplete="off" inputmode="search">
       </div>
       <ul id="lista"></ul>
     </section>
@@ -641,6 +647,6 @@
   </div>
 </div>
 
-<script src="panel.js?v=43"></script>
+<script src="panel.js?v=44"></script>
 </body>
 </html>
