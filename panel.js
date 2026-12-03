@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "38";
+  const VERSION = "39";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -343,7 +343,8 @@
     actualizarSelector();
     $("resumenPrograma").textContent = misNegocios.length === 1 ? programa(misNegocios[0]) : misNegocios.map((n) => `${n.nombre}: ${programa(n)}`).join(" · ");
     rellenarAjustes();
-    if (vistaPendiente) { const v = vistaPendiente; vistaPendiente = null; verVista(v); }
+    const vuelta = pagoVuelta; atenderVueltaPago();
+    if (vistaPendiente) { const v = vistaPendiente; vistaPendiente = null; verVista(v); if (vuelta === "ok") $("planActual").textContent = "Cargando…"; }
   }
   const NOMBRE_PLAN = { gratis: "Gratis", semilla: "Semilla", tallo: "Tallo", brote: "Brote", raiz: "Raíz" };
   const LIMITE_PLAN = { gratis: 6, semilla: 300, tallo: 600, brote: 1500, raiz: 5000 };
@@ -410,9 +411,12 @@
     const msg = $("msgPago"); msg.className = "msg"; msg.textContent = "";
     const ir = async (boton, nombre, cuerpo) => {
       document.querySelectorAll("#vistaPlan .btn").forEach((b) => { b.disabled = true; });
-      msg.className = "msg"; msg.textContent = "Abriendo el pago seguro…";
-      try { const d = await llamarFuncion(nombre, cuerpo); location.href = d.url; }
-      catch (e) { msg.className = "msg error"; msg.textContent = TEXTO_PAGO[e.message] || "No se pudo abrir el pago: " + e.message; document.querySelectorAll("#vistaPlan .btn").forEach((b) => { b.disabled = false; }); }
+      msg.className = "msg"; msg.textContent = "";
+      const portal = nombre === "stripe-portal";
+      dialogoPago("ir", portal ? "Abriendo tu suscripción" : "Preparando tu pago seguro",
+        portal ? "Te llevamos a Stripe para cambiar de plan o de tarjeta, o ver tus facturas." : `Plan ${NOMBRE_PLAN[cuerpo.plan]} · ${PRECIO_PLAN[cuerpo.plan]} € al mes. Te llevamos a Stripe, la plataforma de pago.`);
+      try { try { sessionStorage.setItem("oncemore-pago-negocio", id); } catch {} const d = await llamarFuncion(nombre, cuerpo); setTimeout(() => { location.href = d.url; }, 900); }
+      catch (e) { cerrarDialogoPago(); msg.className = "msg error"; msg.textContent = TEXTO_PAGO[e.message] || "No se pudo abrir el pago: " + e.message; document.querySelectorAll("#vistaPlan .btn").forEach((b) => { b.disabled = false; }); }
     };
     // Gestionar la suscripción con tarjeta (cambiar tarjeta, facturas, baja)
     if (suscrito && conTarjeta) {
@@ -445,12 +449,42 @@
     } else document.querySelectorAll("#notaPlanes").forEach((x) => x.remove());
   }
   // Vuelta desde la página de pago de Stripe
-  { const pago = new URLSearchParams(location.search).get("pago");
-    if (pago) {
-      history.replaceState(null, "", location.pathname); vistaPendiente = "plan";
-      setTimeout(() => aviso(pago === "ok" ? "¡Gracias! Pago recibido: tu plan se actualizará en unos segundos." : "Has cancelado el pago. No se ha cobrado nada.", pago === "ok" ? "ok" : ""), 1200);
-      if (pago === "ok") [5000, 12000].forEach((ms) => setTimeout(() => { if (vistaActual === "plan") rellenarAjustes(); }, ms));
-    } }
+  let pagoVuelta = new URLSearchParams(location.search).get("pago");
+  if (pagoVuelta) { history.replaceState(null, "", location.pathname); vistaPendiente = "plan"; }
+  // Se llama cuando ya se conocen los negocios del dueño
+  function atenderVueltaPago() {
+    if (!pagoVuelta) return;
+    const pago = pagoVuelta; pagoVuelta = null;
+    let id = null; try { id = sessionStorage.getItem("oncemore-pago-negocio"); sessionStorage.removeItem("oncemore-pago-negocio"); } catch {}
+    if (id && misNegocios.some((n) => n.id === id)) $("aNegocio").value = id;
+    if (pago !== "ok") { aviso("Has cancelado el pago. No se ha cobrado nada."); return; }
+    confirmarPago($("aNegocio").value || misNegocios[0].id);
+  }
+  // ── Diálogo del pago: ir a Stripe · esperando la confirmación · pagado ──
+  let focoAntesPago = null;
+  function dialogoPago(estado, titulo, texto, boton) {
+    const c = $("capaPago");
+    if (c.hidden) focoAntesPago = document.activeElement;
+    c.dataset.estado = estado; $("pagoTitulo").textContent = titulo; $("pagoTexto").textContent = texto;
+    const b = $("pagoCerrar"); b.hidden = !boton; if (boton) b.textContent = boton;
+    if (c.hidden) { c.hidden = false; } else { const t = c.querySelector(".tarjeta-pago"); t.style.animation = "none"; void t.offsetWidth; t.style.animation = ""; }
+    (boton ? b : c.querySelector(".caja-pago")).focus();
+  }
+  function cerrarDialogoPago() { $("capaPago").hidden = true; if (focoAntesPago?.focus) focoAntesPago.focus(); }
+  $("pagoCerrar").onclick = () => { cerrarDialogoPago(); if (vistaActual === "plan") rellenarAjustes(); };
+  $("capaPago").addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !$("pagoCerrar").hidden) cerrarDialogoPago(); if (ev.key === "Tab") { ev.preventDefault(); if (!$("pagoCerrar").hidden) $("pagoCerrar").focus(); } });
+  async function confirmarPago(id) {
+    dialogoPago("esperar", "Confirmando tu pago…", "Stripe nos está avisando de tu pago. Solo tarda unos segundos.");
+    for (let i = 0; i < 12; i++) {
+      await new Promise((r) => setTimeout(r, 2500));
+      const u = await leerUso(id);
+      if (u && u.metodo_pago === "stripe" && u.plan !== "gratis" && u.estado_pago === "activa") {
+        dialogoPago("ok", "¡Pago completado!", `Ya tienes el plan ${NOMBRE_PLAN[u.plan]}.${u.pagado_hasta ? ` El próximo cobro será el ${fmtFecha(u.pagado_hasta)}.` : ""} Tus facturas están en «Gestionar mi suscripción».`, "Ver mi plan");
+        return;
+      }
+    }
+    dialogoPago("tarde", "Tu pago se está procesando", "Stripe ya tiene tu pago, pero la confirmación está tardando. En unos minutos verás tu plan actualizado aquí. Si no, escríbenos a javier@marwanai.com.", "Entendido");
+  }
   function elegirTipo(t) {
     tipoElegido = t;
     document.querySelectorAll(".tipos button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tipo === t)));
