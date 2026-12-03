@@ -1,5 +1,6 @@
 // Utilidades comunes de la portada y las páginas legales
 const $id = (id) => document.getElementById(id);
+try { if (localStorage.getItem("oncemore-reducir-animaciones") === "1") document.documentElement.classList.add("reducir"); } catch {}
 (() => {
   const anio = $id("anio");
   if (anio) anio.textContent = new Date().getFullYear();

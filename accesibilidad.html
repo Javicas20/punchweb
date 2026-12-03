@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eef2ee">
+<title>Accesibilidad · OnceMore</title>
+<meta name="description" content="Declaración de accesibilidad de la web de OnceMore: nivel de cumplimiento y cómo avisarnos.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='46' fill='#1b2e27'/%3E%3Cg transform='translate(22 20) scale(.78)'%3E%3Cpath d='M64 34H136A12 12 0 0 1 148 46V82A12 12 0 0 1 136 94H64A12 12 0 0 1 52 82V46A12 12 0 0 1 64 34Z' fill='#557b6b'/%3E%3Cpath d='M54 53H146A14 14 0 0 1 160 67V109A14 14 0 0 1 146 123H54A14 14 0 0 1 40 109V67A14 14 0 0 1 54 53Z' fill='#8fb7a3'/%3E%3Cpath d='M43 76H157A17 17 0 0 1 174 93V151A17 17 0 0 1 157 168H43A17 17 0 0 1 26 151V93A17 17 0 0 1 43 76ZM50.5 96H87.5A4.5 4.5 0 0 1 92 100.5V100.5A4.5 4.5 0 0 1 87.5 105H50.5A4.5 4.5 0 0 1 46 100.5V100.5A4.5 4.5 0 0 1 50.5 96ZM50 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM76 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM102 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM130 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z' fill='#f4efe5' fill-rule='evenodd'/%3E%3Cpath d='M133.8 138a6.2 6.2 0 1 0 12.4 0a6.2 6.2 0 1 0 -12.4 0Z' fill='#f4efe5'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/fuentes/fuentes.css">
+<link rel="stylesheet" href="sitio.css">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="logoMarca" viewBox="0 0 200 200"><path d="M64 34H136A12 12 0 0 1 148 46V82A12 12 0 0 1 136 94H64A12 12 0 0 1 52 82V46A12 12 0 0 1 64 34Z" fill="currentColor" opacity=".32"/><path d="M54 53H146A14 14 0 0 1 160 67V109A14 14 0 0 1 146 123H54A14 14 0 0 1 40 109V67A14 14 0 0 1 54 53Z" fill="currentColor" opacity=".6"/><path d="M43 76H157A17 17 0 0 1 174 93V151A17 17 0 0 1 157 168H43A17 17 0 0 1 26 151V93A17 17 0 0 1 43 76ZM50.5 96H87.5A4.5 4.5 0 0 1 92 100.5V100.5A4.5 4.5 0 0 1 87.5 105H50.5A4.5 4.5 0 0 1 46 100.5V100.5A4.5 4.5 0 0 1 50.5 96ZM50 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM76 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM102 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM130 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z" fill="currentColor" fill-rule="evenodd"/><path d="M133.8 138a6.2 6.2 0 1 0 12.4 0a6.2 6.2 0 1 0 -12.4 0Z" fill="currentColor"/></symbol></defs></svg>
+<div class="orbes" aria-hidden="true"><i></i><i></i><i></i></div>
+<header class="cabecera">
+  <div class="envoltura">
+    <div class="barra vidrio">
+      <a class="marca" href="./" aria-label="OnceMore, inicio"><svg aria-hidden="true"><use href="#logoMarca"/></svg><span>Once<b>More</b></span></a>
+      <nav aria-label="Principal"><a class="enlace" href="./#precios">Precios</a><a class="btn principal" href="panel.html">Acceso negocios</a></nav>
+    </div>
+  </div>
+</header>
+<main class="envoltura legal" id="contenido" tabindex="-1">
+  <article class="vidrio">
+    <h1>Declaración de accesibilidad</h1>
+    <p class="fecha">Última revisión: 3 de diciembre de 2026</p>
+
+    <p>En OnceMore queremos que cualquier persona pueda usar nuestra web, también con lector de pantalla, solo con teclado o con las animaciones reducidas. Esta declaración se aplica a <a href="./">www.oncemore.es</a>.</p>
+
+    <h2>1. Nivel de cumplimiento</h2>
+    <p>La web está diseñada y revisada según las pautas <strong>WCAG 2.2, nivel AA</strong>, que recoge la norma europea <strong>EN 301 549</strong>. La consideramos <strong>parcialmente conforme</strong>: cumple la mayoría de los requisitos y abajo detallamos lo que todavía no.</p>
+
+    <h2>2. Qué hemos hecho</h2>
+    <ul>
+      <li>Toda la web se puede recorrer con el teclado, con un foco bien visible y un enlace «Saltar al contenido» al principio.</li>
+      <li>Botón <strong>«Reducir animaciones»</strong> en la parte superior y en el pie, que se recuerda entre visitas. También respetamos el ajuste de movimiento reducido del sistema.</li>
+      <li>Las animaciones no mueven el scroll por su cuenta y el contenido se lee igual sin ellas. Lo que se mueve solo tiene botón de pausa.</li>
+      <li>Contraste suficiente en los textos, imágenes con texto alternativo y una estructura de títulos ordenada.</li>
+      <li>La página se adapta a pantallas pequeñas (hasta 320 píxeles de ancho) y al zoom sin perder contenido.</li>
+    </ul>
+
+    <h2>3. Contenido que aún no es totalmente accesible</h2>
+    <ul>
+      <li><strong>Panel de los negocios y administración</strong> (zona privada): se han revisado con teclado y en móvil, pero sin una auditoría completa con lector de pantalla.</li>
+      <li><strong>Tarjetas en Apple Wallet y Google Wallet</strong>: su accesibilidad depende de esas aplicaciones, que son de Apple y de Google.</li>
+      <li><strong>Imágenes de ejemplo de las tarjetas</strong>: algunas son decorativas y su contenido se explica en el texto que las acompaña.</li>
+    </ul>
+
+    <h2>4. Cómo avisarnos</h2>
+    <p>Si encuentras algo que no puedes usar o que te cuesta, escríbenos a <a href="mailto:javier@marwanai.com?subject=Accesibilidad%20de%20OnceMore">javier@marwanai.com</a> y te responderemos lo antes posible. Si lo necesitas, te ayudamos por otra vía mientras lo arreglamos.</p>
+
+    <h2>5. Cómo se ha revisado</h2>
+    <p>Revisión propia del 3 de diciembre de 2026: comprobación automática con axe-core, recorrido real con teclado, movimiento reducido, pantallas de 1440, 768, 375 y 320 píxeles y contraste de colores. Volveremos a revisarla con cada cambio importante de la web.</p>
+  </article>
+</main>
+<footer class="pie">
+  <div class="envoltura fila">
+    <span>© <span id="anio"></span> OnceMore · Javier Casero Hernández</span>
+    <nav aria-label="Legal"><a href="aviso-legal.html">Aviso legal</a><a href="privacidad.html">Privacidad</a><a href="cookies.html">Cookies</a><a href="accesibilidad.html">Accesibilidad</a><a href="panel.html">Acceso negocios</a></nav>
+  </div>
+</footer>
+<script src="sitio.js"></script>
+</body>
+</html>

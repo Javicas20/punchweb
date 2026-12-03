@@ -1,6 +1,6 @@
 /* Estilo común de la landing y las páginas legales de OnceMore (salvia y niebla) */
 :root{
-  --fondo:#eef2ee; --texto:#1d2a24; --suave:rgba(29,42,36,.68); --tenue:rgba(29,42,36,.46);
+  --fondo:#eef2ee; --texto:#1d2a24; --suave:rgba(29,42,36,.68); --tenue:rgba(29,42,36,.70);
   --blanco:#fff; --vidrio:rgba(255,255,255,.6); --filo:rgba(255,255,255,.9); --linea:rgba(29,42,36,.1);
   --acento:#557b6b; --acento-osc:#3f6355; --menta:#cfe0d6; --arena:#e7ece2; --bruma:#d8e6e4;
   --sombra:0 22px 50px rgba(30,52,42,.12),0 2px 6px rgba(30,52,42,.05);
@@ -18,7 +18,7 @@ a{color:var(--acento-osc)}
 [hidden]{display:none!important}
 .envoltura{max-width:1120px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
 .orbes{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.orbes i{position:absolute;border-radius:50%;filter:blur(80px);animation:flotar 24s ease-in-out infinite alternate}
+.orbes i{position:absolute;border-radius:50%;filter:blur(80px)}
 .orbes i:nth-child(1){width:60vmax;height:60vmax;left:-22vmax;top:-24vmax;background:var(--menta);opacity:.9}
 .orbes i:nth-child(2){width:46vmax;height:46vmax;right:-18vmax;top:28vh;background:var(--bruma);opacity:.85;animation-duration:30s}
 .orbes i:nth-child(3){width:50vmax;height:50vmax;left:10vw;bottom:-32vmax;background:var(--arena);opacity:.95;animation-duration:34s}
@@ -61,3 +61,10 @@ a{color:var(--acento-osc)}
 .legal th{color:var(--texto);font-weight:600}
 .legal .tabla{overflow-x:auto}
 mark.hueco{background:#fbefd5;color:#7a5413;padding:1px 6px;border-radius:6px;font-weight:600}
+
+/* Accesibilidad: saltar al contenido y animaciones reducibles (botón «Reducir animaciones» de la portada) */
+.saltar{position:absolute;left:12px;top:-60px;z-index:100;padding:12px 18px;border-radius:12px;background:#1b2e27;color:#fff;font-weight:600;text-decoration:none}
+.saltar:focus{top:12px}
+.reducir{scroll-behavior:auto!important}
+.reducir *,.reducir *::before,.reducir *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}

@@ -74,17 +74,13 @@
   @media (max-width:1000px){.heroe-visual{transform:scale(.76)}.h-aviso{left:-10%}}
   @media (max-width:880px){.heroe-rejilla{grid-template-columns:minmax(0,1fr)}.heroe-visual{display:none}}
   /* Tarjeta de El Rincón de Isa dentro del móvil del héroe */
-  .p-isa{background:#f7efe4;color:#3a2c24}
-  .p-isa .cab-p img{height:22px;width:auto;max-width:70%;object-fit:contain;object-position:left}
-  .p-isa .k{color:#c5763f;opacity:1}
-  .isa-franja{position:relative;aspect-ratio:375/144;overflow:hidden}
-  .isa-franja > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-  .isa-franja::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(90,60,35,.65))}
-  .isa-sellos{position:absolute;left:8px;right:8px;bottom:6px;z-index:2;display:flex;justify-content:center;gap:4px}
-  .isa-sellos i{flex:0 1 22px;aspect-ratio:1;border-radius:50%;border:1.6px dashed rgba(255,255,255,.8);background:rgba(0,0,0,.15);display:grid;place-items:center}
-  .isa-sellos i.on,.isa-sellos i.regalo{border-style:solid;border-color:#fff;background:rgba(255,255,255,.25)}
-  .isa-sellos svg{width:60%;height:60%;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-  .h-aviso .ic-isa{background:#f7efe4;color:#3a2c24;font:italic 400 17px/1 var(--display)}
+  .p-leo{background:#0e0e0f;color:#fff}
+  .p-leo .cab-p img{height:20px;width:auto;max-width:70%;object-fit:contain;object-position:left}
+  .p-leo .k{color:#e0575a;opacity:1}
+  .leo-franja{position:relative;aspect-ratio:375/144;overflow:hidden}
+  .leo-franja > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .h-aviso .ic-leo{background:#0e0e0f;display:grid;place-items:center}
+  .h-aviso .ic-leo img{width:84%;height:auto}
   /* Filas alternas */
   .fila-doble{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:64px;align-items:center;padding-block:96px}
   .fila-doble.inversa{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}
@@ -175,7 +171,7 @@
     linear-gradient(#fff,#fff) bottom left/26px 3px,linear-gradient(#fff,#fff) bottom left/3px 26px,
     linear-gradient(#fff,#fff) bottom right/26px 3px,linear-gradient(#fff,#fff) bottom right/3px 26px;background-repeat:no-repeat}
   .panel-m .visor .marco svg{position:absolute;inset:14px;width:calc(100% - 28px);height:calc(100% - 28px);fill:rgba(255,255,255,.75)}
-  .panel-m .visor .laser{position:absolute;left:64px;right:64px;height:2px;background:#8fe0b4;box-shadow:0 0 12px #8fe0b4;top:32px;animation:barrido 2.2s ease-in-out infinite alternate}
+  .panel-m .visor .laser{position:absolute;left:64px;right:64px;height:2px;background:#8fe0b4;box-shadow:0 0 12px #8fe0b4;top:32px;animation:barrido 2.2s ease-in-out 2 alternate}
   @keyframes barrido{to{top:126px}}
   /* Cifras */
   .cifras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--linea);border:1px solid var(--linea);border-radius:20px;overflow:hidden;margin-top:56px}
@@ -276,7 +272,7 @@
   .ej-logo svg{display:block;width:100%;height:100%}
   .ej-nom{flex:1;min-width:0;font-weight:700;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ej-der{text-align:right;display:grid}
-  .ej-k{display:block;font-size:9.5px;letter-spacing:.07em;text-transform:uppercase;font-weight:700;opacity:.9}
+  .ej-k{display:block;font-size:9.5px;letter-spacing:.07em;text-transform:uppercase;font-weight:700}
   .ej-v{display:block;font-size:16px;font-weight:600;line-height:1.2}
   .ej-franja{position:relative;aspect-ratio:375/144;overflow:hidden}
   .ej-franja > svg{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -289,13 +285,14 @@
   .ej-campos{display:flex;justify-content:space-between;gap:10px;padding:12px 16px 10px}
   .ej-sector{display:block;margin:0 16px 14px;font:600 11px var(--cuerpo);letter-spacing:.08em;text-transform:uppercase;opacity:.7}
   .ej-barberia{background:#17191c;color:#f1ece2;--velo:rgba(14,16,18,.85)}.ej-barberia .ej-k{color:#c9a96e}
-  .ej-cafe{background:#f3e7d6;color:#3b2a1e;--velo:rgba(94,56,32,.75)}.ej-cafe .ej-k{color:#a0643a}
-  .ej-fisio{background:#ffffff;color:#12343b;--velo:rgba(18,52,59,.6)}.ej-fisio .ej-k{color:#2aa79b}
+  .ej-cafe{background:#f3e7d6;color:#3b2a1e;--velo:rgba(94,56,32,.75)}.ej-cafe .ej-k{color:#8a5530}
+  .ej-fisio{background:#ffffff;color:#12343b;--velo:rgba(18,52,59,.6)}.ej-fisio .ej-k{color:#1d7f75}
   .ej-unas{background:linear-gradient(160deg,#ff8a7a,#e8577e);color:#fff;--velo:rgba(150,30,70,.5)}.ej-unas .ej-k{color:#ffe1e6}
   /* Ya confían en nosotros · El Rincón de Isa (diseño madera natural) */
   .confian{padding-block:88px;background:#fff}
   .carrusel{margin-top:36px}
-  .carrusel-pista{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;outline:none}
+  .carrusel-pista{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none}
+  .carrusel-pista:focus-visible,.ej-rejilla:focus-visible{outline:3px solid var(--acento);outline-offset:4px;border-radius:12px}
   .carrusel-pista::-webkit-scrollbar{display:none}
   .diapo{flex:0 0 100%;min-width:0;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;padding:16px 8px 36px}
   .confian-sector{display:inline-block;font:600 12px var(--cuerpo);letter-spacing:.08em;text-transform:uppercase;color:var(--acento,#557b6b);margin-bottom:10px}
@@ -309,7 +306,7 @@
   .carrusel-puntos button::before{content:"";width:9px;height:9px;border-radius:5px;background:rgba(27,46,39,.22);transition:width .25s,background .25s}
   .carrusel-puntos button[aria-current="true"]::before{width:24px;background:#1b2e27}
   .ej-real .ej-franja::after{display:none}
-  .ej-leo{background:#0e0e0f;color:#fff}.ej-leo .ej-k{color:#c4373a}
+  .ej-leo{background:#0e0e0f;color:#fff}.ej-leo .ej-k{color:#e0575a}
   .ej-ukemi{background:#151618;color:#fff}.ej-ukemi .ej-k{color:#54d6f0}
   .ej-real .ej-cab{justify-content:space-between}
   .ej-logo-alto{height:40px;margin-block:-6px}
@@ -318,7 +315,7 @@
   .confian-texto p{color:var(--suave);font-size:17px;margin:0 0 24px;max-width:52ch}
   .confian-texto p strong{color:var(--tinta)}
   .confian-tarjeta{max-width:400px;justify-self:center;width:100%}
-  .ej-isa{background:#f7efe4;color:#3a2c24;--velo:rgba(90,60,35,.6)}.ej-isa .ej-k{color:#c5763f}
+  .ej-isa{background:#f7efe4;color:#3a2c24;--velo:rgba(90,60,35,.6)}.ej-isa .ej-k{color:#9a5524}
   .ej-isa .ej-cab{justify-content:space-between;border-bottom:1px solid rgba(90,60,35,.1)}
   .ej-logo-ancho{display:block;height:28px;width:auto;max-width:64%;object-fit:contain;object-position:left center}
   .ej-franja > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -387,8 +384,95 @@
   .js .aparece{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
   .js .aparece.visible{opacity:1;transform:none}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.js .aparece,.noti{opacity:1!important;transform:none!important}}
+
+  /* ── «Así funciona»: pasos que avanzan con el scroll (solo mejora; sin animación es una lista normal) ── */
+  .recorrido{padding-block:96px 40px}
+  .rec-rejilla{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:56px;align-items:start;margin-top:44px}
+  .rec-pasos{list-style:none;margin:0;padding:0;display:grid;gap:22px}
+  .rec-paso{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:start;padding:22px 24px;border-radius:22px;background:#fff;border:1px solid var(--linea);transition:border-color .3s,box-shadow .3s}
+  .rec-paso h3{margin:4px 0 8px;font:600 24px/1.2 var(--sans-display);color:var(--tinta)}
+  .rec-paso p{margin:0;color:var(--suave);font-size:17px;line-height:1.55;max-width:46ch}
+  .rec-num{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:600 20px var(--sans-display);color:var(--tinta);background:#eef2ee;border:1.5px solid var(--linea);transition:background .3s,color .3s}
+  .rec-paso.activo{border-color:var(--acento);box-shadow:0 14px 34px rgba(30,52,42,.08)}
+  .rec-paso.activo .rec-num{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+  .rec-escena{display:grid;justify-items:center;gap:18px}
+  .rec-nav{display:flex;gap:10px}
+  .rec-nav button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--linea);background:#fff;color:var(--tinta);font:600 16px var(--sans-display);cursor:pointer}
+  .rec-nav button[aria-current="step"]{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+  .rec-nav button:focus-visible{outline:3px solid var(--acento);outline-offset:3px}
+  .rec-visual{position:relative}
+  .rec-movil{width:300px;max-width:76vw}
+  .rec-movil .pant{background:#f2f2f7}
+  .rec-alta{position:absolute;inset:44px 14px auto;display:grid;justify-items:center;gap:6px;padding:22px 16px;border-radius:22px;background:#151618;color:#fff;text-align:center}
+  .rec-alta img{height:46px;width:auto} .rec-alta b{font:600 18px var(--sans-display)} .rec-alta span{font-size:12px;opacity:.8}
+  .rec-alta i{font-style:normal;display:block;width:100%;margin-top:6px;padding:9px;border-radius:10px;font-size:13px}
+  .rec-campo{background:rgba(255,255,255,.1);text-align:left} .rec-boton{background:#fff;color:#111;font-weight:600}
+  .rec-tarjeta{position:absolute;left:12px;right:12px;top:48px;border-radius:16px;overflow:hidden;background:#151618;color:#fff;box-shadow:0 14px 30px rgba(0,0,0,.25)}
+  .rec-tarjeta .cab-p{display:flex;justify-content:space-between;align-items:center;padding:10px 12px}
+  .rec-tarjeta .cab-p img{height:30px;width:auto}
+  .rec-tarjeta .k{font-size:9px;letter-spacing:.07em;text-transform:uppercase;font-weight:700;color:#54d6f0}
+  .rec-tarjeta .v{font-size:14px;font-weight:600}
+  .rec-tarjeta .der{text-align:right}
+  .rec-tarjeta .campos{display:flex;justify-content:space-between;padding:10px 12px}
+  .rec-tarjeta .qr{margin:6px auto 14px;background:#fff;border-radius:8px;padding:6px;aspect-ratio:1}
+  .rec-tarjeta .qr svg{display:block;width:100%;height:100%}
+  .rec-franja{position:relative;aspect-ratio:375/144;overflow:hidden} .rec-franja > img{width:100%;height:100%;object-fit:cover;display:block}
+  .rec-tinta{position:absolute;right:2px;top:-4px;width:122px;height:122px;color:#cfe8f3;opacity:0;transform:rotate(-12deg) scale(1.15);mix-blend-mode:screen}
+  .rec-tinta text{font:700 10px var(--cuerpo,sans-serif);letter-spacing:.18em;fill:currentColor}
+  .rec-cuenta .despues{display:none}
+  .rec-mango{position:absolute;right:30px;top:-150px;width:76px;height:120px;opacity:0;pointer-events:none}
+  .rec-mango i{position:absolute;left:25px;top:0;width:26px;height:72px;border-radius:13px 13px 5px 5px;background:linear-gradient(90deg,#8a5a32,#b8834f 45%,#7a4c28)}
+  .rec-mango b{position:absolute;left:0;top:68px;width:76px;height:24px;border-radius:7px;background:linear-gradient(#2b3530,#1b2e27)}
+  .rec-mango u{position:absolute;left:4px;top:90px;width:68px;height:8px;border-radius:0 0 5px 5px;background:#2f5446}
+  .rec-noti{position:absolute;left:10px;right:10px;top:40px;display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:18px;background:rgba(250,250,250,.97);box-shadow:0 12px 30px rgba(0,0,0,.2);font-size:12px;line-height:1.35;color:#222;opacity:0}
+  .rec-noti .ic{flex:none;width:36px;height:36px;border-radius:9px;background:#151618;display:grid;place-items:center} .rec-noti .ic img{width:86%;height:auto}
+  .rec-noti b{display:flex;justify-content:space-between;font-size:13px} .rec-noti b span{font-weight:400;color:#777}
+  /* Estado por paso (también es el estado final sin animación: paso 4) */
+  .rec-visual .rec-tarjeta{opacity:0;transform:translateY(30px)}
+  .rec-visual[data-paso="1"] .rec-alta{opacity:1}
+  .rec-visual:not([data-paso="1"]) .rec-alta{opacity:0;transform:translateY(-20px)}
+  .rec-visual:not([data-paso="1"]) .rec-tarjeta{opacity:1;transform:none}
+  .rec-visual[data-paso="3"] .rec-tarjeta,.rec-visual[data-paso="4"] .rec-tarjeta{top:86px}
+  .rec-visual[data-paso="3"] .rec-tinta,.rec-visual[data-paso="4"] .rec-tinta{opacity:.95;transform:rotate(-12deg)}
+  .rec-visual[data-paso="3"] .rec-cuenta .antes,.rec-visual[data-paso="4"] .rec-cuenta .antes{display:none}
+  .rec-visual[data-paso="3"] .rec-cuenta .despues,.rec-visual[data-paso="4"] .rec-cuenta .despues{display:inline}
+  .rec-visual[data-paso="4"] .rec-noti{opacity:1}
+  .rec-alta,.rec-tarjeta,.rec-noti{transition:opacity .45s ease,transform .45s ease,top .45s ease}
+  @media (prefers-reduced-motion:no-preference){
+    html:not(.reducir) .rec-visual.sellando .rec-mango{animation:recMango .9s ease-in forwards}
+    html:not(.reducir) .rec-visual.sellando .rec-tinta{animation:recTinta .25s .42s ease-out both}
+    html:not(.reducir) .rec-visual.sellando .rec-tarjeta{animation:recGolpe .3s .42s ease-out}
+  }
+  @keyframes recMango{0%{opacity:1;top:-150px}45%{opacity:1;top:60px}60%{opacity:1;top:60px}100%{opacity:0;top:-160px}}
+  @keyframes recTinta{from{opacity:0;transform:rotate(-12deg) scale(1.2)}to{opacity:.95;transform:rotate(-12deg) scale(1)}}
+  @keyframes recGolpe{0%{transform:none}40%{transform:translateY(4px) scale(.99)}100%{transform:none}}
+  /* Ordenador: el móvil se queda fijo mientras se leen los pasos (scroll normal, sin secuestrar nada) */
+  @media (min-width:960px) and (prefers-reduced-motion:no-preference){
+    .js:not(.reducir) .rec-paso{min-height:62vh;align-items:center;background:none;border-color:transparent;box-shadow:none;padding-left:0}
+    .js:not(.reducir) .rec-paso h3{font-size:34px;letter-spacing:-.01em}
+    .js:not(.reducir) .rec-paso p{font-size:19px}
+    .js:not(.reducir) .rec-paso.activo{box-shadow:none;border-color:transparent}
+  }
+  @media (min-width:960px){
+    .rec-escena{position:sticky;top:110px}
+  }
+  @media (max-width:959px){
+    .rec-rejilla{grid-template-columns:minmax(0,1fr);gap:28px}
+    .rec-escena{order:-1}
+    .rec-nav{display:none}
+  }
+  /* Saltar al contenido, foco visible y animaciones reducibles */
+  .saltar{position:absolute;left:12px;top:-60px;z-index:100;padding:12px 18px;border-radius:12px;background:var(--tinta);color:#fff;font-weight:600;text-decoration:none}
+  .saltar:focus{top:12px}
+  html{scroll-padding-top:96px}
+  .anuncio .reducir-btn{margin-left:14px;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px 4px;min-height:32px}
+  .pie-g .reducir-btn{border:1px solid rgba(255,255,255,.35);background:none;color:inherit;font:inherit;border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px}
+  .reducir{scroll-behavior:auto!important}
+  .reducir *,.reducir *::before,.reducir *::after{animation:none!important;transition:none!important}
+  .reducir .aparece,.reducir .noti{opacity:1!important;transform:none!important}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
-<script>document.documentElement.classList.add("js")</script>
+<script>document.documentElement.classList.add("js");try{if(localStorage.getItem("oncemore-reducir-animaciones")==="1")document.documentElement.classList.add("reducir")}catch(e){}</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -397,12 +481,13 @@
   <symbol id="qrDemo" viewBox="0 0 29 29" shape-rendering="crispEdges"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM12 0h1v1h-1zM13 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM25 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h1v1h-1zM13 1h1v1h-1zM17 1h1v1h-1zM18 1h1v1h-1zM20 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM12 2h1v1h-1zM13 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM19 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM25 2h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM11 3h1v1h-1zM15 3h1v1h-1zM17 3h1v1h-1zM19 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM25 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM13 4h1v1h-1zM14 4h1v1h-1zM15 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM19 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM11 5h1v1h-1zM12 5h1v1h-1zM14 5h1v1h-1zM17 5h1v1h-1zM19 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM13 7h1v1h-1zM14 7h1v1h-1zM16 7h1v1h-1zM17 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM10 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM19 8h1v1h-1zM20 8h1v1h-1zM22 8h1v1h-1zM25 8h1v1h-1zM27 8h1v1h-1zM28 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM18 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM21 9h1v1h-1zM22 9h1v1h-1zM23 9h1v1h-1zM24 9h1v1h-1zM28 9h1v1h-1zM0 10h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM9 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM26 10h1v1h-1zM27 10h1v1h-1zM0 11h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM12 11h1v1h-1zM13 11h1v1h-1zM14 11h1v1h-1zM15 11h1v1h-1zM19 11h1v1h-1zM21 11h1v1h-1zM24 11h1v1h-1zM28 11h1v1h-1zM0 12h1v1h-1zM3 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM15 12h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM19 12h1v1h-1zM25 12h1v1h-1zM26 12h1v1h-1zM0 13h1v1h-1zM2 13h1v1h-1zM3 13h1v1h-1zM4 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM15 13h1v1h-1zM16 13h1v1h-1zM19 13h1v1h-1zM22 13h1v1h-1zM26 13h1v1h-1zM27 13h1v1h-1zM28 13h1v1h-1zM3 14h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM16 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM22 14h1v1h-1zM24 14h1v1h-1zM26 14h1v1h-1zM27 14h1v1h-1zM28 14h1v1h-1zM0 15h1v1h-1zM2 15h1v1h-1zM3 15h1v1h-1zM7 15h1v1h-1zM9 15h1v1h-1zM13 15h1v1h-1zM15 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM23 15h1v1h-1zM24 15h1v1h-1zM27 15h1v1h-1zM0 16h1v1h-1zM3 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM8 16h1v1h-1zM11 16h1v1h-1zM15 16h1v1h-1zM18 16h1v1h-1zM20 16h1v1h-1zM21 16h1v1h-1zM24 16h1v1h-1zM25 16h1v1h-1zM27 16h1v1h-1zM3 17h1v1h-1zM4 17h1v1h-1zM5 17h1v1h-1zM7 17h1v1h-1zM8 17h1v1h-1zM10 17h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM15 17h1v1h-1zM17 17h1v1h-1zM20 17h1v1h-1zM21 17h1v1h-1zM23 17h1v1h-1zM25 17h1v1h-1zM26 17h1v1h-1zM27 17h1v1h-1zM0 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM9 18h1v1h-1zM11 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM21 18h1v1h-1zM23 18h1v1h-1zM24 18h1v1h-1zM26 18h1v1h-1zM4 19h1v1h-1zM5 19h1v1h-1zM11 19h1v1h-1zM15 19h1v1h-1zM17 19h1v1h-1zM18 19h1v1h-1zM19 19h1v1h-1zM21 19h1v1h-1zM22 19h1v1h-1zM23 19h1v1h-1zM26 19h1v1h-1zM1 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM8 20h1v1h-1zM9 20h1v1h-1zM10 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM25 20h1v1h-1zM26 20h1v1h-1zM8 21h1v1h-1zM9 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM13 21h1v1h-1zM14 21h1v1h-1zM16 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM20 21h1v1h-1zM24 21h1v1h-1zM25 21h1v1h-1zM26 21h1v1h-1zM27 21h1v1h-1zM28 21h1v1h-1zM0 22h1v1h-1zM1 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM8 22h1v1h-1zM12 22h1v1h-1zM13 22h1v1h-1zM18 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM27 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM15 23h1v1h-1zM18 23h1v1h-1zM19 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM25 23h1v1h-1zM27 23h1v1h-1zM28 23h1v1h-1zM0 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM10 24h1v1h-1zM11 24h1v1h-1zM14 24h1v1h-1zM17 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM26 24h1v1h-1zM0 25h1v1h-1zM2 25h1v1h-1zM3 25h1v1h-1zM4 25h1v1h-1zM6 25h1v1h-1zM8 25h1v1h-1zM10 25h1v1h-1zM14 25h1v1h-1zM15 25h1v1h-1zM16 25h1v1h-1zM17 25h1v1h-1zM18 25h1v1h-1zM20 25h1v1h-1zM23 25h1v1h-1zM24 25h1v1h-1zM25 25h1v1h-1zM28 25h1v1h-1zM0 26h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM4 26h1v1h-1zM6 26h1v1h-1zM8 26h1v1h-1zM9 26h1v1h-1zM10 26h1v1h-1zM12 26h1v1h-1zM13 26h1v1h-1zM19 26h1v1h-1zM21 26h1v1h-1zM23 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM9 27h1v1h-1zM15 27h1v1h-1zM16 27h1v1h-1zM18 27h1v1h-1zM19 27h1v1h-1zM20 27h1v1h-1zM21 27h1v1h-1zM25 27h1v1h-1zM27 27h1v1h-1zM0 28h1v1h-1zM1 28h1v1h-1zM2 28h1v1h-1zM3 28h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM8 28h1v1h-1zM9 28h1v1h-1zM10 28h1v1h-1zM12 28h1v1h-1zM14 28h1v1h-1zM16 28h1v1h-1zM18 28h1v1h-1zM20 28h1v1h-1zM22 28h1v1h-1zM23 28h1v1h-1zM24 28h1v1h-1zM27 28h1v1h-1z"/></symbol>
 </defs></svg>
 
-<div class="anuncio">Demo gratuita con la imagen de tu negocio. <a href="#contacto">Pídela aquí</a></div>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<div class="anuncio">Demo gratuita con la imagen de tu negocio. <a href="#contacto">Pídela aquí</a><button type="button" class="reducir-btn" data-reducir aria-pressed="false">Reducir animaciones</button></div>
 <header class="cab">
   <div class="envoltura fila">
     <a class="marca" href="./" aria-label="OnceMore, inicio"><svg aria-hidden="true"><use href="#logoMarca"/></svg><span>Once<b>More</b></span></a>
     <nav class="menu" aria-label="Principal">
-      <a href="#producto">Producto</a><a href="#avisos">Avisos</a><a href="#sectores">Sectores</a><a href="#precios">Precios</a><a href="#preguntas">Preguntas</a>
+      <a href="#como-funciona">Cómo funciona</a><a href="#producto">Producto</a><a href="#avisos">Avisos</a><a href="#sectores">Sectores</a><a href="#precios">Precios</a><a href="#preguntas">Preguntas</a>
     </nav>
     <div class="acc">
       <a class="entrar" href="panel.html">Iniciar sesión</a>
@@ -411,7 +496,7 @@
   </div>
 </header>
 
-<main>
+<main id="contenido" tabindex="-1">
   <section class="heroe">
     <div class="envoltura heroe-rejilla">
      <div class="heroe-texto">
@@ -420,7 +505,7 @@
       <p class="lema">Con OnceMore, tu tarjeta de fidelización vive en la cartera del móvil de tus clientes. La sellas en un segundo, se actualiza sola y les avisa de cuánto les falta para su premio.</p>
       <div class="acciones">
         <a class="btn oscuro" href="#contacto">Quiero OnceMore en mi negocio</a>
-        <a class="btn claro" href="#producto">Ver cómo funciona</a>
+        <a class="btn claro" href="#como-funciona">Ver cómo funciona</a>
       </div>
       <div class="carteras" aria-label="Compatible con">
         <span><i><b></b></i>Apple Wallet</span>
@@ -432,19 +517,68 @@
         <div class="pant">
           <div class="barra-estado"><span>9:41</span><span class="ic"><i></i><i></i></span></div>
           <div class="app-cab"><span>OK</span><span>•••</span></div>
-          <div class="pase p-isa">
-            <div class="cab-p"><img src="marca/ejemplos/isa-logo.png" alt="El Rincón de Isa" width="477" height="75"><span class="der"><span class="k">Pedidos</span><br><span class="v">5/8</span></span></div>
-            <div class="isa-franja"><img src="marca/ejemplos/isa-franja.jpg" alt=""><div class="isa-sellos"><i class="on"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></i><i class="on"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></i><i class="on"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></i><i class="on"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></i><i class="on h-nuevo"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></i><i></i><i></i><i></i><i class="regalo"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8S10.5 3 8 4s0 4 4 4zM12 8s1.5-5 4-4 0 4-4 4z"/></svg></i></div></div>
-            <div class="campos"><div><div class="k">Te quedan</div><div class="v">3 pedidos</div></div><div class="der"><div class="k">Premio</div><div class="v">Llavero gratis</div></div></div>
+          <div class="pase p-leo">
+            <div class="cab-p"><img src="marca/ejemplos/leo-logo.png" alt="Leo Rivas" width="448" height="73"><span class="der"><span class="k">Sesiones</span><br><span class="v">4/10</span></span></div>
+            <div class="leo-franja"><img src="marca/ejemplos/leo-franja.jpg" alt="" width="750" height="288"></div>
+            <div class="campos"><div><div class="k">Te quedan</div><div class="v">4 sesiones</div></div><div class="der"><div class="k">Bono</div><div class="v">10 sesiones</div></div></div>
             <div class="qr" style="width:104px"><svg aria-hidden="true"><use href="#qrDemo"/></svg></div>
           </div>
           <div class="pila"><i style="background:#3a2a22;color:#f6e7d6"><b>Café Aurora</b></i><i style="background:#173b54;color:#fff"><b>Fisio Centro</b></i></div>
         </div>
       </div>
-      <div class="h-aviso"><span class="ic ic-isa">Isa</span><span class="t"><b>El Rincón de Isa <span>ahora</span></b>¡Sellado! Te quedan 3 pedidos para tu llavero gratis</span></div>
+      <div class="h-aviso"><span class="ic ic-leo"><img src="marca/ejemplos/leo-logo.png" alt="" width="448" height="73"></span><span class="t"><b>Leo Rivas <span>ahora</span></b>Te quedan 4 sesiones de tu bono</span></div>
       <div class="h-sello">+1</div>
       <div class="h-chip"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Sellado en 1 segundo</div>
      </div>
+    </div>
+  </section>
+
+  <section class="recorrido" id="como-funciona" aria-labelledby="tituloRecorrido">
+    <div class="envoltura">
+      <div class="centro">
+        <span class="eti">Así funciona</span>
+        <h2 class="titulo" id="tituloRecorrido">De la primera visita a la siguiente, en cuatro pasos</h2>
+      </div>
+      <div class="rec-rejilla">
+        <ol class="rec-pasos">
+          <li class="rec-paso" id="paso1" data-paso="1"><span class="rec-num" aria-hidden="true">1</span><div><h3>Tu cliente escanea el QR del mostrador</h3><p>Escribe su nombre y guarda la tarjeta en Apple Wallet o Google Wallet. Sin descargar ninguna app y en menos de un minuto.</p></div></li>
+          <li class="rec-paso" id="paso2" data-paso="2"><span class="rec-num" aria-hidden="true">2</span><div><h3>La lleva siempre en el móvil</h3><p>Junto a sus tarjetas del banco, con tu logo, tus colores y tu foto. No se pierde ni se queda olvidada en otra chaqueta.</p></div></li>
+          <li class="rec-paso" id="paso3" data-paso="3"><span class="rec-num" aria-hidden="true">3</span><div><h3>Sellas con tu móvil en un segundo</h3><p>Apuntas la cámara a su QR o lo buscas en tu lista de clientes, pulsas y queda sellado. Con matasellos incluido.</p></div></li>
+          <li class="rec-paso" id="paso4" data-paso="4"><span class="rec-num" aria-hidden="true">4</span><div><h3>Le llega el aviso y vuelve</h3><p>Ve al momento cuánto le falta para su premio. Y cuando pasa cerca de tu local, la tarjeta le aparece en la pantalla de bloqueo.</p></div></li>
+        </ol>
+        <div class="rec-escena">
+          <div class="rec-nav" role="group" aria-label="Ir a un paso de «Así funciona»">
+            <button type="button" data-ir="1" aria-label="Paso 1: tu cliente escanea el QR" aria-current="step">1</button>
+            <button type="button" data-ir="2" aria-label="Paso 2: la lleva siempre en el móvil">2</button>
+            <button type="button" data-ir="3" aria-label="Paso 3: sellas con tu móvil">3</button>
+            <button type="button" data-ir="4" aria-label="Paso 4: le llega el aviso y vuelve">4</button>
+          </div>
+          <div class="rec-visual" id="recVisual" data-paso="1" aria-hidden="true">
+            <div class="movil rec-movil"><div class="pant">
+              <div class="barra-estado"><span>9:41</span><span class="ic"><i></i><i></i></span></div>
+              <div class="rec-alta">
+                <img src="marca/ejemplos/ukemi-logo.png" alt="" width="278" height="150">
+                <b>Club UKEMI</b><span>Tratamiento gratis cada 10 visitas</span>
+                <i class="rec-campo">Marcos Vidal</i>
+                <i class="rec-boton">Guardar en Wallet</i>
+              </div>
+              <div class="rec-tarjeta">
+                <div class="cab-p"><img src="marca/ejemplos/ukemi-logo.png" alt="" width="278" height="150"><span class="der"><span class="k">Visitas</span><br><span class="v rec-cuenta"><span class="antes">6/10</span><span class="despues">7/10</span></span></span></div>
+                <div class="rec-franja"><img src="marca/ejemplos/ukemi-franja.jpg" alt="" width="750" height="288" loading="lazy">
+                  <svg class="rec-tinta" viewBox="0 0 120 120"><defs><path id="recArA" d="M22,60 a38,38 0 1,1 76,0"/><path id="recArB" d="M16,60 a44,44 0 0,0 88,0"/></defs>
+                    <circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="60" cy="60" r="34" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                    <text><textPath href="#recArA" startOffset="50%" text-anchor="middle">UKEMI</textPath></text><text><textPath href="#recArB" startOffset="50%" text-anchor="middle">ONCEMORE</textPath></text>
+                    <svg x="40" y="40" width="40" height="40" viewBox="0 0 200 200"><use href="#logoMarca"/></svg></svg>
+                </div>
+                <div class="campos"><div><div class="k">Te quedan</div><div class="v rec-cuenta"><span class="antes">4 visitas</span><span class="despues">3 visitas</span></div></div><div class="der"><div class="k">Premio</div><div class="v">Tratamiento gratis</div></div></div>
+                <div class="qr" style="width:96px"><svg aria-hidden="true"><use href="#qrDemo"/></svg></div>
+              </div>
+              <div class="rec-mango"><i></i><b></b><u></u></div>
+              <div class="rec-noti"><span class="ic"><img src="marca/ejemplos/ukemi-logo.png" alt="" width="278" height="150"></span><span><b>UKEMI <span>ahora</span></b>Te quedan 3 visitas para tu tratamiento gratis</span></div>
+            </div></div>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -620,6 +754,7 @@
           <button type="button" class="carrusel-btn" id="carruselAnt" aria-label="Anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
           <div class="carrusel-puntos" id="carruselPuntos"><button type="button" aria-label="Ver El Rincón de Isa" aria-current="true"></button><button type="button" aria-label="Ver Leo Rivas"></button><button type="button" aria-label="Ver Salón UKEMI"></button></div>
           <button type="button" class="carrusel-btn" id="carruselSig" aria-label="Siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          <button type="button" class="carrusel-btn" id="carruselPausa" aria-label="Pausar el carrusel" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
         </div>
       </div>
     </div>
@@ -632,7 +767,7 @@
         <h2 class="titulo">Cada negocio, su propia tarjeta</h2>
         <p>Tu logo, tus colores, una imagen de tu local y hasta el dibujo del sello. Diseñamos tu tarjeta para que tus clientes la reconozcan a primera vista.</p>
       </div>
-      <div class="ej-rejilla">
+      <div class="ej-rejilla" tabindex="0" role="region" aria-label="Ejemplos de diseños de tarjeta">
         <article class="ej ej-barberia aparece">
           <div class="ej-cab"><span class="ej-logo"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#c9a96e"/><path d="M9 23V9l14 14V9" stroke="#17191c" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 6.5l5 3-2 2.5" stroke="#17191c" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></span><span class="ej-nom">Navaja Norte</span><span class="ej-der"><span class="ej-k">Cortes</span><span class="ej-v">6/10</span></span></div>
           <div class="ej-franja"><svg viewBox="0 0 375 144" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -859,7 +994,7 @@
       </div>
       <div><h4>Producto</h4><ul><li><a href="#producto">Cómo funciona</a></li><li><a href="#avisos">Avisos</a></li><li><a href="#precios">Precios</a></li><li><a href="#preguntas">Preguntas</a></li></ul></div>
       <div><h4>Negocios</h4><ul><li><a href="panel.html">Iniciar sesión</a></li><li><a href="restablecer.html">Recuperar contraseña</a></li><li><a href="#contacto">Pedir demo</a></li></ul></div>
-      <div><h4>Legal</h4><ul><li><a href="aviso-legal.html">Aviso legal</a></li><li><a href="privacidad.html">Privacidad</a></li><li><a href="cookies.html">Cookies</a></li></ul></div>
+      <div><h4>Legal</h4><ul><li><a href="aviso-legal.html">Aviso legal</a></li><li><a href="privacidad.html">Privacidad</a></li><li><a href="cookies.html">Cookies</a></li><li><a href="accesibilidad.html">Accesibilidad</a></li></ul><p style="margin-top:14px"><button type="button" class="reducir-btn" data-reducir aria-pressed="false">Reducir animaciones</button></p></div>
     </div>
     <div class="bajo"><span>© <span id="anio"></span> OnceMore · Javier Casero Hernández</span><span>Apple Wallet y Google Wallet son marcas de sus respectivos titulares.</span></div>
   </div>
@@ -877,6 +1012,57 @@
   if (CONTACTO) {
     $id("correoContacto").href = `mailto:${CONTACTO}?subject=${encodeURIComponent("Quiero OnceMore en mi negocio")}`;
   }
+  // ── Animaciones: respetan el ajuste del sistema y el interruptor «Reducir animaciones» ──
+  const raiz = document.documentElement;
+  function reducido() { return raiz.classList.contains("reducir") || matchMedia("(prefers-reduced-motion: reduce)").matches; }
+  const botonesReducir = document.querySelectorAll("[data-reducir]");
+  const pintarReducir = () => botonesReducir.forEach((b) => b.setAttribute("aria-pressed", String(raiz.classList.contains("reducir"))));
+  botonesReducir.forEach((b) => b.addEventListener("click", () => {
+    const activar = !raiz.classList.contains("reducir"); raiz.classList.toggle("reducir", activar);
+    try { activar ? localStorage.setItem("oncemore-reducir-animaciones", "1") : localStorage.removeItem("oncemore-reducir-animaciones"); } catch (e) {}
+    pintarReducir(); window.dispatchEvent(new Event("oncemore-reducir"));
+  }));
+  pintarReducir();
+
+  // ── «Así funciona»: el móvil cambia según el paso que se está leyendo (no mueve el scroll por su cuenta) ──
+  (() => {
+    const visual = $id("recVisual"); if (!visual) return;
+    const pasos = [...document.querySelectorAll(".rec-paso")], botones = [...document.querySelectorAll(".rec-nav button")];
+    const ancho = matchMedia("(min-width:960px)");
+    let actualPaso = 0, obs = null;
+    function poner(n) {
+      if (n === actualPaso) return; actualPaso = n;
+      visual.dataset.paso = String(n);
+      pasos.forEach((p) => p.classList.toggle("activo", Number(p.dataset.paso) === n && ancho.matches && !reducido()));
+      botones.forEach((b) => b.toggleAttribute("aria-current", false) || (Number(b.dataset.ir) === n && b.setAttribute("aria-current", "step")));
+      visual.classList.remove("sellando");
+      if (n === 3 && !reducido()) { void visual.offsetWidth; visual.classList.add("sellando"); }
+    }
+    function configurar() {
+      if (obs) { obs.disconnect(); obs = null; }
+      actualPaso = 0; pasos.forEach((p) => p.classList.remove("activo"));
+      if (reducido() || !("IntersectionObserver" in window)) { poner(4); return; }
+      if (ancho.matches) {
+        // Ordenador: cada paso que llega al centro de la pantalla cambia el móvil
+        obs = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) poner(Number(e.target.dataset.paso)); }), { rootMargin: "-45% 0px -45% 0px" });
+        pasos.forEach((p) => obs.observe(p)); poner(1);
+      } else {
+        // Móvil: una sola vez al verlo, se guarda y se sella (menos de 3 segundos) y queda en el resultado final
+        poner(2);
+        obs = new IntersectionObserver((es) => { if (es[0].isIntersecting) { obs.disconnect(); obs = null; setTimeout(() => poner(3), 500); setTimeout(() => poner(4), 2100); } }, { threshold: .6 });
+        obs.observe(visual);
+      }
+    }
+    botones.forEach((b) => b.addEventListener("click", () => {
+      const destino = $id("paso" + b.dataset.ir);
+      try { destino.scrollIntoView({ block: "center", behavior: reducido() ? "instant" : "smooth" }); } catch (e) { destino.scrollIntoView(); }
+      poner(Number(b.dataset.ir));
+    }));
+    ancho.addEventListener("change", configurar);
+    window.addEventListener("oncemore-reducir", configurar);
+    configurar();
+  })();
+
   // Carrusel de negocios que ya usan OnceMore
   (() => {
     const pista = $id("pistaClientes"); if (!pista) return;
@@ -895,9 +1081,16 @@
     pista.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") { e.preventDefault(); parar(); ir(actual() + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); parar(); ir(actual() - 1); } });
     // Avance automático suave; se detiene al tocarlo o si el usuario prefiere menos movimiento
     let reloj = null, pausa = false;
-    function parar() { clearInterval(reloj); reloj = null; }
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      reloj = setInterval(() => { if (!pausa && !document.hidden) ir(actual() + 1); }, 7000);
+    const bPausa = $id("carruselPausa");
+    const pintarPausa = () => { const parado = !reloj; bPausa.setAttribute("aria-pressed", String(parado)); bPausa.setAttribute("aria-label", parado ? "Reanudar el carrusel" : "Pausar el carrusel");
+      bPausa.innerHTML = parado ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>'; };
+    function parar() { clearInterval(reloj); reloj = null; pintarPausa(); }
+    function arrancar() { clearInterval(reloj); reloj = setInterval(() => { if (!pausa && !document.hidden) ir(actual() + 1); }, 7000); pintarPausa(); }
+    bPausa.onclick = () => (reloj ? parar() : arrancar());
+    window.addEventListener("oncemore-reducir", () => (reducido() ? parar() : null));
+    pintarPausa();
+    if (!reducido()) {
+      arrancar();
       const caja = pista.parentElement;
       caja.addEventListener("pointerenter", () => pausa = true); caja.addEventListener("pointerleave", () => pausa = false);
       caja.addEventListener("focusin", () => pausa = true); caja.addEventListener("focusout", () => pausa = false);
