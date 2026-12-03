@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eef2ee">
+<title>Guía de uso · OnceMore</title>
+<meta name="description" content="Guía para negocios: cómo entrar en el panel, sellar, canjear premios, recuperar tarjetas y cambiar las reglas de tu tarjeta de OnceMore.">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
+<link rel="stylesheet" href="vendor/fuentes/fuentes.css">
+<link rel="stylesheet" href="sitio.css">
+<style>
+  .guia .indice{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px;padding:0;list-style:none}
+  .guia .indice a{display:inline-block;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.75);border:1px solid var(--linea);color:var(--tinta);text-decoration:none;font-size:14px;font-weight:500}
+  .guia .indice a:hover{background:#fff}
+  .guia h2{scroll-margin-top:96px}
+  .guia h3{font:600 18px/1.3 var(--sans-display);color:var(--tinta);margin:22px 0 6px}
+  .guia ol{padding-left:22px} .guia ol li{margin-bottom:6px}
+  .guia b,.guia strong{color:var(--texto)}
+  .guia .nota{background:rgba(85,123,107,.09);border-left:3px solid var(--acento);border-radius:0 12px 12px 0;padding:12px 16px;margin:14px 0;color:var(--texto);max-width:70ch}
+  .guia .nota p{margin:0;color:var(--texto)}
+  .guia .boton{display:inline-block;padding:1px 8px;border-radius:7px;background:var(--tinta);color:#fff;font-size:.92em;font-weight:600;white-space:nowrap}
+  .guia .boton.claro{background:#fff;color:var(--tinta);border:1px solid var(--linea)}
+  .guia dl{margin:8px 0} .guia dt{font-weight:600;color:var(--texto);margin-top:14px} .guia dd{margin:4px 0 0;color:var(--suave);max-width:70ch}
+</style>
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="logoMarca" viewBox="0 0 200 200"><path d="M64 34H136A12 12 0 0 1 148 46V82A12 12 0 0 1 136 94H64A12 12 0 0 1 52 82V46A12 12 0 0 1 64 34Z" fill="currentColor" opacity=".32"/><path d="M54 53H146A14 14 0 0 1 160 67V109A14 14 0 0 1 146 123H54A14 14 0 0 1 40 109V67A14 14 0 0 1 54 53Z" fill="currentColor" opacity=".6"/><path d="M43 76H157A17 17 0 0 1 174 93V151A17 17 0 0 1 157 168H43A17 17 0 0 1 26 151V93A17 17 0 0 1 43 76ZM50.5 96H87.5A4.5 4.5 0 0 1 92 100.5V100.5A4.5 4.5 0 0 1 87.5 105H50.5A4.5 4.5 0 0 1 46 100.5V100.5A4.5 4.5 0 0 1 50.5 96ZM50 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM76 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM102 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM130 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z" fill="currentColor" fill-rule="evenodd"/><path d="M133.8 138a6.2 6.2 0 1 0 12.4 0a6.2 6.2 0 1 0 -12.4 0Z" fill="currentColor"/></symbol></defs></svg>
+<div class="orbes" aria-hidden="true"><i></i><i></i><i></i></div>
+<header class="cabecera">
+  <div class="envoltura">
+    <div class="barra vidrio">
+      <a class="marca" href="./" aria-label="OnceMore, inicio"><svg aria-hidden="true"><use href="#logoMarca"/></svg><span>Once<b>More</b></span></a>
+      <nav aria-label="Principal"><a class="enlace" href="./#precios">Precios</a><a class="btn principal" href="panel.html">Acceso negocios</a></nav>
+    </div>
+  </div>
+</header>
+<main class="envoltura legal guia" id="contenido" tabindex="-1">
+  <article class="vidrio">
+    <h1>Guía de uso para negocios</h1>
+    <p class="fecha">Todo lo que necesitas para usar OnceMore en tu negocio. Última actualización: 3 de diciembre de 2026</p>
+
+    <nav aria-label="Contenido de la guía"><ul class="indice">
+      <li><a href="#empezar">Empezar</a></li>
+      <li><a href="#entrar">Entrar</a></li>
+      <li><a href="#altas">Altas de clientes</a></li>
+      <li><a href="#sellar">Sellar</a></li>
+      <li><a href="#ficha">Ficha del cliente</a></li>
+      <li><a href="#otro-movil">Cambio de móvil</a></li>
+      <li><a href="#tarjeta">Reglas de la tarjeta</a></li>
+      <li><a href="#plan">Plan</a></li>
+      <li><a href="#cuenta">Cuenta y seguridad</a></li>
+      <li><a href="#problemas">Problemas frecuentes</a></li>
+    </ul></nav>
+
+    <h2 id="empezar">1. Antes de empezar</h2>
+    <p>Con OnceMore tus clientes llevan tu tarjeta de sellos o tu bono de sesiones en Apple Wallet o Google Wallet, sin descargar ninguna aplicación. Tú la sellas desde tu móvil y a ellos les llega al momento cuánto les falta.</p>
+    <p>Hay dos tipos de acceso al panel:</p>
+    <ul>
+      <li><b>Propietario:</b> puede hacerlo todo, también cambiar las reglas de la tarjeta y ver el plan.</li>
+      <li><b>Trabajador:</b> da de alta clientes, sella, canjea premios y pasa tarjetas a otro móvil.</li>
+    </ul>
+    <p>Cada negocio tiene un acceso de propietario y otro de trabajador. Cada uno puede abrirse en todos los móviles, tablets u ordenadores que necesitéis.</p>
+
+    <h2 id="entrar">2. Entrar en el panel</h2>
+    <h3>La primera vez</h3>
+    <ol>
+      <li>Te llegará un correo de OnceMore con el botón para activar tu cuenta.</li>
+      <li>Crea tu contraseña: al menos 10 caracteres, con mayúscula, minúscula, número y símbolo.</li>
+      <li>Ya estás dentro del panel.</li>
+    </ol>
+    <h3>Las siguientes veces</h3>
+    <ol>
+      <li>Entra en <a href="panel.html">www.oncemore.es/panel.html</a> (o pulsa «Acceso negocios» arriba en la web).</li>
+      <li>Escribe tu correo y tu contraseña y pulsa <span class="boton">Entrar</span>.</li>
+      <li>Te llegará al correo un código de 6 cifras. Escríbelo en el panel. Si no llega en un minuto, mira en la carpeta de correo no deseado o pulsa «Enviar otro código».</li>
+    </ol>
+    <div class="nota"><p><b>Consejo:</b> guarda el panel en la pantalla de inicio del móvil para abrirlo como una app. En iPhone: Safari → botón Compartir → «Añadir a pantalla de inicio». En Android: Chrome → menú ⋮ → «Añadir a pantalla de inicio».</p></div>
+    <p>Por seguridad, el panel te pedirá otra vez contraseña y código cada 30 días, o antes si no lo usas en 10 días.</p>
+
+    <h2 id="altas">3. Dar de alta a un cliente</h2>
+    <p>Junto con tu tarjeta te damos un cartel con un código QR para el mostrador. Así se da de alta el cliente:</p>
+    <ol>
+      <li>El cliente escanea el QR con la cámara de su móvil.</li>
+      <li>Escribe su nombre y apellidos. No pedimos teléfono ni correo.</li>
+      <li>Pulsa «Añadir a Apple Wallet» o «Guardar en Google Wallet». La tarjeta queda guardada en su cartera, junto a sus tarjetas del banco.</li>
+    </ol>
+    <p>Desde ese momento aparece en tu lista de clientes del panel.</p>
+
+    <h2 id="sellar">4. Sellar una visita</h2>
+    <h3>Escaneando su tarjeta (lo más rápido)</h3>
+    <ol>
+      <li>En la sección <b>Clientes</b>, pulsa <span class="boton">Escanear tarjeta</span>. La primera vez el móvil te pedirá permiso para usar la cámara: acéptalo.</li>
+      <li>El cliente abre su tarjeta en el Wallet y te enseña el QR.</li>
+      <li>Apunta la cámara al QR. Se abre su ficha.</li>
+      <li>Pulsa <span class="boton">Sellar visita</span> (o <span class="boton">Usar sesión</span> si es un bono). Verás el matasellos y al cliente le llegará el aviso al momento.</li>
+    </ol>
+    <h3>Buscándolo en la lista</h3>
+    <p>Si no lleva el móvil a mano, búscalo en <b>Clientes</b> por su nombre, o por el código corto que aparece bajo el QR de su tarjeta (por ejemplo «ABCD1234»), y pulsa <span class="boton">Usar</span>.</p>
+    <div class="nota"><p><b>¿Te has equivocado?</b> En la ficha del cliente pulsa <span class="boton claro">Quitar un sello</span> (o <span class="boton claro">Devolver una sesión</span>). Su tarjeta se corrige sola.</p></div>
+
+    <h2 id="ficha">5. La ficha del cliente</h2>
+    <p>Se abre al escanear su tarjeta o al pulsar su nombre en la lista. Desde ahí puedes:</p>
+    <dl>
+      <dt>Sellar visita / Usar sesión</dt><dd>Suma un sello o descuenta una sesión del bono.</dd>
+      <dt>Canjear premio</dt><dd>Aparece cuando completa la tarjeta. Al canjear, la tarjeta vuelve a empezar desde cero.</dd>
+      <dt>Renovar bono</dt><dd>En los bonos de sesiones, cuando el cliente compra un bono nuevo.</dd>
+      <dt>Quitar un sello / Devolver una sesión</dt><dd>Deshace el último sello si te has equivocado.</dd>
+      <dt>Pasar a otro móvil</dt><dd>Para cuando el cliente cambia de móvil o ha borrado la tarjeta (ver el apartado siguiente).</dd>
+      <dt>Dar de baja</dt><dd>Anula la tarjeta y borra el nombre del cliente. No se puede deshacer: úsalo solo si el cliente te lo pide.</dd>
+      <dt>Visitas</dt><dd>El historial con el día y la hora de cada sello, y quién lo puso.</dd>
+    </dl>
+
+    <h2 id="otro-movil">6. Si el cliente cambia de móvil o pierde la tarjeta</h2>
+    <p>Sus sellos no se pierden. En su ficha pulsa <span class="boton claro">Pasar a otro móvil</span>:</p>
+    <ul>
+      <li><b>Si está delante:</b> aparece un código QR. Que lo escanee con su móvil nuevo y recuperará su tarjeta con todos sus sellos. El código dura 15 minutos.</li>
+      <li><b>Si no está:</b> pulsa «¿No está aquí? Enviarle el enlace» y mándaselo por WhatsApp o por correo. El enlace dura 24 horas y sirve para un solo móvil.</li>
+    </ul>
+
+    <h2 id="tarjeta">7. Cambiar las reglas de tu tarjeta (solo propietario)</h2>
+    <p>En la sección <b>Tarjeta</b> puedes cambiar:</p>
+    <ul>
+      <li><b>El tipo:</b> «Tarjeta de premio» (cada visita suma y al completarla hay premio) o «Bono de sesiones» (cada visita gasta una sesión).</li>
+      <li><b>Cuántas visitas hacen falta</b> para el premio, o cuántas sesiones tiene el bono.</li>
+      <li><b>Cómo se llama cada paso</b> (visita, corte, café, sesión…) y <b>cuál es el premio</b>.</li>
+    </ul>
+    <p>Pulsa <span class="boton">Guardar y actualizar las tarjetas</span> y el cambio llegará solo al móvil de todos tus clientes, sin que tengan que hacer nada.</p>
+    <p>El diseño de la tarjeta (logo, colores y foto) lo preparamos nosotros. Si quieres cambiarlo, escríbenos.</p>
+
+    <h2 id="plan">8. Tu plan (solo propietario)</h2>
+    <p>En <b>Plan y pagos</b> ves tu plan, cuántas tarjetas activas tienes y hasta cuándo está pagado. Las <b>tarjetas activas</b> son las de los clientes que han venido o se han dado de alta en los últimos 6 meses: los que no vuelven dejan de contar solos, y si vuelven cuentan otra vez. Sus tarjetas nunca se borran.</p>
+    <p>Si te acercas al límite de tu plan o tienes un pago pendiente, el panel te avisará. Para cambiar de plan, escríbenos. Los planes y precios están en la <a href="./#precios">portada</a>.</p>
+
+    <h2 id="cuenta">9. Cuenta y seguridad</h2>
+    <ul>
+      <li><b>¿Has olvidado la contraseña?</b> En la pantalla de entrada pulsa «¿Has olvidado tu contraseña?». Te llegará un enlace al correo para crear una nueva.</li>
+      <li><b>¿Has perdido el móvil o se ha ido alguien del equipo?</b> En <b>Cuenta</b>, pulsa «Cerrar sesión en todos los dispositivos». Tendrán que volver a entrar con contraseña y código.</li>
+      <li><b>Cambiar o quitar al trabajador:</b> escríbenos y lo hacemos al momento.</li>
+    </ul>
+
+    <h2 id="problemas">10. Problemas frecuentes</h2>
+    <dl>
+      <dt>La cámara no se abre al escanear</dt><dd>Revisa que has dado permiso de cámara al navegador. En iPhone: Ajustes → Safari → Cámara → Permitir. En Android: en Chrome, pulsa el candado junto a la dirección → Permisos → Cámara.</dd>
+      <dt>Sale «Tarjeta no encontrada»</dt><dd>Esa tarjeta es de otro negocio o el cliente se dio de baja. Búscalo por su nombre en la lista.</dd>
+      <dt>No me llega el código de acceso</dt><dd>Mira en correo no deseado y espera un minuto antes de pedir otro. El código caduca a los 10 minutos.</dd>
+      <dt>El cliente no ve el sello en su tarjeta</dt><dd>Suele llegar en unos segundos. Comprueba que su móvil tiene conexión a internet. En la ficha del cliente puedes ver en «Visitas» que el sello está puesto.</dd>
+      <dt>No puedo dar de alta a más clientes</dt><dd>Has llegado al límite de tarjetas activas de tu plan o hay un pago pendiente. Lo verás en Plan y pagos; escríbenos y lo solucionamos.</dd>
+    </dl>
+
+    <div class="nota"><p><b>¿Algo que no aparece aquí?</b> Escríbenos a <a href="mailto:javier@marwanai.com?subject=Ayuda%20con%20OnceMore">javier@marwanai.com</a> y te ayudamos.</p></div>
+  </article>
+</main>
+<footer class="pie">
+  <div class="envoltura fila">
+    <span>© <span id="anio"></span> OnceMore · Javier Casero Hernández</span>
+    <nav aria-label="Legal"><a href="aviso-legal.html">Aviso legal</a><a href="privacidad.html">Privacidad</a><a href="cookies.html">Cookies</a><a href="accesibilidad.html">Accesibilidad</a><a href="guia.html">Guía de uso</a><a href="panel.html">Acceso negocios</a></nav>
+  </div>
+</footer>
+<script src="sitio.js"></script>
+</body>
+</html>
