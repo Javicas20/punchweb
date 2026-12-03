@@ -343,7 +343,7 @@
     for (const [tab, pan] of PESTANAS) {
       $(tab).setAttribute("aria-selected", String(tab === cual)); $(tab).tabIndex = tab === cual ? 0 : -1; $(pan).hidden = tab !== cual;
     }
-    if (cual === "tabQR") pintarQR();
+    if (cual === "tabQR") { pintarQR(); cargarBienvenida(); }
     if (cual === "tabEquipo") { cargarEquipo(); cargarInvitaciones(); }
     if (cual === "tabProg") {
       elegirTipo("prog", actual.tipo || "premio");
@@ -558,6 +558,59 @@
     x.fillStyle = "#fff"; x.fillRect(0, 0, lado, lado); x.fillStyle = "#000";
     for (let f = 0; f < n; f++) for (let k = 0; k < n; k++) if (qr.isDark(f, k)) x.fillRect((k + borde) * escala, (f + borde) * escala, escala, escala);
     const a = document.createElement("a"); a.download = `qr-alta-${actual.slug}.png`; a.href = c.toDataURL("image/png"); a.click();
+  };
+
+  // ── Correo de bienvenida (función bienvenida) ──
+  const ERR_BIENV = {
+    smtp_sin_configurar: "Falta configurar el servidor de correo (secreto SMTP_PASS en Supabase).",
+    correo_no_valido: "Escribe un correo válido.",
+    correo_no_enviado: "El servidor de correo no aceptó el envío. Prueba de nuevo en unos minutos.",
+    no_encontrado: "Este negocio ya no existe.",
+  };
+  async function llamarBienvenida(cuerpo) {
+    if (!(await asegurarSesion())) throw new Error("sin_sesion");
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/bienvenida`, { method: "POST", headers: { apikey: SUPABASE_KEY, authorization: `Bearer ${sesion.access_token}`, "content-type": "application/json" }, body: JSON.stringify({ negocio_id: actual.id, ...cuerpo }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || "correo_no_enviado");
+    return d;
+  }
+  const fechaHora = (t) => new Date(t).toLocaleString("es-ES", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  function estadoBienv(d) {
+    const partes = [d.enviada_en ? `Enviado el ${fechaHora(d.enviada_en)}.` : "Aún no se ha enviado."];
+    if (!d.dueno) partes.push("No hay dueño ni invitación de dueño: escribe el correo a mano.");
+    if (d.smtp === false) partes.push("Falta configurar el servidor de correo (SMTP_PASS).");
+    $("bEstado").textContent = partes.join(" ");
+  }
+  let bienvDe = null;
+  async function cargarBienvenida() {
+    const id = actual.id; bienvDe = id;
+    $("bMarco").hidden = true; $("bMarco").removeAttribute("srcdoc"); $("bPara").value = ""; $("bEstado").textContent = "Cargando…";
+    try {
+      const d = await llamarBienvenida({ accion: "vista" });
+      if (bienvDe !== id) return;
+      $("bPara").value = d.para || ""; estadoBienv(d); $("bMarco").dataset.html = d.html;
+    } catch (e) { if (bienvDe === id) $("bEstado").textContent = ERR_BIENV[e.message] || textoError(e); }
+  }
+  $("bVista").onclick = async () => {
+    const m = $("bMarco");
+    if (!m.dataset.html) await cargarBienvenida();
+    if (!m.dataset.html) return;
+    m.srcdoc = m.dataset.html; m.hidden = false; m.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  $("fBienv").onsubmit = async (ev) => {
+    ev.preventDefault();
+    const para = $("bPara").value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(para)) { aviso(ERR_BIENV.correo_no_valido, "error"); $("bPara").focus(); return; }
+    if (!confirm(`¿Enviar el correo de bienvenida de ${actual.nombre} a ${para}?`)) return;
+    $("bEnviar").disabled = true; $("bEstado").textContent = "Enviando…";
+    try {
+      const d = await llamarBienvenida({ accion: "enviar", para });
+      estadoBienv({ ...d, dueno: true });
+      aviso(`Correo de bienvenida enviado a ${d.para}.`, "ok");
+    } catch (e) {
+      $("bEstado").textContent = ERR_BIENV[e.message] || textoError(e);
+      aviso(ERR_BIENV[e.message] || textoError(e), "error");
+    } finally { $("bEnviar").disabled = false; }
   };
 
   // ── Invitaciones ──

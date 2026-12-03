@@ -468,6 +468,16 @@
         <div class="enlace"><code id="urlAlta"></code>
           <div class="acciones"><button class="btn" id="copiarAlta">Copiar enlace</button><button class="btn principal" id="descargarQR">Descargar QR</button></div>
         </div>
+        <section class="bienv" aria-labelledby="tBienv">
+          <h3 id="tBienv" style="margin:8px 0 4px">Correo de bienvenida</h3>
+          <p class="sub" style="margin:0 0 10px">Envíale al dueño su tarjeta con su diseño, su plan, este QR y los pasos para empezar. Mándalo cuando el diseño esté listo; puedes reenviarlo.</p>
+          <form id="fBienv" style="display:grid;gap:10px" novalidate>
+            <label class="campo" for="bPara">Enviar a<input id="bPara" type="email" inputmode="email" autocomplete="off" placeholder="correo@negocio.es"></label>
+            <p class="sub" id="bEstado" role="status" style="margin:0"></p>
+            <div class="acciones"><button class="btn" type="button" id="bVista">Ver vista previa</button><button class="btn principal" type="submit" id="bEnviar">Enviar correo</button></div>
+          </form>
+          <iframe id="bMarco" title="Vista previa del correo de bienvenida" sandbox hidden style="width:100%;height:640px;border:1px solid var(--borde,#d9e0dc);border-radius:12px;background:#f3f6f4;margin-top:12px"></iframe>
+        </section>
       </div>
 
     </section>
@@ -490,6 +500,6 @@
   <p class="pie">OnceMore · administración · <a href="privacidad.html" style="color:inherit">Privacidad</a> · <a href="aviso-legal.html" style="color:inherit">Aviso legal</a></p>
 </div>
 <div class="toast vidrio" id="estado" role="status" aria-live="polite"></div>
-<script src="admin.js?v=4"></script>
+<script src="admin.js?v=5"></script>
 </body>
 </html>
