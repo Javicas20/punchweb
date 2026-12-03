@@ -17,13 +17,15 @@ a{color:var(--acento-osc)}
 :focus-visible{outline:2px solid var(--acento);outline-offset:3px}
 [hidden]{display:none!important}
 .envoltura{max-width:1120px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
-.orbes{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.orbes{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;contain:strict;transform:translateZ(0)}
 .orbes i{position:absolute;border-radius:50%;filter:blur(80px)}
 .orbes i:nth-child(1){width:60vmax;height:60vmax;left:-22vmax;top:-24vmax;background:var(--menta);opacity:.9}
 .orbes i:nth-child(2){width:46vmax;height:46vmax;right:-18vmax;top:28vh;background:var(--bruma);opacity:.85;animation-duration:30s}
 .orbes i:nth-child(3){width:50vmax;height:50vmax;left:10vw;bottom:-32vmax;background:var(--arena);opacity:.95;animation-duration:34s}
 @keyframes flotar{to{transform:translate(5vmax,3vmax) scale(1.06)}}
 .vidrio{background:var(--vidrio);border:1px solid var(--filo);border-radius:26px;backdrop-filter:blur(26px) saturate(150%);-webkit-backdrop-filter:blur(26px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),var(--sombra)}
+/* Cajas largas (guía y legales): sin difuminado de fondo, que obliga a repintar en cada fotograma del scroll */
+article.vidrio{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(255,255,255,.82)}
 .marca{display:inline-flex;align-items:center;gap:9px;color:var(--texto);text-decoration:none}
 .marca svg{width:36px;height:36px;color:var(--tinta)}
 .marca span{font:600 24px/1 var(--sans-display);letter-spacing:-.035em;color:var(--tinta)}
