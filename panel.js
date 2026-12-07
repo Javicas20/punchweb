@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "45";
+  const VERSION = "46";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -397,7 +397,7 @@
     await pintarPlanes(u, id);
   }
   // ── Pago con tarjeta (Stripe). Solo aparece cuando Stripe está activo en el servidor ──
-  const PRECIO_PLAN = { semilla: 29, tallo: 49, brote: 70, raiz: 99 };
+  const PRECIO_PLAN = { semilla: 25, tallo: 49, brote: 70, raiz: 99 };
   const stripeActivo = {};
   async function llamarFuncion(nombre, cuerpo) {
     if (!(await asegurarSesion())) throw new Error("sin_sesion");
