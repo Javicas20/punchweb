@@ -12,7 +12,7 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--fondo);color:var(--texto);font:16px/1.6 var(--cuerpo);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{margin:0;background:var(--fondo);color:var(--texto);font:16px/1.6 var(--cuerpo);-webkit-font-smoothing:antialiased;overflow-x:hidden;overflow-x:clip}
 a{color:var(--acento-osc)}
 :focus-visible{outline:2px solid var(--acento);outline-offset:3px}
 [hidden]{display:none!important}

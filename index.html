@@ -351,6 +351,8 @@
     .seguida{padding-top:8px}
   }
   @media (max-width:600px){
+    /* Cabecera fija sin desenfoque en móvil: en iPhone el blur sobre contenido animado hace que tiemble al hacer scroll */
+    .cab{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}
     .anuncio{font-size:13px;padding:7px 14px}
     .cab .fila{height:60px;gap:10px}
     .cab .marca svg{width:30px;height:30px}
