@@ -219,7 +219,7 @@
     $("kPremio").textContent = bono ? "Bono" : "Premio";
     $("programa").textContent = n.programa;
     $("premio").textContent = bono ? `${n.visitas_para_premio} ${n.unidad_plural}` : n.premio;
-    $("textoPrivacidad").textContent = `Acepto que ${n.nombre} guarde mi nombre y apellidos solo para gestionar mi ${n.tipo === "bono" ? "bono" : "tarjeta de sellos"}. No se usan para publicidad y puedo pedir que se borren en el local. `;
+    $("textoPrivacidad").textContent = `Acepto que ${n.nombre} guarde mi nombre y apellidos solo para gestionar mi ${n.tipo === "bono" ? "bono" : "tarjeta de sellos"}. No se usan para publicidad y puedo pedir que se borren en el local. ${n.nombre} puede enviarme como mucho 2 promociones al mes a través de la tarjeta; puedo desactivar esos avisos en los ajustes de la tarjeta en la cartera del móvil. `;
     const enlace = document.createElement("a"); enlace.href = "privacidad.html"; enlace.target = "_blank"; enlace.rel = "noopener"; enlace.textContent = "Política de privacidad"; enlace.style.color = "inherit";
     $("textoPrivacidad").appendChild(enlace);
 

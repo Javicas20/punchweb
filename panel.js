@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "46";
+  const VERSION = "47";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -296,7 +296,7 @@
     document.querySelectorAll("#secciones button").forEach((b) => { if (b.dataset.vista === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     actualizarSelector();
     if (v === "plan") { $("planActual").textContent = "Cargando…"; rellenarAjustes(); }
-    if (v === "tarjeta") { $("msgAjustes").textContent = ""; rellenarAjustes(); }
+    if (v === "tarjeta") { $("msgAjustes").textContent = ""; $("msgPromo").textContent = ""; rellenarAjustes(); pintarPromo(); }
     if (v === "cuenta") pintarCuenta();
     window.scrollTo({ top: 0 });
   }
@@ -509,7 +509,7 @@
       if (tipoElegido === "premio" && (s.value === "sesión" || !s.value)) { s.value = "visita"; p.value = "visitas"; }
     }
   }));
-  $("aNegocio").addEventListener("change", rellenarAjustes);
+  $("aNegocio").addEventListener("change", () => { rellenarAjustes(); if (vistaActual === "tarjeta") pintarPromo(); });
   $("formAjustes").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const m = $("msgAjustes"); m.className = "msg ancho";
@@ -531,6 +531,60 @@
       await cargarAjustes(); pintar();
     } catch (e) { m.className = "msg ancho error"; m.textContent = "Sin conexión: " + e.message; }
     finally { $("guardarAjustes").disabled = false; }
+  });
+
+  // ── Promociones (solo dueños): como mucho 2 al mes; el límite lo pone la base de datos ──
+  const TEXTO_PROMO = {
+    limite_promociones: "Ya has enviado las 2 promociones de este mes. El mes que viene podrás enviar otras 2.",
+    promocion_repetida: "Es el mismo texto que la última promoción: cámbialo un poco para que el aviso llegue.",
+    texto_no_valido: "Escribe entre 5 y 120 caracteres.",
+    suscripcion_inactiva: "No se pueden enviar promociones con un pago pendiente o la suscripción pausada. Revisa «Plan y pagos».",
+    no_autorizado: "Solo el dueño del negocio puede enviar promociones.",
+    sin_sesion: "Tu sesión ha caducado. Vuelve a entrar.",
+  };
+  let promoQuedan = 0;
+  const negocioPromo = () => misNegocios.find((x) => x.id === $("aNegocio").value) || misNegocios[0];
+  function vistaPromo() {
+    const t = $("pTexto").value.trim().replace(/\s+/g, " ");
+    $("pContador").textContent = `${$("pTexto").value.length}/120`;
+    $("pVistaNegocio").textContent = negocioPromo()?.nombre || "Tu negocio";
+    $("pVistaTexto").textContent = t || "Así verán el aviso tus clientes.";
+  }
+  async function pintarPromo() {
+    const n = negocioPromo(); if (!n) return;
+    vistaPromo();
+    $("promoCupo").textContent = ""; $("promoUltima").hidden = true; $("enviarPromo").disabled = true;
+    let e;
+    try { [e] = await leer(`rpc/estado_promociones?p_negocio=${encodeURIComponent(n.id)}`); } catch { $("promoCupo").textContent = "—"; return; }
+    if (!e || negocioPromo()?.id !== n.id) return;
+    promoQuedan = Math.max(0, e.limite - e.usadas);
+    $("promoCupo").textContent = promoQuedan ? `Te ${promoQuedan === 1 ? "queda 1" : `quedan ${promoQuedan}`} este mes` : "Sin envíos este mes";
+    if (e.ultima_texto && e.ultima_en) {
+      const f = new Date(e.ultima_en).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
+      $("promoUltima").textContent = `Última promoción (${f}): «${e.ultima_texto}»`; $("promoUltima").hidden = false;
+    }
+    $("enviarPromo").disabled = !promoQuedan;
+    if (!promoQuedan) { $("msgPromo").className = "msg"; $("msgPromo").textContent = TEXTO_PROMO.limite_promociones; }
+  }
+  $("pTexto").addEventListener("input", vistaPromo);
+  $("formPromo").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const m = $("msgPromo"), n = negocioPromo(); m.className = "msg";
+    const texto = $("pTexto").value.trim().replace(/\s+/g, " ");
+    if (!n) return;
+    if (texto.length < 5 || texto.length > 120) { m.className = "msg error"; m.textContent = TEXTO_PROMO.texto_no_valido; $("pTexto").focus(); return; }
+    const despues = promoQuedan - 1;
+    if (!confirm(`Vas a enviar esta promoción a todos los clientes de ${n.nombre} que tienen la tarjeta guardada:\n\n«${texto}»\n\n${despues > 0 ? "Después te quedará 1 envío este mes." : "Es tu último envío de este mes."} ¿Enviarla?`)) return;
+    $("enviarPromo").disabled = true; m.textContent = "Enviando la promoción…";
+    try {
+      const d = await llamarFuncion("promocion", { negocio_id: n.id, texto });
+      m.textContent = "";
+      $("pTexto").value = "";
+      aviso(`Promoción enviada a ${d.tarjetas} ${d.tarjetas === 1 ? "tarjeta" : "tarjetas"}.`, "ok");
+    } catch (e) {
+      m.className = "msg error"; m.textContent = TEXTO_PROMO[e.message] || "No se pudo enviar: " + e.message;
+    }
+    await pintarPromo();
   });
 
   // ── Bienvenida con sello ──

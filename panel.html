@@ -297,6 +297,13 @@
   .vista-estrecha{width:100%;max-width:760px;margin-inline:auto}
   .ajustes h2{margin:0;font:600 24px/1.1 var(--display);letter-spacing:-.025em;color:var(--tinta,#1b2e27)}
   .ayuda{margin:-4px 0 0;font-size:14px;color:var(--suave);line-height:1.5}
+  #formPromo{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+  .campo textarea{width:100%;padding:14px 15px;border-radius:14px;border:1px solid var(--linea);background:var(--campo);font:inherit;font-size:16px;color:var(--texto);resize:vertical;min-height:84px;box-shadow:inset 0 1px 2px rgba(30,52,42,.05)}
+  .campo textarea::placeholder{color:var(--tenue)}
+  .campo textarea:focus{outline:none;border-color:var(--acento);background:#fff;box-shadow:0 0 0 4px rgba(85,123,107,.16)}
+  .campo .contador{float:right;font-weight:400;font-variant-numeric:tabular-nums}
+  .vista-aviso{display:grid;gap:2px;padding:12px 14px;border-radius:16px;background:rgba(30,52,42,.06);font-size:14px;line-height:1.35;color:var(--texto);overflow-wrap:anywhere}
+  .vista-aviso b{font-size:13px}
   .selector-negocio{display:flex;align-items:center;gap:12px;padding:10px 14px;font-size:14px;font-weight:600;color:var(--suave)}
   .selector-negocio select{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid rgba(27,46,39,.16);background:#fff;font:inherit;font-size:16px;color:var(--texto)}
   .aviso-pago{padding:14px 16px;border-radius:16px;border:1px solid rgba(181,71,58,.35);background:#fbefed;color:#7a2a20;font-size:14px;line-height:1.5}
@@ -515,6 +522,18 @@
       </form>
     </section>
 
+    <section class="ajustes vidrio" id="promociones" aria-labelledby="tituloPromo">
+      <div class="cab"><h2 id="tituloPromo">Enviar una promoción</h2><span class="etiqueta" id="promoCupo"></span></div>
+      <p class="ayuda">Llega como aviso al móvil de todos tus clientes que tienen la tarjeta guardada y se queda escrita en la tarjeta. Puedes enviar <b>2 al mes</b>: úsalas para algo que les haga volver, como «Doble sello este viernes» o «2×1 en arreglo de barba hasta el domingo».</p>
+      <form id="formPromo" novalidate>
+        <label class="campo" for="pTexto"><span>Texto de la promoción <span class="contador" id="pContador">0/120</span></span><textarea id="pTexto" rows="3" maxlength="120" placeholder="Doble sello este viernes en cualquier servicio"></textarea></label>
+        <div class="vista-aviso" aria-hidden="true"><b id="pVistaNegocio">Tu negocio</b><span id="pVistaTexto">Así verán el aviso tus clientes.</span></div>
+        <p class="ayuda" id="promoUltima" hidden></p>
+        <button class="btn principal" type="submit" id="enviarPromo">Enviar a todos mis clientes</button>
+        <p class="msg" id="msgPromo" role="status"></p>
+      </form>
+    </section>
+
     </div>
 
     <!-- Plan y pagos (solo dueños) -->
@@ -648,6 +667,6 @@
   </div>
 </div>
 
-<script src="panel.js?v=46"></script>
+<script src="panel.js?v=47"></script>
 </body>
 </html>
