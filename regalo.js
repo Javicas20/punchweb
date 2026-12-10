@@ -62,6 +62,7 @@
       caducada: `Esta tarjeta regalo caducó el ${d.caduca_en ? fecha(d.caduca_en) : ""}. Pregunta en el local.`,
       enlace_caducado: "Este enlace ha caducado. Pide al local que te lo envíe de nuevo: tu saldo sigue ahí.",
       enlace_usado: "Este enlace ya se ha usado para guardar la tarjeta. Si no la tienes en tu móvil, pide al local que te lo envíe de nuevo.",
+      ya_guardada: "Esta tarjeta regalo ya está guardada en un móvil: el enlace es para uno solo. Si es tuya y no la tienes, pide al local un enlace nuevo.",
     };
     if (d.estado !== "ok") {
       $("acciones").hidden = true;
