@@ -1,0 +1,93 @@
+// Página de la tarjeta regalo (regalo.html?token=…): quien la recibe la guarda en Apple o Google Wallet.
+// Los datos salen de recuperar?token=…&info=1 (no gasta usos del enlace); la descarga, de recuperar?token=….
+"use strict";
+(() => {
+  const API = "https://pifswbumwcuqpvneqtbh.supabase.co/functions/v1";
+  const $ = (id) => document.getElementById(id);
+  const token = new URLSearchParams(location.search).get("token") || "";
+  const ua = navigator.userAgent;
+  const esAndroid = /android/i.test(ua);
+  const esIOS = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  const enApp = /instagram|fban|fbav|fb_iab|line\/|tiktok|whatsapp/i.test(ua);
+  const euros = (c) => `${(c / 100).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+  const fecha = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+
+  function esClaro(rgb) {
+    const m = String(rgb).match(/(\d+)\D+(\d+)\D+(\d+)/);
+    if (!m) return false;
+    const [r, g, b] = m.slice(1).map(Number);
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 160;
+  }
+  function malo(texto) {
+    $("nombreNegocio").textContent = "";
+    const a = $("enlaceMalo"); a.hidden = false; if (texto) a.textContent = texto;
+  }
+
+  async function cargar() {
+    if (!/^[0-9a-f]{20,64}$/.test(token)) return malo();
+    let d;
+    try {
+      const r = await fetch(`${API}/recuperar?token=${encodeURIComponent(token)}&info=1`);
+      if (!r.ok) return malo();
+      d = await r.json();
+    } catch { return malo("No se pudo cargar la tarjeta. Revisa tu conexión y vuelve a abrir el enlace."); }
+
+    const raiz = document.documentElement;
+    for (const [k, v] of [["--fondo", d.color_fondo], ["--texto", d.color_texto], ["--acento", d.color_etiquetas], ["--fondo-tarjeta", d.color_fondo], ["--texto-tarjeta", d.color_texto]]) raiz.style.setProperty(k, v);
+    if (esClaro(d.color_fondo)) raiz.classList.add("claro");
+    document.title = `Tarjeta regalo · ${d.negocio}`;
+
+    const cab = $("cab"), marca = $("tarjetaMarca");
+    if (d.logo) {
+      cab.textContent = "";
+      const img = new Image(); img.alt = d.negocio; img.src = d.logo;
+      img.onerror = () => { cab.textContent = ""; cab.append(Object.assign(document.createElement("span"), { className: "nombre", textContent: d.negocio })); };
+      cab.appendChild(img);
+    } else $("nombreNegocio").textContent = d.negocio;
+    marca.append(Object.assign(document.createElement("b"), { textContent: d.negocio }));
+
+    $("titulo").textContent = d.para ? `${d.para}, tienes un regalo` : "Tienes una tarjeta regalo";
+    $("subtitulo").textContent = `Una tarjeta regalo de ${euros(d.importe_centimos)} para usar en ${d.negocio}. Guárdala en la cartera del móvil y enséñala al pagar.`;
+    $("saldo").textContent = euros(d.saldo_centimos);
+    $("franja").src = d.franja;
+    $("para").textContent = d.para ? `Para ${d.para}` : d.negocio;
+    $("caduca").textContent = d.caduca_en ? fecha(d.caduca_en) : "Sin caducidad";
+    $("vista").setAttribute("aria-label", `Tarjeta regalo de ${d.negocio} con ${euros(d.saldo_centimos)} de saldo${d.caduca_en ? `, válida hasta el ${fecha(d.caduca_en)}` : ""}`);
+    if (d.dedicatoria) { const p = $("dedicatoria"); p.textContent = `«${d.dedicatoria}»`; p.hidden = false; }
+    $("textoUso").textContent = `Al pagar en ${d.negocio}${d.direccion ? ` (${d.direccion})` : ""}, enseña la tarjeta: te descuentan el importe y verás el saldo que te queda. Guárdala en un solo móvil.`;
+    $("contenido").hidden = false;
+
+    const estados = {
+      anulada: "Esta tarjeta regalo está anulada. Si crees que es un error, pregunta en el local.",
+      caducada: `Esta tarjeta regalo caducó el ${d.caduca_en ? fecha(d.caduca_en) : ""}. Pregunta en el local.`,
+      enlace_caducado: "Este enlace ha caducado. Pide al local que te lo envíe de nuevo: tu saldo sigue ahí.",
+      enlace_usado: "Este enlace ya se ha usado para guardar la tarjeta. Si no la tienes en tu móvil, pide al local que te lo envíe de nuevo.",
+    };
+    if (d.estado !== "ok") {
+      $("acciones").hidden = true;
+      const a = $("enlaceMalo"); a.hidden = false; a.textContent = estados[d.estado] || "Este enlace no es válido.";
+      return;
+    }
+
+    const url = (p) => `${API}/recuperar?token=${encodeURIComponent(token)}&plataforma=${p}`;
+    $("btnApple").href = url("apple"); $("btnGoogle").href = url("google");
+    if (esIOS) $("btnApple").hidden = false;
+    else if (esAndroid) $("btnGoogle").hidden = false;
+    else { $("btnApple").hidden = false; $("btnGoogle").hidden = false; $("avisoEscritorio").hidden = false; }
+    if (enApp) {
+      const a = $("avisoNavegador"); a.hidden = false;
+      a.textContent = esIOS
+        ? "Estás dentro de otra app. Para guardar la tarjeta, abre esta página en Safari: toca los tres puntos (…) y elige «Abrir en el navegador»."
+        : "Estás dentro de otra app. Para guardar la tarjeta, abre esta página en Chrome: toca los tres puntos (⋮) y elige «Abrir en el navegador».";
+    }
+    for (const b of [$("btnApple"), $("btnGoogle")]) {
+      b.addEventListener("click", () => {
+        $("listo").hidden = false;
+        $("textoListo").textContent = b.id === "btnApple"
+          ? "Se está abriendo tu tarjeta. Pulsa «Añadir», arriba a la derecha, para guardarla en Wallet."
+          : "Se está abriendo Google Wallet. Pulsa «Guardar» para añadir tu tarjeta.";
+      });
+    }
+  }
+  cargar();
+})();

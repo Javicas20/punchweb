@@ -384,6 +384,27 @@
   @keyframes llenar{0%{width:4%}60%{width:70%}100%{width:92%}}
   @keyframes selloPago{70%{opacity:1}100%{opacity:1;transform:scale(1) rotate(-12deg)}}
   @media (prefers-reduced-motion:reduce){.capa-pago[data-estado="ok"] .sello-pago{opacity:1;transform:rotate(-12deg)}.capa-pago[data-estado="ir"] .progreso-pago i{width:92%}}
+
+  /* Tarjetas regalo */
+  .cobrar{display:grid;gap:8px;min-width:0}
+  .cobrar label{font-size:13px;font-weight:500;color:var(--suave)}
+  .cobrar .fila{align-items:center}
+  .cobrar input{width:0;flex:1;font-size:22px;font-variant-numeric:tabular-nums;padding:12px 14px}
+  .cobrar .eur{font:400 24px/1 var(--display);color:var(--suave)}
+  .cobrar .btn{padding:14px 22px}
+  .campo select{width:100%;padding:14px 15px;border-radius:14px;border:1px solid var(--linea);background:var(--campo);font:inherit;font-size:16px;color:var(--texto)}
+  .lista-regalos{display:grid;gap:8px;border-top:1px solid var(--filo);padding-top:14px}
+  .lista-regalos h3{margin:0;font:400 20px/1 var(--display)}
+  .lista-regalos li button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;text-align:left;padding:11px 13px;border-radius:14px;border:1px solid var(--linea);background:rgba(255,255,255,.62);font:inherit;color:var(--texto);cursor:pointer}
+  .lista-regalos li button:hover{border-color:var(--acento)}
+  .lista-regalos .nom{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lista-regalos .sub{grid-column:1;font-size:12px;color:var(--suave)}
+  .lista-regalos .saldo{grid-row:1/span 2;grid-column:2;font:600 17px/1 var(--display);font-variant-numeric:tabular-nums}
+  .lista-regalos .gastada .saldo{color:var(--suave)}
+  .historial li.cobro .que{color:#3f6355} .historial li.devolucion .que{color:#a0442f}
+  .historial li.regalo .que{white-space:normal}
+  .historial .que .autor{display:block;font-size:12px;color:var(--tenue);overflow-wrap:anywhere}
+  .historial li .devolver{padding:4px 9px;font-size:12px;border-radius:9px;margin-left:6px}
 </style>
 <link rel="stylesheet" href="tema-app.css">
 </head>
@@ -472,9 +493,14 @@
         <div class="cuenta" id="fichaCuenta"></div>
       </div>
       <div class="puntos" id="fichaPuntos" aria-hidden="true"></div>
+      <form class="cobrar" id="fichaCobro" hidden novalidate>
+        <label for="cobroImporte">Importe a cobrar</label>
+        <div class="fila"><input id="cobroImporte" inputmode="decimal" autocomplete="off" placeholder="0,00"><span class="eur" aria-hidden="true">€</span><button class="btn principal" type="submit" id="cobroBoton">Cobrar</button></div>
+        <p class="msg" id="cobroMsg" role="status"></p>
+      </form>
       <div class="btns" id="fichaBotones"></div>
       <div class="historial" id="fichaHistorial" hidden>
-        <h4>Visitas</h4>
+        <h4 id="fichaTituloHist">Visitas</h4>
         <p class="resumen-visitas" id="fichaResumen"></p>
         <ol id="fichaLista"></ol>
       </div>
@@ -534,6 +560,24 @@
       </form>
     </section>
 
+    <section class="ajustes vidrio" id="regalos" aria-labelledby="tituloRegalo">
+      <div class="cab"><h2 id="tituloRegalo">Tarjetas regalo</h2></div>
+      <p class="ayuda">Vende una tarjeta regalo con saldo: el cliente te la paga en tu caja como siempre y aquí la creas. Le llega al móvil como una tarjeta más y, cuando la usen, la escaneas y descuentas lo que gasten. No cuentan en tu plan.</p>
+      <div class="cifras" id="regaloCifras" hidden></div>
+      <form id="formRegalo" novalidate>
+        <label class="campo" for="rImporte">Importe en euros<input id="rImporte" inputmode="decimal" autocomplete="off" placeholder="50"></label>
+        <label class="campo" for="rValidez">Válida durante<select id="rValidez"><option value="6">6 meses</option><option value="12">1 año</option><option value="24" selected>2 años</option><option value="36">3 años</option><option value="">Sin caducidad</option></select></label>
+        <label class="campo ancho" for="rPara">Para (opcional)<input id="rPara" maxlength="40" placeholder="Nombre de quien la recibe" autocomplete="off"></label>
+        <label class="campo ancho" for="rDedicatoria"><span>Dedicatoria (opcional) <span class="contador" id="rContador">0/120</span></span><textarea id="rDedicatoria" rows="2" maxlength="120" placeholder="¡Feliz cumpleaños!"></textarea></label>
+        <button class="btn principal ancho" type="submit" id="crearRegalo">Crear tarjeta regalo</button>
+        <p class="msg ancho" id="msgRegalo" role="status"></p>
+      </form>
+      <div class="lista-regalos" id="regaloLista" hidden>
+        <h3>Últimas tarjetas regalo</h3>
+        <ul id="regaloUl"></ul>
+      </div>
+    </section>
+
     </div>
 
     <!-- Plan y pagos (solo dueños) -->
@@ -584,6 +628,19 @@
   </div>
 
   <p class="pie"><span id="pie">OnceMore</span> · <a href="./" style="color:inherit">Inicio</a> · <a href="privacidad.html" style="color:inherit">Privacidad</a> · <a href="aviso-legal.html" style="color:inherit">Aviso legal</a></p>
+</div>
+
+<div class="capa" id="capaRegalo" hidden>
+  <div class="caja vidrio" role="dialog" aria-modal="true" aria-labelledby="tituloCapaRegalo">
+    <h2 id="tituloCapaRegalo">Tarjeta regalo lista</h2>
+    <p id="textoRegalo"></p>
+    <div class="qrcaja" id="qrRegalo"></div>
+    <p id="caducaEnlace"></p>
+    <button class="btn principal ancho" id="compartirRegalo">Enviar el enlace</button>
+    <button class="btn ancho" id="copiarRegalo">Copiar el enlace</button>
+    <p class="msg" id="msgCapaRegalo" role="status" style="margin:0"></p>
+    <button class="btn ancho" id="cerrarRegalo">Cerrar</button>
+  </div>
 </div>
 
 <div class="capa" id="capaQR" hidden>
@@ -667,6 +724,6 @@
   </div>
 </div>
 
-<script src="panel.js?v=47"></script>
+<script src="panel.js?v=48"></script>
 </body>
 </html>

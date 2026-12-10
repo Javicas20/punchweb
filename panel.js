@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "47";
+  const VERSION = "48";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -24,7 +24,31 @@
     no_autorizado: "Solo el dueño del negocio puede cambiar los ajustes.",
     visitas_no_validas: "El número de pasos debe estar entre 1 y 50.",
     falta_premio: "Escribe el premio.",
+    es_tarjeta_regalo: "Es una tarjeta regalo: no lleva sellos. Ábrela para cobrar con su saldo.",
+    no_es_regalo: "Esta tarjeta no es una tarjeta regalo.",
+    saldo_insuficiente: "No tiene saldo suficiente para ese importe.",
+    regalo_caducado: "Esta tarjeta regalo ha caducado: ya no se puede usar.",
+    cobro_repetido: "Acabas de cobrar ese mismo importe. Si de verdad es otro cobro, espera unos segundos.",
+    ya_devuelto: "Ese cobro ya se había devuelto.",
+    devolucion_solo_dueno: "Han pasado más de 30 minutos: solo el dueño puede devolver este cobro.",
+    saldo_maximo: "El saldo no puede pasar de 1.000 €.",
+    importe_no_valido: "El importe no es válido (entre 1 € y 1.000 €).",
+    caducidad_no_valida: "La validez elegida no es válida.",
+    texto_demasiado_largo: "El nombre o la dedicatoria son demasiado largos.",
+    demasiadas_regalo: "Has creado muchas tarjetas regalo hoy (máximo 100). Mañana podrás crear más.",
+    suscripcion_inactiva: "No se pueden crear tarjetas regalo con un pago pendiente o la suscripción pausada. Revisa «Plan y pagos».",
+    movimiento_no_encontrado: "No se encontró ese cobro.",
+    demasiados_enlaces: "Ya se han creado muchos enlaces hoy para esta tarjeta. Prueba mañana o enséñale el QR.",
   };
+  // Euros: el saldo se guarda en céntimos
+  const euros = (c) => (Number(c) / 100).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+  function centimos(texto) {
+    const v = String(texto || "").replace(/[€\s]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
+    if (!/^\d+(\.\d{1,2})?$/.test(v)) return null;
+    return Math.round(Number(v) * 100);
+  }
+  const hoyMadrid = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
+  const regaloCaducado = (t) => !!t.caduca_en && t.caduca_en < hoyMadrid();
 
   // ── Aviso flotante ──
   let avisoTimer;
@@ -183,7 +207,7 @@
       if (!pagoComprobado) { pagoComprobado = true; comprobarPago(negocios); }
       nombresNegocio = negocios.map((n) => n.nombre).join(" · ");
       $("negocio").textContent = nombresNegocio || "Sin negocio asignado";
-      const tarjetas = await leer(`tarjetas?select=serie,nombre_cliente,sellos,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo)${filtroBusqueda()}&baja_en=is.null&order=actualizada_en.desc&limit=50`);
+      const tarjetas = await leer(`tarjetas?select=serie,nombre_cliente,sellos,clase,saldo_centimos,caduca_en,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo)${filtroBusqueda()}&baja_en=is.null&order=actualizada_en.desc&limit=50`);
       const ul = $("lista"); ul.textContent = "";
       if (!tarjetas.length) {
         const li = document.createElement("li"); li.className = "vacio";
@@ -201,6 +225,13 @@
         const sub = document.createElement("div"); sub.className = "sub";
         sub.textContent = `${t.negocio.nombre} · ${resumen(t)}`;
         info.append(nom, sub);
+        if (t.clase === "regalo") {
+          // Solo sale al buscar por código: se cobra desde su ficha
+          sub.textContent = `Tarjeta regalo · ${regaloCaducado(t) ? "caducada" : `saldo ${euros(t.saldo_centimos)}`}`;
+          const acc = document.createElement("div"); acc.className = "acciones";
+          const b = document.createElement("button"); b.className = "btn principal"; b.textContent = "Abrir"; b.onclick = () => mostrarFicha(t.serie);
+          acc.append(b); li.append(info, acc); ul.appendChild(li); continue;
+        }
         const acc = document.createElement("div"); acc.className = "acciones";
         const mk = (txt, accion, principal) => { const b = document.createElement("button"); b.className = principal ? "btn principal" : "btn"; b.textContent = txt; b.onclick = () => accionar(t.serie, accion, b); return b; };
         const bono = t.negocio.tipo === "bono";
@@ -217,12 +248,13 @@
   // ── Búsqueda por nombre ──
   function filtroBusqueda() {
     const v = $("buscar").value.trim();
-    if (!v) return "";
+    if (!v) return "&clase=eq.fidelidad";
     const texto = v.replace(/[^\p{L}\p{N} ]/gu, "").trim();
     // El código que sale bajo el QR («OnceMore · ABCD1234»): letras a-f y números, con al menos una cifra
     const codigo = v.replace(/oncemore/gi, "").replace(/[^0-9a-f]/gi, "").toLowerCase();
+    // Por código salen también las tarjetas regalo; en la lista normal, solo las de clientes
     if (codigo.length >= 6 && /\d/.test(codigo) && !/[g-z]/i.test(v.replace(/oncemore/gi, ""))) return `&serie=like.${codigo}*`;
-    return texto ? `&nombre_cliente=ilike.${encodeURIComponent(`*${texto}*`)}` : "";
+    return "&clase=eq.fidelidad" + (texto ? `&nombre_cliente=ilike.${encodeURIComponent(`*${texto}*`)}` : "");
   }
   let busquedaTimer;
   $("buscar").addEventListener("input", () => { clearTimeout(busquedaTimer); busquedaTimer = setTimeout(pintar, 300); });
@@ -296,7 +328,7 @@
     document.querySelectorAll("#secciones button").forEach((b) => { if (b.dataset.vista === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     actualizarSelector();
     if (v === "plan") { $("planActual").textContent = "Cargando…"; rellenarAjustes(); }
-    if (v === "tarjeta") { $("msgAjustes").textContent = ""; $("msgPromo").textContent = ""; rellenarAjustes(); pintarPromo(); }
+    if (v === "tarjeta") { $("msgAjustes").textContent = ""; $("msgPromo").textContent = ""; $("msgRegalo").textContent = ""; rellenarAjustes(); pintarPromo(); pintarRegalos(); }
     if (v === "cuenta") pintarCuenta();
     window.scrollTo({ top: 0 });
   }
@@ -509,7 +541,7 @@
       if (tipoElegido === "premio" && (s.value === "sesión" || !s.value)) { s.value = "visita"; p.value = "visitas"; }
     }
   }));
-  $("aNegocio").addEventListener("change", () => { rellenarAjustes(); if (vistaActual === "tarjeta") pintarPromo(); });
+  $("aNegocio").addEventListener("change", () => { rellenarAjustes(); if (vistaActual === "tarjeta") { pintarPromo(); pintarRegalos(); } });
   $("formAjustes").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const m = $("msgAjustes"); m.className = "msg ancho";
@@ -586,6 +618,90 @@
     }
     await pintarPromo();
   });
+
+  // ── Tarjetas regalo (solo dueños): crear, resumen y últimas creadas ──
+  async function pintarRegalos() {
+    const n = negocioPromo(); if (!n) return;
+    const cif = $("regaloCifras"), ul = $("regaloUl");
+    try {
+      const [[r], lista] = await Promise.all([
+        leer(`rpc/resumen_regalo?p_negocio=${encodeURIComponent(n.id)}`),
+        leer(`tarjetas?select=serie,nombre_cliente,saldo_centimos,importe_centimos,caduca_en,baja_en,creado_en&negocio_id=eq.${encodeURIComponent(n.id)}&clase=eq.regalo&order=creado_en.desc&limit=20`),
+      ]);
+      if (negocioPromo()?.id !== n.id) return;
+      cif.textContent = ""; cif.hidden = !r || !r.emitidas;
+      if (r && r.emitidas) {
+        const cifra = (k, v, nota) => { const d = document.createElement("div"); d.className = "cifra"; d.append(Object.assign(document.createElement("span"), { textContent: k }), Object.assign(document.createElement("b"), { textContent: v })); if (nota) d.append(Object.assign(document.createElement("small"), { textContent: nota })); cif.appendChild(d); };
+        cifra("Vendidas", String(r.emitidas), euros(r.emitido_centimos));
+        cifra("Saldo pendiente", euros(r.pendiente_centimos), "por gastar en tu negocio");
+        cifra("Ya gastado", euros(r.cobrado_centimos), r.caducadas ? `${r.caducadas} ${r.caducadas === 1 ? "caducada" : "caducadas"}` : "");
+      }
+      ul.textContent = ""; $("regaloLista").hidden = !lista.length;
+      for (const t of lista) {
+        const li = document.createElement("li"), b = document.createElement("button"); b.type = "button";
+        const estado = t.baja_en ? "anulada" : regaloCaducado(t) ? "caducada" : t.saldo_centimos === 0 ? "gastada" : "";
+        if (estado) li.className = "gastada";
+        const f = new Date(t.creado_en).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+        b.append(Object.assign(document.createElement("span"), { className: "nom", textContent: t.baja_en || t.nombre_cliente === "Tarjeta regalo" ? "Tarjeta regalo" : `Para ${t.nombre_cliente}` }),
+          Object.assign(document.createElement("span"), { className: "saldo", textContent: euros(t.saldo_centimos) }),
+          Object.assign(document.createElement("span"), { className: "sub", textContent: `${f} · de ${euros(t.importe_centimos)}${estado ? ` · ${estado}` : ""} · ${t.serie.slice(0, 8).toUpperCase()}` }));
+        b.onclick = () => mostrarFicha(t.serie);
+        li.appendChild(b); ul.appendChild(li);
+      }
+    } catch { cif.hidden = true; }
+  }
+  $("rDedicatoria").addEventListener("input", () => { $("rContador").textContent = `${$("rDedicatoria").value.length}/120`; });
+  $("formRegalo").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const n = negocioPromo(), m = $("msgRegalo"); if (!n) return;
+    const c = centimos($("rImporte").value);
+    m.className = "msg ancho error";
+    if (!c || c < 100 || c > 100000) { m.textContent = MENSAJES.importe_no_valido; $("rImporte").focus(); return; }
+    const para = $("rPara").value.trim().replace(/\s+/g, " "), ded = $("rDedicatoria").value.trim();
+    const meses = $("rValidez").value ? Number($("rValidez").value) : null;
+    if (!confirm(`¿Crear una tarjeta regalo de ${euros(c)}${para ? ` para ${para}` : ""}?\n\nCóbrala antes en tu caja: OnceMore no cobra el dinero, solo guarda el saldo.`)) return;
+    $("crearRegalo").disabled = true; m.className = "msg ancho"; m.textContent = "Creando la tarjeta regalo…";
+    try {
+      const d = await llamarFuncion("regalo", { accion: "emitir", negocio_id: n.id, importe_centimos: c, para: para || null, dedicatoria: ded || null, meses });
+      m.textContent = ""; $("rImporte").value = ""; $("rPara").value = ""; $("rDedicatoria").value = ""; $("rContador").textContent = "0/120";
+      await mostrarEnlaceRegalo({ ...d, para, negocio: n.nombre }, true);
+      pintarRegalos();
+    } catch (e) { m.className = "msg ancho error"; m.textContent = MENSAJES[e.message] || "No se pudo crear: " + e.message; }
+    finally { $("crearRegalo").disabled = false; }
+  });
+  // Diálogo con el QR y el enlace para que quien la recibe la guarde en su móvil
+  let enlaceRegalo = null, focoAntesRegalo = null;
+  async function mostrarEnlaceRegalo(d, nueva) {
+    await cargarQRLib();
+    const qr = qrcode(0, "M"); qr.addData(d.url); qr.make();
+    const caja = $("qrRegalo"); caja.innerHTML = qr.createImgTag(6, 0);
+    caja.querySelector("img").alt = "Código QR para guardar la tarjeta regalo";
+    $("tituloCapaRegalo").textContent = nueva ? "Tarjeta regalo lista" : "Enviar la tarjeta regalo";
+    $("textoRegalo").textContent = `${euros(d.saldo_centimos)}${d.para ? ` para ${d.para}` : ""}. Que la escaneen con su móvil o envíales el enlace para guardarla en Apple Wallet o Google Wallet.`;
+    $("caducaEnlace").textContent = `El enlace vale hasta el ${new Date(d.expira_en).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}. Si caduca, crea otro desde su ficha.`;
+    $("msgCapaRegalo").textContent = "";
+    enlaceRegalo = d; focoAntesRegalo = document.activeElement;
+    $("capaRegalo").hidden = false; $("compartirRegalo").focus();
+  }
+  const textoEnlaceRegalo = () => `${enlaceRegalo.para ? `${enlaceRegalo.para.split(" ")[0]}, t` : "T"}e han regalado una tarjeta de ${euros(enlaceRegalo.saldo_centimos)} en ${enlaceRegalo.negocio}. Ábrela en tu móvil para guardarla:`;
+  $("compartirRegalo").onclick = async () => {
+    if (!enlaceRegalo) return;
+    const m = $("msgCapaRegalo"); m.className = "msg";
+    if (navigator.share) {
+      try { await navigator.share({ title: "Tu tarjeta regalo", text: textoEnlaceRegalo(), url: enlaceRegalo.url }); m.textContent = "Enlace enviado."; return; }
+      catch (e) { if (e.name === "AbortError") return; }
+    }
+    $("copiarRegalo").click();
+  };
+  $("copiarRegalo").onclick = async () => {
+    if (!enlaceRegalo) return;
+    const m = $("msgCapaRegalo");
+    try { await navigator.clipboard.writeText(`${textoEnlaceRegalo()} ${enlaceRegalo.url}`); m.className = "msg ok"; m.textContent = "Enlace copiado: pégalo en WhatsApp o en un correo."; }
+    catch { m.className = "msg"; m.textContent = enlaceRegalo.url; }
+  };
+  const cerrarCapaRegalo = () => { $("capaRegalo").hidden = true; enlaceRegalo = null; if (focoAntesRegalo?.focus) focoAntesRegalo.focus(); };
+  $("cerrarRegalo").onclick = cerrarCapaRegalo;
+  $("capaRegalo").addEventListener("keydown", (ev) => { if (ev.key === "Escape") cerrarCapaRegalo(); });
 
   // ── Bienvenida con sello ──
   function bienvenida() {
@@ -697,14 +813,15 @@
     const f = $("ficha"), nom = $("fichaNombre"), det = $("fichaDetalle"), bt = $("fichaBotones");
     f.hidden = false; nom.textContent = "Buscando la tarjeta…"; det.textContent = ""; bt.textContent = ""; $("fichaCuenta").textContent = ""; $("fichaPuntos").textContent = "";
     fichaSerie = serie; document.querySelectorAll("li.cliente").forEach((li) => li.classList.toggle("activo", li.dataset.serie === serie));
-    $("fichaHistorial").hidden = true;
+    $("fichaHistorial").hidden = true; $("fichaCobro").hidden = true; $("fichaCuenta").title = ""; $("fichaPuntos").hidden = false; $("fichaTituloHist").textContent = "Visitas";
     if (!pantallaGrande()) f.scrollIntoView({ behavior: "smooth", block: "center" });
     const boton = (txt, fn, principal) => { const b = document.createElement("button"); b.className = principal ? "btn principal" : "btn"; b.textContent = txt; b.onclick = fn; bt.appendChild(b); };
     const otra = () => boton("Escanear otra", abrirEscaner);
     try {
-      const r = await leer(`tarjetas?select=serie,nombre_cliente,sellos,baja_en,negocio_id,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo)&serie=eq.${encodeURIComponent(serie)}`);
+      const r = await leer(`tarjetas?select=serie,nombre_cliente,sellos,baja_en,negocio_id,clase,saldo_centimos,importe_centimos,caduca_en,dedicatoria,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo)&serie=eq.${encodeURIComponent(serie)}`);
       if (!r.length) { nom.textContent = "Tarjeta no encontrada"; det.textContent = "No es de tu negocio o se ha borrado."; otra(); return; }
       const t = r[0], total = t.negocio.visitas_para_premio;
+      if (t.clase === "regalo") { fichaRegalo(t, boton, otra); return; }
       if (t.baja_en) { nom.textContent = "Cliente dado de baja"; det.textContent = `Esta tarjeta de ${t.negocio.nombre} se anuló el ${new Date(t.baja_en).toLocaleDateString("es-ES")} y ya no se puede usar.`; otra(); return; }
       colores[t.serie] = t.negocio;
       nom.textContent = t.nombre_cliente;
@@ -732,11 +849,99 @@
     }
   }
 
+  // ── Ficha de una tarjeta regalo: saldo, cobrar, recargar y movimientos ──
+  let regaloAbierta = null;
+  function fichaRegalo(t, boton, otra) {
+    const nom = $("fichaNombre"), det = $("fichaDetalle"), esDueno = misNegocios.some((n) => n.id === t.negocio_id);
+    regaloAbierta = t; colores[t.serie] = t.negocio;
+    $("fichaPuntos").hidden = true; $("fichaTituloHist").textContent = "Movimientos";
+    nom.textContent = t.nombre_cliente === "Tarjeta regalo" ? "Tarjeta regalo" : `Regalo para ${t.nombre_cliente}`;
+    if (t.baja_en) { nom.textContent = "Tarjeta regalo anulada"; det.textContent = `Esta tarjeta regalo de ${t.negocio.nombre} se anuló el ${new Date(t.baja_en).toLocaleDateString("es-ES")} y ya no se puede usar.`; otra(); cargarHistorial(t.serie, t.negocio, true); return; }
+    const caducada = regaloCaducado(t);
+    const hasta = t.caduca_en ? new Date(t.caduca_en + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }) : "";
+    det.textContent = `${t.negocio.nombre} · tarjeta regalo de ${euros(t.importe_centimos)}` + (caducada ? ` · caducó el ${hasta}` : hasta ? ` · válida hasta el ${hasta}` : " · sin caducidad");
+    $("fichaCuenta").textContent = "";
+    $("fichaCuenta").append(euros(t.saldo_centimos).replace(" €", ""), Object.assign(document.createElement("small"), { textContent: " €" }));
+    $("fichaCuenta").title = "Saldo disponible";
+    if (!caducada && t.saldo_centimos > 0) {
+      $("fichaCobro").hidden = false; $("cobroImporte").value = ""; $("cobroMsg").textContent = ""; $("cobroMsg").className = "msg";
+      if (pantallaGrande()) $("cobroImporte").focus();
+    } else if (!caducada) {
+      det.textContent += " · saldo gastado";
+    }
+    if (esDueno) boton("Recargar saldo", () => recargarRegalo(t));
+    boton("Enviar enlace", () => enviarEnlaceRegalo(t));
+    otra();
+    if (esDueno) {
+      const b = document.createElement("button"); b.className = "btn peligro"; b.textContent = "Anular tarjeta";
+      b.onclick = () => darDeBaja(t.serie, "esta tarjeta regalo", true); $("fichaBotones").appendChild(b);
+    }
+    cargarHistorial(t.serie, t.negocio, true);
+  }
+  // Llamada a la función «regalo» y aviso de cómo han ido los avisos a los móviles
+  async function accionRegalo(cuerpo) {
+    const d = await llamarFuncion("regalo", cuerpo);
+    const partes = [];
+    if (d.dispositivos > 0) partes.push(d.avisos?.enviados ? "iPhone actualizado." : "No se pudo avisar al iPhone.");
+    if (d.google && d.google.estado === 200) partes.push("Android actualizado.");
+    else if (d.google && d.google.estado !== 404) partes.push("No se pudo actualizar Google Wallet.");
+    return { d, partes: partes.join(" ") };
+  }
+  $("cobroImporte").addEventListener("input", () => { $("cobroMsg").textContent = ""; });
+  $("fichaCobro").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const t = regaloAbierta, m = $("cobroMsg"); if (!t) return;
+    const c = centimos($("cobroImporte").value);
+    m.className = "msg error";
+    if (!c || c <= 0) { m.textContent = "Escribe el importe que quieres cobrar, por ejemplo 18,90."; $("cobroImporte").focus(); return; }
+    if (c > t.saldo_centimos) { m.textContent = `Solo le quedan ${euros(t.saldo_centimos)}. Cobra ${euros(t.saldo_centimos)} con la tarjeta regalo y el resto por otro medio.`; return; }
+    if (!confirm(`¿Cobrar ${euros(c)} de la tarjeta regalo?\n\nSaldo ahora: ${euros(t.saldo_centimos)}\nQuedará: ${euros(t.saldo_centimos - c)}`)) return;
+    const b = $("cobroBoton"); b.disabled = true; m.className = "msg"; m.textContent = "Cobrando…";
+    try {
+      const { d, partes } = await accionRegalo({ accion: "cobrar", serie: t.serie, importe_centimos: c });
+      m.className = "msg ok"; m.textContent = "";
+      aviso(`Cobrado ${euros(d.cobrado_centimos)}. Le quedan ${euros(d.saldo_centimos)}. ${partes}`.trim(), "ok");
+      if (navigator.vibrate) navigator.vibrate(35);
+      mostrarFicha(t.serie);
+    } catch (e) { m.className = "msg error"; m.textContent = MENSAJES[e.message] || "No se pudo cobrar: " + e.message; }
+    finally { b.disabled = false; }
+  });
+  async function devolverCobro(mov, importe, serie) {
+    if (!confirm(`¿Devolver el cobro de ${euros(importe)}? El importe vuelve al saldo de la tarjeta regalo.`)) return;
+    try {
+      const { d, partes } = await accionRegalo({ accion: "devolver", movimiento_id: mov });
+      aviso(`Devuelto ${euros(d.devuelto_centimos)}. Saldo: ${euros(d.saldo_centimos)}. ${partes}`.trim(), "ok");
+    } catch (e) { aviso(MENSAJES[e.message] || "No se pudo devolver: " + e.message, "error"); }
+    mostrarFicha(serie);
+  }
+  async function recargarRegalo(t) {
+    const txt = prompt(`¿Cuánto saldo quieres añadir? (saldo actual: ${euros(t.saldo_centimos)}, máximo 1.000 €)\n\nCóbralo antes en tu caja.`, "");
+    if (txt == null) return;
+    const c = centimos(txt);
+    if (!c || c < 100) { aviso("Escribe un importe de al menos 1 €, por ejemplo 20.", "error"); return; }
+    // Si estaba caducada o caduca pronto, se alarga 1 año desde hoy
+    const meses = regaloCaducado(t) || (t.caduca_en && new Date(t.caduca_en) - Date.now() < 180 * 864e5) ? 12 : null;
+    if (!confirm(`¿Añadir ${euros(c)}? Quedará con ${euros(t.saldo_centimos + c)}.${meses ? "\n\nSu validez se alargará hasta dentro de 1 año." : ""}`)) return;
+    try {
+      const { d, partes } = await accionRegalo({ accion: "recargar", serie: t.serie, importe_centimos: c, meses });
+      aviso(`Recargada con ${euros(d.recargado_centimos)}. Saldo: ${euros(d.saldo_centimos)}. ${partes}`.trim(), "ok");
+    } catch (e) { aviso(MENSAJES[e.message] || "No se pudo recargar: " + e.message, "error"); }
+    mostrarFicha(t.serie);
+    if (vistaActual === "tarjeta") pintarRegalos();
+  }
+  async function enviarEnlaceRegalo(t) {
+    try {
+      const d = await llamarFuncion("regalo", { accion: "enlace", serie: t.serie });
+      await mostrarEnlaceRegalo({ ...d, saldo_centimos: t.saldo_centimos, para: t.nombre_cliente === "Tarjeta regalo" ? "" : t.nombre_cliente, negocio: t.negocio.nombre }, false);
+    } catch (e) { aviso(MENSAJES[e.message] || "No se pudo preparar el enlace: " + e.message, "error"); }
+  }
+
   // ── Historial de visitas del cliente (fecha, día y hora de cada sello) ──
-  async function cargarHistorial(serie, n) {
+  async function cargarHistorial(serie, n, regalo = false) {
     const caja = $("fichaHistorial"), ol = $("fichaLista"); ol.textContent = ""; $("fichaResumen").textContent = "Cargando…"; caja.hidden = false;
     try {
       const filas = await rpc("historial_tarjeta", { p_serie: serie });
+      if (regalo) { pintarMovimientos(filas, serie); return; }
       const bono = n.tipo === "bono";
       const nombreTipo = { sello: bono ? "Sesión usada" : "Sello", canje: bono ? "Bono renovado" : "Premio canjeado", anulacion: bono ? "Sesión devuelta" : "Sello quitado", alta: "Se dio de alta" };
       const visitas = filas.filter((f) => f.tipo === "sello");
@@ -756,9 +961,40 @@
     } catch (e) { $("fichaResumen").textContent = "No se pudo cargar el historial."; }
   }
 
+  // Movimientos de una tarjeta regalo: emisión, cobros, recargas y devoluciones
+  function pintarMovimientos(filas, serie) {
+    const ol = $("fichaLista");
+    const fmt = (d) => d.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }) + ", " + d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+    const nombre = { emision: "Creada", cobro: "Cobro", recarga: "Recarga", devolucion: "Devolución", enlace: "Enlace enviado", anulada: "Anulada" };
+    const cobros = filas.filter((f) => f.tipo === "cobro" && !f.devuelto);
+    // Los cobros devueltos no cuentan como gastado
+    const gastado = cobros.reduce((a, f) => a + (f.importe_centimos || 0), 0);
+    $("fichaResumen").textContent = cobros.length ? `${cobros.length} ${cobros.length === 1 ? "cobro" : "cobros"} · gastado ${euros(gastado)}` : "Todavía no se ha usado.";
+    for (const f of filas) {
+      if (!nombre[f.tipo]) continue;
+      const li = document.createElement("li"); li.className = `${f.tipo} regalo`;
+      const dia = document.createElement("span"); dia.className = "dia"; dia.textContent = fmt(new Date(f.fecha));
+      const que = document.createElement("span"); que.className = "que";
+      que.textContent = nombre[f.tipo] + (f.importe_centimos ? ` ${f.tipo === "cobro" ? "−" : "+"}${euros(f.importe_centimos)}` : "") + (f.devuelto ? " · devuelto" : "");
+      // Quién lo hizo (correo y papel, guardados en el momento)
+      que.append(Object.assign(document.createElement("small"), { className: "autor", textContent: f.autor || f.quien || "" }));
+      const num = document.createElement("span"); num.className = "n"; num.textContent = f.saldo_tras != null ? euros(f.saldo_tras) : "";
+      li.append(dia, que, num);
+      if (f.tipo === "cobro" && !f.devuelto) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "btn devolver"; b.textContent = "Devolver";
+        b.setAttribute("aria-label", `Devolver el cobro de ${euros(f.importe_centimos)}`);
+        b.onclick = () => devolverCobro(f.id, f.importe_centimos, serie);
+        num.append(b);
+      }
+      ol.appendChild(li);
+    }
+  }
+
   // ── Dar de baja a un cliente (solo dueños) ──
-  async function darDeBaja(serie, nombre) {
-    const ok = confirm(`¿Dar de baja a ${nombre}?\n\nSe borrará su nombre, su tarjeta quedará anulada en el móvil y dejará de contar en tu plan. No se puede deshacer.`);
+  async function darDeBaja(serie, nombre, regalo = false) {
+    const ok = confirm(regalo
+      ? "¿Anular esta tarjeta regalo?\n\nQuedará anulada en el móvil y no se podrá usar el saldo que le quede. No se puede deshacer."
+      : `¿Dar de baja a ${nombre}?\n\nSe borrará su nombre, su tarjeta quedará anulada en el móvil y dejará de contar en tu plan. No se puede deshacer.`);
     if (!ok) return;
     if (!(await asegurarSesion())) { pintar(); return; }
     try {
@@ -766,7 +1002,7 @@
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { aviso(MENSAJES[d.error] || "No se pudo dar de baja: " + (d.error || r.status), "error"); return; }
       $("ficha").hidden = true;
-      aviso(`${nombre} se ha dado de baja. Su tarjeta queda anulada.`, "ok");
+      aviso(regalo ? "Tarjeta regalo anulada." : `${nombre} se ha dado de baja. Su tarjeta queda anulada.`, "ok");
       pintar(); if (misNegocios.length) rellenarAjustes();
     } catch (e) { aviso("Sin conexión: " + e.message, "error"); }
   }
