@@ -196,10 +196,11 @@
     if (esClaro(n.color_fondo)) raiz.classList.add("claro");
     document.title = `Tarjeta de sellos · ${n.nombre}`;
 
-    const logo = `${API}/imagen/${n.imagenes}/logo@3x.png`;
+    // El servidor da la URL del logo (diseño a medida en Storage o juego incrustado); sin logo, el nombre en texto
+    const logo = n.logo;
     const cab = $("cab"), marca = $("tarjetaMarca");
     const ponerNombre = (el, cls) => { el.textContent = ""; const s = document.createElement(cls === "nombre" ? "span" : "b"); if (cls) s.className = cls; s.textContent = n.nombre; el.appendChild(s); };
-    if (!n.mostrar_nombre) {
+    if (!n.mostrar_nombre && logo) {
       cab.textContent = ""; marca.textContent = "";
       const img = new Image(); img.alt = n.nombre; img.src = logo;
       img.onerror = () => { ponerNombre(cab, "nombre"); ponerNombre(marca, ""); };
