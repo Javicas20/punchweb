@@ -481,7 +481,7 @@
     await pintarPlanes(u, id);
   }
   // ── Pago con tarjeta (Stripe). Solo aparece cuando Stripe está activo en el servidor ──
-  const PRECIO_PLAN = { semilla: 25, tallo: 49, brote: 70, raiz: 99 };
+  const PRECIO_PLAN = { semilla: 20, tallo: 49, brote: 70, raiz: 99 };
   const stripeActivo = {};
   async function llamarFuncion(nombre, cuerpo) {
     if (!(await asegurarSesion())) throw new Error("sin_sesion");
