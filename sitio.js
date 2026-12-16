@@ -10,7 +10,8 @@ try { if (localStorage.getItem("oncemore-reducir-animaciones") === "1") document
   let visto = false;
   try { visto = localStorage.getItem("punch-aviso-cookies") === "1"; } catch {}
   if (!visto) aviso.hidden = false;
-  $id("cerrarCookies")?.addEventListener("click", () => {
+  const cerrarCookies = $id("cerrarCookies");
+  if (cerrarCookies) cerrarCookies.addEventListener("click", () => {
     aviso.hidden = true;
     try { localStorage.setItem("punch-aviso-cookies", "1"); } catch {}
   });

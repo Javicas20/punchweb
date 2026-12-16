@@ -65,7 +65,7 @@
 
   // Renueva la sesión con el refresh token para no tener que entrar cada hora.
   async function renovar() {
-    if (!sesion?.refresh_token) return false;
+    if (!sesion || !sesion.refresh_token) return false;
     try {
       const r = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
         method: "POST", headers: { apikey: SUPABASE_KEY, "content-type": "application/json" },
@@ -107,7 +107,7 @@
   }
   function mostrarPaso(cual) {
     $("pasoClave").hidden = cual !== "clave"; $("pasoCodigo").hidden = cual !== "codigo";
-    $("login").hidden = false; $("app").hidden = true;
+    $("login").hidden = false; $("app").hidden = true; document.documentElement.classList.remove("con-app");
   }
   async function pedirCodigoCorreo() {
     const m = $("codigoMsg"); m.className = "msg";
@@ -200,7 +200,7 @@
       else { await cerrarSesion(); $("loginMsg").className = "msg error"; $("loginMsg").textContent = "Por seguridad, vuelve a entrar con tu contraseña."; }
     }
     if (!sesion) { mostrarPaso("clave"); return; }
-    $("login").hidden = true; $("app").hidden = false;
+    $("login").hidden = true; $("app").hidden = false; document.documentElement.classList.add("con-app");
     try {
       if (!misNegocios.length) cargarAjustes();
       const negocios = await leer("negocios?select=id,nombre");
@@ -555,7 +555,7 @@
     if (c.hidden) { c.hidden = false; } else { const t = c.querySelector(".tarjeta-pago"); t.style.animation = "none"; void t.offsetWidth; t.style.animation = ""; }
     (boton ? b : c.querySelector(".caja-pago")).focus();
   }
-  function cerrarDialogoPago() { $("capaPago").hidden = true; if (focoAntesPago?.focus) focoAntesPago.focus(); }
+  function cerrarDialogoPago() { $("capaPago").hidden = true; if (focoAntesPago && focoAntesPago.focus) focoAntesPago.focus(); }
   $("pagoCerrar").onclick = () => { cerrarDialogoPago(); if (vistaActual === "plan") rellenarAjustes(); };
   $("capaPago").addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !$("pagoCerrar").hidden) cerrarDialogoPago(); if (ev.key === "Tab") { ev.preventDefault(); if (!$("pagoCerrar").hidden) $("pagoCerrar").focus(); } });
   async function confirmarPago(id) {
@@ -631,7 +631,7 @@
   function vistaPromo() {
     const t = $("pTexto").value.trim().replace(/\s+/g, " ");
     $("pContador").textContent = `${$("pTexto").value.length}/120`;
-    $("pVistaNegocio").textContent = negocioPromo()?.nombre || "Tu negocio";
+    $("pVistaNegocio").textContent = (negocioPromo() || {}).nombre || "Tu negocio";
     $("pVistaTexto").textContent = t || "Así verán el aviso tus clientes.";
   }
   async function pintarPromo() {
@@ -640,7 +640,7 @@
     $("promoCupo").textContent = ""; $("promoUltima").hidden = true; $("enviarPromo").disabled = true;
     let e;
     try { [e] = await leer(`rpc/estado_promociones?p_negocio=${encodeURIComponent(n.id)}`); } catch { $("promoCupo").textContent = "—"; return; }
-    if (!e || negocioPromo()?.id !== n.id) return;
+    if (!e || (negocioPromo() || {}).id !== n.id) return;
     promoQuedan = Math.max(0, e.limite - e.usadas);
     $("promoCupo").textContent = promoQuedan ? `Te ${promoQuedan === 1 ? "queda 1" : `quedan ${promoQuedan}`} este mes` : "Sin envíos este mes";
     if (e.ultima_texto && e.ultima_en) {
@@ -680,7 +680,7 @@
         leer(`rpc/resumen_regalo?p_negocio=${encodeURIComponent(n.id)}`),
         leer(`tarjetas?select=serie,nombre_cliente,saldo_centimos,importe_centimos,caduca_en,baja_en,creado_en&negocio_id=eq.${encodeURIComponent(n.id)}&clase=eq.regalo&order=creado_en.desc&limit=20`),
       ]);
-      if (negocioPromo()?.id !== n.id) return;
+      if ((negocioPromo() || {}).id !== n.id) return;
       cif.textContent = ""; cif.hidden = !r || !r.emitidas;
       if (r && r.emitidas) {
         const cifra = (k, v, nota) => { const d = document.createElement("div"); d.className = "cifra"; d.append(Object.assign(document.createElement("span"), { textContent: k }), Object.assign(document.createElement("b"), { textContent: v })); if (nota) d.append(Object.assign(document.createElement("small"), { textContent: nota })); cif.appendChild(d); };
@@ -751,7 +751,7 @@
     try { await navigator.clipboard.writeText(`${textoEnlaceRegalo()} ${enlaceRegalo.url}`); m.className = "msg ok"; m.textContent = "Enlace copiado: pégalo en WhatsApp o en un correo."; }
     catch { m.className = "msg"; m.textContent = enlaceRegalo.url; }
   };
-  const cerrarCapaRegalo = () => { $("capaRegalo").hidden = true; enlaceRegalo = null; if (focoAntesRegalo?.focus) focoAntesRegalo.focus(); };
+  const cerrarCapaRegalo = () => { $("capaRegalo").hidden = true; enlaceRegalo = null; if (focoAntesRegalo && focoAntesRegalo.focus) focoAntesRegalo.focus(); };
   $("cerrarRegalo").onclick = cerrarCapaRegalo;
   $("capaRegalo").addEventListener("keydown", (ev) => { if (ev.key === "Escape") cerrarCapaRegalo(); });
 
@@ -935,7 +935,7 @@
     const d = await llamarFuncion("regalo", cuerpo);
     if (modoLista === "regalos") pintar(); // saldo nuevo en la pestaña «Regalos»
     const partes = [];
-    if (d.dispositivos > 0) partes.push(d.avisos?.enviados ? "iPhone actualizado." : "No se pudo avisar al iPhone.");
+    if (d.dispositivos > 0) partes.push(d.avisos && d.avisos.enviados ? "iPhone actualizado." : "No se pudo avisar al iPhone.");
     if (d.google && d.google.estado === 200) partes.push("Android actualizado.");
     else if (d.google && d.google.estado !== 404) partes.push("No se pudo actualizar Google Wallet.");
     return { d, partes: partes.join(" ") };
@@ -1064,7 +1064,7 @@
   const ocupadas = new Set();
   function enEspera(boton, accion) {
     if (!boton) return () => {};
-    const grupo = [...(boton.parentElement?.querySelectorAll("button") ?? [boton])];
+    const grupo = [...(boton.parentElement ? boton.parentElement.querySelectorAll("button") : [boton])];
     const antes = boton.innerHTML, ancho = boton.offsetWidth;
     grupo.forEach((b) => (b.disabled = true));
     boton.style.minWidth = ancho + "px"; boton.classList.add("cargando"); boton.setAttribute("aria-busy", "true");

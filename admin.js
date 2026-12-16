@@ -43,7 +43,7 @@
     const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: SUPABASE_KEY, authorization: `Bearer ${sesion.access_token}`, "content-type": "application/json" }, body: JSON.stringify(args) });
     const d = await r.json().catch(() => null);
     if (r.status === 401) { guardar(null); throw new Error("sin_sesion"); }
-    if (!r.ok) throw new Error(d?.message || `HTTP ${r.status}`);
+    if (!r.ok) throw new Error((d && d.message) || `HTTP ${r.status}`);
     return d;
   }
   const textoError = (e) => ERRORES[e.message] || "No se pudo completar: " + e.message;
@@ -152,7 +152,7 @@
   async function cargarNegocios() {
     try { negocios = await rpc("admin_negocios"); } catch (e) { aviso(textoError(e), "error"); return; }
     // Primero los que necesitan atención: impagados, pausados, en gracia y los que vencen pronto
-    const prioridad = (n) => ({ bloqueada: 0, impagada: 1, pausada: 2, gracia: 3 }[n.estado_pago] ?? (estadoPagoTexto(n).clase === "vence" ? 4 : 5));
+    const prioridad = (n) => { const p = { bloqueada: 0, impagada: 1, pausada: 2, gracia: 3 }[n.estado_pago]; return p !== undefined ? p : (estadoPagoTexto(n).clase === "vence" ? 4 : 5); };
     negocios.sort((x, y) => prioridad(x) - prioridad(y));
     pintarResumen(); pintarCobros(); pintarLista();
   }
@@ -166,7 +166,7 @@
       && (filtro === "todos" || (filtro === "atencion" && necesitaAtencion(n)) || (filtro === "pago" && n.plan !== "gratis") || (filtro === "gratis" && n.plan === "gratis")));
     if (!lista.length) { const p = document.createElement("p"); p.className = "vacio"; p.textContent = negocios.length ? "Ningún negocio coincide con la búsqueda." : "Todavía no hay negocios. Crea el primero con «Nuevo negocio»."; c.appendChild(p); }
     for (const n of lista) {
-      const el = document.createElement("div"); el.className = "negocio" + (actual?.id === n.id ? " activo" : "");
+      const el = document.createElement("div"); el.className = "negocio" + (actual && actual.id === n.id ? " activo" : "");
       const m = document.createElement("div"); m.className = "muestra"; m.style.background = n.color_fondo; m.style.color = n.color_etiquetas; m.textContent = n.nombre.charAt(0).toUpperCase();
       const info = document.createElement("div"); info.style.minWidth = "0";
       const nom = document.createElement("div"); nom.className = "nom"; nom.textContent = n.nombre;
