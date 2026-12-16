@@ -1,4 +1,5 @@
-// Página de la tarjeta regalo (regalo.html?token=…): quien la recibe la guarda en Apple o Google Wallet.
+// Página de la tarjeta regalo (regalo.html?token=…) y del carnet de socio (carnet.html?token=…): quien la
+// recibe la guarda en Apple o Google Wallet.
 // Los datos salen de recuperar?token=…&info=1 (no gasta usos del enlace); la descarga, de recuperar?token=….
 "use strict";
 (() => {
@@ -32,10 +33,11 @@
       d = await r.json();
     } catch { return malo("No se pudo cargar la tarjeta. Revisa tu conexión y vuelve a abrir el enlace."); }
 
+    const socio = d.clase === "socio";
     const raiz = document.documentElement;
     for (const [k, v] of [["--fondo", d.color_fondo], ["--texto", d.color_texto], ["--acento", d.color_etiquetas], ["--fondo-tarjeta", d.color_fondo], ["--texto-tarjeta", d.color_texto]]) raiz.style.setProperty(k, v);
     if (esClaro(d.color_fondo)) raiz.classList.add("claro");
-    document.title = `Tarjeta regalo · ${d.negocio}`;
+    document.title = `${socio ? "Carnet de socio" : "Tarjeta regalo"} · ${d.negocio}`;
 
     const cab = $("cab"), marca = $("tarjetaMarca");
     if (d.logo) {
@@ -46,6 +48,7 @@
     } else $("nombreNegocio").textContent = d.negocio;
     marca.append(Object.assign(document.createElement("b"), { textContent: d.negocio }));
 
+    if (socio) { carnet(d); return; }
     $("titulo").textContent = d.para ? `${d.para}, tienes un regalo` : "Tienes una tarjeta regalo";
     $("subtitulo").textContent = `Una tarjeta regalo de ${euros(d.importe_centimos)} para usar en ${d.negocio}. Guárdala en la cartera del móvil y enséñala al pagar.`;
     $("saldo").textContent = euros(d.saldo_centimos);
@@ -56,14 +59,38 @@
     if (d.dedicatoria) { const p = $("dedicatoria"); p.textContent = `«${d.dedicatoria}»`; p.hidden = false; }
     $("textoUso").textContent = `Al pagar en ${d.negocio}${d.direccion ? ` (${d.direccion})` : ""}, enseña la tarjeta: te descuentan el importe y verás el saldo que te queda. Guárdala en un solo móvil.`;
     $("contenido").hidden = false;
-
-    const estados = {
+    botones(d, {
       anulada: "Esta tarjeta regalo está anulada. Si crees que es un error, pregunta en el local.",
       caducada: `Esta tarjeta regalo caducó el ${d.caduca_en ? fecha(d.caduca_en) : ""}. Pregunta en el local.`,
       enlace_caducado: "Este enlace ha caducado. Pide al local que te lo envíe de nuevo: tu saldo sigue ahí.",
       enlace_usado: "Este enlace ya se ha usado para guardar la tarjeta. Si no la tienes en tu móvil, pide al local que te lo envíe de nuevo.",
       ya_guardada: "Esta tarjeta regalo ya está guardada en un móvil: el enlace es para uno solo. Si es tuya y no la tienes, pide al local un enlace nuevo.",
-    };
+    });
+  }
+
+  // Carnet de socio: número, nombre y hasta cuándo está al día
+  function carnet(d) {
+    const nombrePila = String(d.nombre || "").split(" ")[0];
+    $("titulo").textContent = nombrePila ? `${nombrePila}, este es tu carnet` : "Tu carnet de socio";
+    $("subtitulo").textContent = `Tu carnet de socio de ${d.negocio}. Guárdalo en la cartera del móvil y enséñalo al entrar.`;
+    $("saldo").textContent = d.numero;
+    $("franja").src = d.franja;
+    $("para").textContent = d.nombre;
+    $("caduca").textContent = d.caduca_en ? fecha(d.caduca_en) : "";
+    $("vista").setAttribute("aria-label", `Carnet de socio número ${d.numero} de ${d.negocio}, a nombre de ${d.nombre}${d.caduca_en ? `, al día hasta el ${fecha(d.caduca_en)}` : ""}`);
+    $("textoUso").textContent = `Enséñalo al entrar en ${d.negocio}${d.direccion ? ` (${d.direccion})` : ""}. Cuando renueves la cuota, la fecha se cambia sola en tu móvil. Es personal: guárdalo en un solo móvil.`
+      + (d.al_dia ? "" : " Ahora mismo tu cuota está vencida: renuévala en el local.");
+    $("contenido").hidden = false;
+    botones(d, {
+      anulada: "Este carnet está anulado. Si crees que es un error, pregunta en el local.",
+      enlace_caducado: "Este enlace ha caducado. Pide al local que te lo envíe de nuevo.",
+      enlace_usado: "Este enlace ya se ha usado para guardar el carnet. Si no lo tienes en tu móvil, pide al local que te lo envíe de nuevo.",
+      ya_guardada: "Este carnet ya está guardado en un móvil: el enlace es para uno solo. Si es tuyo y no lo tienes, pide al local un enlace nuevo.",
+    });
+  }
+
+  // Botones para guardar en Apple o Google Wallet (o el motivo por el que ya no se puede)
+  function botones(d, estados) {
     if (d.estado !== "ok") {
       $("acciones").hidden = true;
       const a = $("enlaceMalo"); a.hidden = false; a.textContent = estados[d.estado] || "Este enlace no es válido.";
@@ -85,8 +112,8 @@
       b.addEventListener("click", () => {
         $("listo").hidden = false;
         $("textoListo").textContent = b.id === "btnApple"
-          ? "Se está abriendo tu tarjeta. Pulsa «Añadir», arriba a la derecha, para guardarla en Wallet."
-          : "Se está abriendo Google Wallet. Pulsa «Guardar» para añadir tu tarjeta.";
+          ? `Se está abriendo tu ${d.clase === "socio" ? "carnet" : "tarjeta"}. Pulsa «Añadir», arriba a la derecha, para guardarl${d.clase === "socio" ? "o" : "a"} en Wallet.`
+          : `Se está abriendo Google Wallet. Pulsa «Guardar» para añadir tu ${d.clase === "socio" ? "carnet" : "tarjeta"}.`;
       });
     }
   }

@@ -198,6 +198,26 @@
   @keyframes fundir{to{opacity:0;visibility:hidden}}
 
   /* Escáner (la cámara se queda en oscuro) */
+  .puerta{position:fixed;top:0;right:0;bottom:0;left:0;z-index:85;background:#000;display:flex;flex-direction:column}
+  .puerta video{flex:1;width:100%;min-height:0;object-fit:cover}
+  .puerta-barra{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;background:var(--vidrio-fuerte)}
+  .puerta-barra>div{flex:1;min-width:0;display:grid}
+  .puerta-barra b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .puerta-barra span{font-size:.9rem}
+  .puerta-red{flex:none;padding:4px 10px;border-radius:999px;background:#d8f3e4;color:#0b5130;font-weight:700}
+  .puerta-red.sin-red{background:#fde7c2;color:#6b4000}
+  .puerta-msg{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));margin:0;padding:14px 16px;border-radius:18px;background:var(--vidrio-fuerte);text-align:center;font-weight:600}
+  .puerta-resultado{position:absolute;top:0;right:0;bottom:0;left:0;border:0;margin:0;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:#fff;font:inherit;cursor:pointer;background:#0f7a43}
+  .puerta-resultado[data-tipo="aviso"]{background:#b86e00}
+  .puerta-resultado[data-tipo="error"]{background:#b3261e}
+  .puerta-resultado strong{font-size:clamp(2.4rem,11vw,5.5rem);line-height:1.02;letter-spacing:-.02em}
+  .puerta-nombre{font-size:clamp(1.5rem,6vw,2.8rem);font-weight:700;overflow-wrap:anywhere}
+  .puerta-detalle{font-size:clamp(1.05rem,3.6vw,1.5rem);max-width:34ch}
+  .puerta-resultado small{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));opacity:.85;font-size:1rem}
+  .puerta-elegir{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);padding:18px;border-radius:22px;background:var(--vidrio-fuerte);display:grid;gap:10px}
+  .puerta-elegir p{margin:0;font-weight:700;text-align:center}
+  .puerta-elegir>div{display:grid;gap:8px;max-height:50vh;overflow:auto}
+  #btnPuerta{margin-top:10px}
   .escaner{position:fixed;top:0;right:0;bottom:0;left:0;z-index:80;background:#000;display:flex;flex-direction:column}
   .escaner video{flex:1;width:100%;min-height:0;object-fit:cover}
   .marco{position:absolute;left:50%;top:42%;width:min(68vw,300px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:28px;box-shadow:0 0 0 9999px rgba(10,16,13,.55);outline:3px solid #fff;outline-offset:-3px}
@@ -412,6 +432,11 @@
   .pestanas button:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
   .resumen-regalos{margin:0;font-size:14px;color:var(--suave)}
   .resumen-regalos b{color:var(--texto)}
+  .ficha .cuenta.al-dia{color:var(--ok);font-size:30px}
+  .ficha .cuenta.vencida{color:var(--error);font-size:30px}
+  li.cliente .vencido{color:var(--error);font-weight:600}
+  .lista-regalos .estado-socio{grid-row:1/span 2;grid-column:2;font-size:13px;font-weight:600;color:var(--ok)}
+  .lista-regalos .gastada .estado-socio{color:var(--error)}
   li.cliente .saldo-lista{font:600 17px/1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
   .historial .que .autor{display:block;font-size:12px;color:var(--tenue);overflow-wrap:anywhere}
   .historial li .devolver{padding:4px 9px;font-size:12px;border-radius:9px;margin-left:6px}
@@ -495,6 +520,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg>
         Escanear tarjeta
       </button>
+      <button class="btn ancho" id="btnPuerta" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17"/><path d="M2 21h20"/><path d="M12 12h.01"/><path d="M16 7h3a1 1 0 0 1 1 1v13"/></svg>
+        Modo puerta (socios)
+      </button>
     </section>
 
     <section class="ficha vidrio" id="ficha" hidden aria-live="polite">
@@ -531,6 +560,7 @@
       <div class="pestanas" id="pestanasClientes" role="tablist" aria-label="Qué tarjetas ver" hidden>
         <button type="button" role="tab" data-modo="clientes" aria-selected="true">Clientes</button>
         <button type="button" role="tab" data-modo="regalos" aria-selected="false">Regalos</button>
+        <button type="button" role="tab" data-modo="socios" aria-selected="false">Socios</button>
       </div>
       <p class="resumen-regalos" id="resumenRegalos" role="status" hidden></p>
       <div class="buscar">
@@ -590,6 +620,22 @@
       <div class="lista-regalos" id="regaloLista" hidden>
         <h3>Últimas tarjetas regalo</h3>
         <ul id="regaloUl"></ul>
+      </div>
+    </section>
+
+    <section class="ajustes vidrio" id="socios" aria-labelledby="tituloSocios">
+      <div class="cab"><h2 id="tituloSocios">Carnets de socio</h2></div>
+      <p class="ayuda">Para gimnasios, clubes, academias o asociaciones: da de alta a cada socio y le llega al móvil un carnet con su número y hasta cuándo tiene la cuota pagada. Al entrar, lo escaneas y ves si está al día. Cuando renueve, cambias la fecha y se actualiza sola en su móvil. La cuota la cobras tú como siempre.</p>
+      <form id="formSocio" novalidate>
+        <label class="campo ancho" for="sNombre">Nombre y apellidos<input id="sNombre" maxlength="60" placeholder="Nombre del socio" autocomplete="off"></label>
+        <label class="campo" for="sModalidad">Modalidad (opcional)<input id="sModalidad" maxlength="40" placeholder="Cuota mensual" autocomplete="off"></label>
+        <label class="campo" for="sMeses">Cuota pagada<select id="sMeses"><option value="1" selected>1 mes</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12">1 año</option></select></label>
+        <button class="btn principal ancho" type="submit" id="crearSocio">Dar de alta al socio</button>
+        <p class="msg ancho" id="msgSocio" role="status"></p>
+      </form>
+      <div class="lista-regalos" id="socioLista" hidden>
+        <h3>Últimas altas</h3>
+        <ul id="socioUl"></ul>
       </div>
     </section>
 
@@ -690,6 +736,24 @@
   <div class="panel vidrio"><p id="escanerMsg" role="status"></p><button class="btn ancho" id="cerrarEscaner">Cancelar</button></div>
 </div>
 
+<div class="puerta" id="puerta" hidden role="dialog" aria-modal="true" aria-label="Modo puerta">
+  <video id="puertaVideo" playsinline muted></video>
+  <div class="marco" aria-hidden="true"></div>
+  <div class="puerta-barra vidrio">
+    <div><b id="puertaNegocio"></b><span id="puertaCuenta">0 entradas hoy</span></div>
+    <span class="puerta-red" id="puertaRed" role="status">En línea</span>
+    <button class="btn" id="puertaSalir">Salir</button>
+  </div>
+  <p class="puerta-msg vidrio" id="puertaMsg" role="status"></p>
+  <div class="puerta-elegir vidrio" id="puertaElegir" hidden><p>¿De qué negocio es esta puerta?</p><div id="puertaElegirLista"></div></div>
+  <button class="puerta-resultado" id="puertaResultado" type="button" hidden aria-live="assertive">
+    <strong id="puertaTitulo"></strong>
+    <span class="puerta-nombre" id="puertaNombre"></span>
+    <span class="puerta-detalle" id="puertaDetalle"></span>
+    <small>Toca para seguir</small>
+  </button>
+</div>
+
 <div class="corte" id="corte" hidden aria-live="polite">
   <div class="escena">
     <div class="sobre" aria-hidden="true">
@@ -739,6 +803,6 @@
   </div>
 </div>
 
-<script src="panel.js?v=50"></script>
+<script src="panel.js?v=52"></script>
 </body>
 </html>

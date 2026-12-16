@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "50";
+  const VERSION = "52";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -39,6 +39,14 @@
     suscripcion_inactiva: "No se pueden crear tarjetas regalo con un pago pendiente o la suscripción pausada. Revisa «Plan y pagos».",
     movimiento_no_encontrado: "No se encontró ese cobro.",
     demasiados_enlaces: "Ya se han creado muchos enlaces hoy para esta tarjeta. Prueba mañana o enséñale el QR.",
+    es_carnet_socio: "Es un carnet de socio: no lleva sellos. Ábrelo para registrar la entrada o renovar la cuota.",
+    no_es_socio: "Esta tarjeta no es un carnet de socio.",
+    cuota_vencida: "La cuota de este socio está vencida. Renuévala para que pueda entrar.",
+    entrada_repetida: "Acabas de registrar su entrada. Si de verdad vuelve a entrar, espera un minuto.",
+    cuota_no_valida: "Elige cuántos meses ha pagado (de 1 a 24, como mucho 3 años por delante).",
+    falta_nombre: "Escribe el nombre y apellidos del socio.",
+    demasiados_socios: "Has dado de alta a muchos socios hoy (máximo 100). Mañana podrás dar de alta a más.",
+    limite_tarjetas: "Has llegado al límite de tarjetas activas de tu plan. Revisa «Plan y pagos».",
   };
   // Euros: el saldo se guarda en céntimos
   const euros = (c) => (Number(c) / 100).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
@@ -49,6 +57,11 @@
   }
   const hoyMadrid = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
   const regaloCaducado = (t) => !!t.caduca_en && t.caduca_en < hoyMadrid();
+  // Carnet de socio: está al día hasta el final de su día de vencimiento (hora de Madrid)
+  const cuotaVencida = regaloCaducado;
+  const numSocio = (n) => String(n || 0).padStart(4, "0");
+  const fechaLargaES = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+  const fechaCortaES = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }).replace(".", "");
 
   // ── Aviso flotante ──
   let avisoTimer;
@@ -64,22 +77,38 @@
   const caducada = () => !sesion || Date.now() / 1000 > sesion.expires_at - 30;
 
   // Renueva la sesión con el refresh token para no tener que entrar cada hora.
-  async function renovar() {
+  // Devuelve true si la renueva, false si el servidor la rechaza y null si no hay red (se conserva:
+  // la puerta del club puede quedarse sin cobertura y no debe cerrarse la sesión por eso).
+  // Una sola renovación a la vez: el refresh token es de un solo uso.
+  let renovando = null;
+  function renovar() {
+    if (!renovando) renovando = renovarYa().then((r) => { renovando = null; return r; }, () => { renovando = null; return null; });
+    return renovando;
+  }
+  async function renovarYa() {
     if (!sesion || !sesion.refresh_token) return false;
+    // Con mala cobertura no se espera indefinidamente (la puerta no puede quedarse colgada)
+    const ctl = typeof AbortController === "function" ? new AbortController() : null;
+    const reloj = ctl ? setTimeout(() => ctl.abort(), 10000) : 0;
     try {
       const r = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
         method: "POST", headers: { apikey: SUPABASE_KEY, "content-type": "application/json" },
-        body: JSON.stringify({ refresh_token: sesion.refresh_token }),
+        body: JSON.stringify({ refresh_token: sesion.refresh_token }), signal: ctl ? ctl.signal : undefined,
       });
+      clearTimeout(reloj);
+      if (r.status >= 500 || r.status === 429) return null;
       if (!r.ok) return false;
       const d = await r.json();
       guardar({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Math.floor(Date.now() / 1000) + d.expires_in });
-      if (sesionOk && (await estadoSesion()) !== "ok") { sesionOk = false; return false; }
+      if (sesionOk) {
+        const est = await estadoSesion();
+        if (est !== "ok" && est !== "sin_red") { sesionOk = false; return false; }
+      }
       return true;
-    } catch { return false; }
+    } catch { clearTimeout(reloj); return null; }
   }
   async function asegurarSesion() {
-    if (sesion && caducada() && !(await renovar())) guardar(null);
+    if (sesion && caducada() && (await renovar()) === false) guardar(null);
     return !!sesion;
   }
 
@@ -99,7 +128,8 @@
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return r.json();
   }
-  async function estadoSesion() { try { return await rpc("comprobar_sesion"); } catch { return "sin_sesion"; } }
+  // "sin_red" si no se pudo preguntar (sin cobertura): no es motivo para cerrar la sesión
+  async function estadoSesion() { try { return await rpc("comprobar_sesion"); } catch (e) { return e.message === "sin_sesion" ? "sin_sesion" : "sin_red"; } }
   // Cierra la sesión en el servidor (y en todos los dispositivos si se pide) y la borra de este móvil
   async function cerrarSesion(todas = false) {
     if (sesion) { try { await fetch(`${SUPABASE_URL}/auth/v1/logout${todas ? "?scope=global" : ""}`, { method: "POST", headers: cabeceras() }); } catch {} }
@@ -197,10 +227,12 @@
       const est = await estadoSesion();
       if (est === "ok") sesionOk = true;
       else if (est === "sin_verificar") { await empezarVerificacion(); return; }
+      else if (est === "sin_red") { /* se vuelve a comprobar en la próxima carga */ }
       else { await cerrarSesion(); $("loginMsg").className = "msg error"; $("loginMsg").textContent = "Por seguridad, vuelve a entrar con tu contraseña."; }
     }
     if (!sesion) { mostrarPaso("clave"); return; }
     $("login").hidden = true; $("app").hidden = false; document.documentElement.classList.add("con-app");
+    comprobarBotonPuerta();   // también sin red: la puerta funciona sin conexión
     try {
       if (!misNegocios.length) cargarAjustes();
       const negocios = await leer("negocios?select=id,nombre");
@@ -208,7 +240,8 @@
       nombresNegocio = negocios.map((n) => n.nombre).join(" · ");
       $("negocio").textContent = nombresNegocio || "Sin negocio asignado";
       if (modoLista === "regalos") { await pintarRegalosActivos(); return; }
-      const tarjetas = await leer(`tarjetas?select=serie,nombre_cliente,sellos,clase,saldo_centimos,caduca_en,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo)${filtroBusqueda()}&baja_en=is.null&order=actualizada_en.desc&limit=50`);
+      if (modoLista === "socios") { await pintarSociosLista(); return; }
+      const tarjetas = await leer(`tarjetas?select=serie,nombre_cliente,sellos,clase,saldo_centimos,caduca_en,numero_socio,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo)${filtroBusqueda()}&baja_en=is.null&order=actualizada_en.desc&limit=50`);
       const ul = $("lista"); ul.textContent = "";
       if (!tarjetas.length) {
         const li = document.createElement("li"); li.className = "vacio";
@@ -233,6 +266,13 @@
           const b = document.createElement("button"); b.className = "btn principal"; b.textContent = "Abrir"; b.onclick = () => mostrarFicha(t.serie);
           acc.append(b); li.append(info, acc); ul.appendChild(li); continue;
         }
+        if (t.clase === "socio") {
+          // Solo sale al buscar por código: se abre su ficha
+          sub.textContent = `Socio nº ${numSocio(t.numero_socio)} · ${cuotaVencida(t) ? "cuota vencida" : `al día hasta ${fechaCortaES(t.caduca_en)}`}`;
+          const acc = document.createElement("div"); acc.className = "acciones";
+          const b = document.createElement("button"); b.className = "btn principal"; b.textContent = "Abrir"; b.onclick = () => mostrarFicha(t.serie);
+          acc.append(b); li.append(info, acc); ul.appendChild(li); continue;
+        }
         const acc = document.createElement("div"); acc.className = "acciones";
         const mk = (txt, accion, principal) => { const b = document.createElement("button"); b.className = principal ? "btn principal" : "btn"; b.textContent = txt; b.onclick = () => accionar(t.serie, accion, b); return b; };
         const bono = t.negocio.tipo === "bono";
@@ -251,9 +291,10 @@
   function elegirModoLista(m) {
     modoLista = misNegocios.length ? m : "clientes";
     document.querySelectorAll("#pestanasClientes button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.modo === modoLista)));
-    $("tituloClientes").textContent = modoLista === "regalos" ? "Tarjetas regalo" : "Clientes";
-    $("buscar").placeholder = modoLista === "regalos" ? "Buscar tarjeta regalo por nombre o código" : "Buscar por nombre o código";
-    $("resumenRegalos").hidden = modoLista !== "regalos";
+    $("tituloClientes").textContent = modoLista === "regalos" ? "Tarjetas regalo" : modoLista === "socios" ? "Socios" : "Clientes";
+    $("buscar").placeholder = modoLista === "regalos" ? "Buscar tarjeta regalo por nombre o código"
+      : modoLista === "socios" ? "Buscar socio por nombre o número" : "Buscar por nombre o código";
+    $("resumenRegalos").hidden = modoLista === "clientes";
   }
   document.querySelectorAll("#pestanasClientes button").forEach((b) => b.addEventListener("click", () => { if (b.dataset.modo !== modoLista) { elegirModoLista(b.dataset.modo); pintar(); } }));
   async function pintarRegalosActivos() {
@@ -292,6 +333,46 @@
       const b = document.createElement("button"); b.className = "btn principal"; b.textContent = "Cobrar"; b.setAttribute("aria-label", `Cobrar con la tarjeta regalo ${sinNombre ? "" : `de ${t.nombre_cliente}`}`); b.onclick = () => mostrarFicha(t.serie);
       acc.append(Object.assign(document.createElement("span"), { className: "saldo-lista", textContent: euros(t.saldo_centimos) }), b);
       li.append(info, acc); ul.appendChild(li);
+    }
+  }
+
+  // ── Pestaña «Socios» de Clientes (solo dueños): carnets sin baja, primero los que tienen la cuota vencida ──
+  async function pintarSociosLista() {
+    const ul = $("lista"), res = $("resumenRegalos"), ids = misNegocios.map((n) => n.id);
+    if (!ids.length) { elegirModoLista("clientes"); return pintar(); }
+    const v = $("buscar").value.trim();
+    const codigo = v.replace(/oncemore/gi, "").replace(/[^0-9a-f]/gi, "").toLowerCase();
+    const texto = v.replace(/[^\p{L}\p{N} ]/gu, "").trim();
+    const filtro = /^\d{1,6}$/.test(v) ? `&numero_socio=eq.${Number(v)}`
+      : codigo.length >= 6 && /\d/.test(codigo) && !/[g-z]/i.test(v.replace(/oncemore/gi, "")) ? `&serie=like.${codigo}*`
+      : texto ? `&nombre_cliente=ilike.${encodeURIComponent(`*${texto}*`)}` : "";
+    const socios = await leer(`tarjetas?select=serie,nombre_cliente,numero_socio,modalidad,caduca_en,negocio:negocios(nombre)&clase=eq.socio&baja_en=is.null&negocio_id=in.(${ids.join(",")})${filtro}&order=caduca_en.asc&limit=300`);
+    if (modoLista !== "socios") return;
+    const vencidos = socios.filter(cuotaVencida).length;
+    res.textContent = "";
+    if (filtro) res.append(`${socios.length} ${socios.length === 1 ? "socio encontrado" : "socios encontrados"}`);
+    else if (socios.length) res.append(Object.assign(document.createElement("b"), { textContent: `${socios.length} ${socios.length === 1 ? "socio" : "socios"}` }), ` · ${socios.length - vencidos} al día${vencidos ? ` · ${vencidos} con la cuota vencida` : ""}`);
+    else res.append("Todavía no hay socios.");
+    ul.textContent = "";
+    if (!socios.length) {
+      const li = document.createElement("li"); li.className = "vacio";
+      li.textContent = filtro ? "No hay ningún socio con ese nombre, número o código." : "Cuando des de alta a un socio (sección Tarjeta → Carnets de socio), aparecerá aquí.";
+      ul.appendChild(li); return;
+    }
+    const varios = misNegocios.length > 1;
+    for (const t of socios) {
+      const li = document.createElement("li"); li.className = "cliente" + (t.serie === fichaSerie && !$("ficha").hidden ? " activo" : ""); li.dataset.serie = t.serie;
+      const info = document.createElement("div"); info.style.minWidth = "0"; info.tabIndex = 0; info.setAttribute("role", "button");
+      info.setAttribute("aria-label", `Ver carnet de ${t.nombre_cliente}`);
+      info.onclick = () => mostrarFicha(t.serie); info.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); mostrarFicha(t.serie); } };
+      const vencido = cuotaVencida(t);
+      const sub = Object.assign(document.createElement("div"), { className: "sub" });
+      sub.append(`${varios ? `${t.negocio.nombre} · ` : ""}nº ${numSocio(t.numero_socio)}${t.modalidad ? ` · ${t.modalidad}` : ""} · `,
+        Object.assign(document.createElement("span"), { className: vencido ? "vencido" : "", textContent: vencido ? `venció el ${fechaCortaES(t.caduca_en)}` : `al día hasta ${fechaCortaES(t.caduca_en)}` }));
+      info.append(Object.assign(document.createElement("div"), { className: "nom", textContent: t.nombre_cliente }), sub);
+      const acc = document.createElement("div"); acc.className = "acciones";
+      const b = document.createElement("button"); b.className = "btn principal"; b.textContent = "Abrir"; b.setAttribute("aria-label", `Abrir el carnet de ${t.nombre_cliente}`); b.onclick = () => mostrarFicha(t.serie);
+      acc.append(b); li.append(info, acc); ul.appendChild(li);
     }
   }
 
@@ -378,7 +459,7 @@
     document.querySelectorAll("#secciones button").forEach((b) => { if (b.dataset.vista === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     actualizarSelector();
     if (v === "plan") { $("planActual").textContent = "Cargando…"; rellenarAjustes(); }
-    if (v === "tarjeta") { $("msgAjustes").textContent = ""; $("msgPromo").textContent = ""; $("msgRegalo").textContent = ""; rellenarAjustes(); pintarPromo(); pintarRegalos(); }
+    if (v === "tarjeta") { $("msgAjustes").textContent = ""; $("msgPromo").textContent = ""; $("msgRegalo").textContent = ""; $("msgSocio").textContent = ""; rellenarAjustes(); pintarPromo(); pintarRegalos(); pintarSocios(); }
     if (v === "cuenta") pintarCuenta();
     window.scrollTo({ top: 0 });
   }
@@ -593,7 +674,7 @@
       if (tipoElegido === "premio" && (s.value === "sesión" || !s.value)) { s.value = "visita"; p.value = "visitas"; }
     }
   }));
-  $("aNegocio").addEventListener("change", () => { rellenarAjustes(); if (vistaActual === "tarjeta") { pintarPromo(); pintarRegalos(); } });
+  $("aNegocio").addEventListener("change", () => { rellenarAjustes(); if (vistaActual === "tarjeta") { pintarPromo(); pintarRegalos(); pintarSocios(); } });
   $("formAjustes").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const m = $("msgAjustes"); m.className = "msg ancho";
@@ -722,25 +803,36 @@
     finally { $("crearRegalo").disabled = false; }
   });
   // Diálogo con el QR y el enlace para que quien la recibe la guarde en su móvil
+  // (tarjetas regalo y, con d.socio, carnets de socio)
   let enlaceRegalo = null, focoAntesRegalo = null;
   async function mostrarEnlaceRegalo(d, nueva) {
     await cargarQRLib();
     const qr = qrcode(0, "M"); qr.addData(d.url); qr.make();
     const caja = $("qrRegalo"); caja.innerHTML = qr.createImgTag(6, 0);
-    caja.querySelector("img").alt = "Código QR para guardar la tarjeta regalo";
-    $("tituloCapaRegalo").textContent = nueva ? "Tarjeta regalo lista" : "Enviar la tarjeta regalo";
-    $("textoRegalo").textContent = `${euros(d.saldo_centimos)}${d.para ? ` para ${d.para}` : ""}. Que la escaneen con su móvil o envíales el enlace para guardarla en Apple Wallet o Google Wallet.`;
-    $("caducaEnlace").textContent = `El enlace vale hasta el ${new Date(d.expira_en).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}. Sirve para un solo móvil: en cuanto la guarden, deja de funcionar. Si creas otro desde su ficha, este deja de valer.`;
+    const expira = new Date(d.expira_en).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
+    if (d.socio) {
+      caja.querySelector("img").alt = "Código QR para guardar el carnet de socio";
+      $("tituloCapaRegalo").textContent = nueva ? "Carnet de socio listo" : "Enviar el carnet";
+      $("textoRegalo").textContent = `${d.para}, socio nº ${numSocio(d.numero_socio)}. Que lo escanee con su móvil o envíale el enlace para guardarlo en Apple Wallet o Google Wallet.`;
+      $("caducaEnlace").textContent = `El enlace vale hasta el ${expira}. Sirve para un solo móvil: en cuanto lo guarde, deja de funcionar. Si creas otro desde su ficha, este deja de valer.`;
+    } else {
+      caja.querySelector("img").alt = "Código QR para guardar la tarjeta regalo";
+      $("tituloCapaRegalo").textContent = nueva ? "Tarjeta regalo lista" : "Enviar la tarjeta regalo";
+      $("textoRegalo").textContent = `${euros(d.saldo_centimos)}${d.para ? ` para ${d.para}` : ""}. Que la escaneen con su móvil o envíales el enlace para guardarla en Apple Wallet o Google Wallet.`;
+      $("caducaEnlace").textContent = `El enlace vale hasta el ${expira}. Sirve para un solo móvil: en cuanto la guarden, deja de funcionar. Si creas otro desde su ficha, este deja de valer.`;
+    }
     $("msgCapaRegalo").textContent = "";
     enlaceRegalo = d; focoAntesRegalo = document.activeElement;
     $("capaRegalo").hidden = false; $("compartirRegalo").focus();
   }
-  const textoEnlaceRegalo = () => `${enlaceRegalo.para ? `${enlaceRegalo.para.split(" ")[0]}, t` : "T"}e han regalado una tarjeta de ${euros(enlaceRegalo.saldo_centimos)} en ${enlaceRegalo.negocio}. Ábrela en tu móvil para guardarla:`;
+  const textoEnlaceRegalo = () => enlaceRegalo.socio
+    ? `Hola, ${enlaceRegalo.para.split(" ")[0]}. Aquí tienes tu carnet de socio de ${enlaceRegalo.negocio}. Ábrelo en tu móvil para guardarlo:`
+    : `${enlaceRegalo.para ? `${enlaceRegalo.para.split(" ")[0]}, t` : "T"}e han regalado una tarjeta de ${euros(enlaceRegalo.saldo_centimos)} en ${enlaceRegalo.negocio}. Ábrela en tu móvil para guardarla:`;
   $("compartirRegalo").onclick = async () => {
     if (!enlaceRegalo) return;
     const m = $("msgCapaRegalo"); m.className = "msg";
     if (navigator.share) {
-      try { await navigator.share({ title: "Tu tarjeta regalo", text: textoEnlaceRegalo(), url: enlaceRegalo.url }); m.textContent = "Enlace enviado."; return; }
+      try { await navigator.share({ title: enlaceRegalo.socio ? "Tu carnet de socio" : "Tu tarjeta regalo", text: textoEnlaceRegalo(), url: enlaceRegalo.url }); m.textContent = "Enlace enviado."; return; }
       catch (e) { if (e.name === "AbortError") return; }
     }
     $("copiarRegalo").click();
@@ -754,6 +846,50 @@
   const cerrarCapaRegalo = () => { $("capaRegalo").hidden = true; enlaceRegalo = null; if (focoAntesRegalo && focoAntesRegalo.focus) focoAntesRegalo.focus(); };
   $("cerrarRegalo").onclick = cerrarCapaRegalo;
   $("capaRegalo").addEventListener("keydown", (ev) => { if (ev.key === "Escape") cerrarCapaRegalo(); });
+
+  // ── Carnets de socio (solo dueños): dar de alta y últimas altas ──
+  async function pintarSocios() {
+    const n = negocioPromo(); if (!n) return;
+    const ul = $("socioUl");
+    try {
+      const lista = await leer(`tarjetas?select=serie,nombre_cliente,numero_socio,modalidad,caduca_en,baja_en,creado_en&negocio_id=eq.${encodeURIComponent(n.id)}&clase=eq.socio&order=creado_en.desc&limit=20`);
+      if ((negocioPromo() || {}).id !== n.id) return;
+      ul.textContent = ""; $("socioLista").hidden = !lista.length;
+      for (const t of lista) {
+        const li = document.createElement("li"), b = document.createElement("button"); b.type = "button";
+        const estado = t.baja_en ? "baja" : cuotaVencida(t) ? "vencida" : "al día";
+        if (estado !== "al día") li.className = "gastada";
+        b.append(Object.assign(document.createElement("span"), { className: "nom", textContent: t.baja_en ? "Socio dado de baja" : t.nombre_cliente }),
+          Object.assign(document.createElement("span"), { className: "estado-socio", textContent: estado }),
+          Object.assign(document.createElement("span"), { className: "sub", textContent: `nº ${numSocio(t.numero_socio)}${t.modalidad ? ` · ${t.modalidad}` : ""} · hasta ${fechaCortaES(t.caduca_en)}` }));
+        b.onclick = () => mostrarFicha(t.serie);
+        li.appendChild(b); ul.appendChild(li);
+      }
+    } catch { $("socioLista").hidden = true; }
+  }
+  $("formSocio").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const n = negocioPromo(), m = $("msgSocio"); if (!n) return;
+    const nombre = $("sNombre").value.trim().replace(/\s+/g, " "), modalidad = $("sModalidad").value.trim().replace(/\s+/g, " ");
+    const meses = Number($("sMeses").value);
+    m.className = "msg ancho error";
+    if (nombre.length < 2) { m.textContent = MENSAJES.falta_nombre; $("sNombre").focus(); return; }
+    $("crearSocio").disabled = true; m.className = "msg ancho"; m.textContent = "Dando de alta al socio…";
+    try {
+      const d = await llamarFuncion("socio", { accion: "emitir", negocio_id: n.id, nombre, modalidad: modalidad || null, meses });
+      m.className = "msg ancho ok"; m.textContent = `${nombre} es el socio nº ${numSocio(d.numero_socio)}, al día hasta el ${fechaLargaES(d.caduca_en)}.`;
+      $("sNombre").value = ""; $("sModalidad").value = modalidad;
+      await mostrarEnlaceRegalo({ ...d, socio: true, para: nombre, negocio: n.nombre }, true);
+      pintarSocios();
+      haySocios = true; $("btnPuerta").hidden = false;
+      if (modoLista === "socios") pintar();
+    } catch (e) {
+      m.className = "msg ancho error";
+      m.textContent = e.message === "suscripcion_inactiva" ? "No se pueden dar de alta socios con un pago pendiente o la suscripción pausada. Revisa «Plan y pagos»."
+        : MENSAJES[e.message] || "No se pudo dar de alta: " + e.message;
+    }
+    finally { $("crearSocio").disabled = false; }
+  });
 
   // ── Bienvenida con sello ──
   function bienvenida() {
@@ -810,32 +946,38 @@
       document.head.appendChild(s);
     });
   }
+  // Lector de QR: BarcodeDetector si el navegador lo tiene; si no, jsQR. Devuelve leer(video) → texto o null.
+  async function crearLectorQR() {
+    let detector = null;
+    if ("BarcodeDetector" in window) {
+      try { if ((await BarcodeDetector.getSupportedFormats()).includes("qr_code")) detector = new BarcodeDetector({ formats: ["qr_code"] }); } catch {}
+    }
+    if (detector) return async (v) => { try { const r = await detector.detect(v); return r.length ? r[0].rawValue : null; } catch { return null; } };
+    await cargarJsQR();
+    const lienzo = document.createElement("canvas"), ctx = lienzo.getContext("2d", { willReadFrequently: true });
+    return async (v) => {
+      const w = Math.min(640, v.videoWidth), h = Math.round(v.videoHeight * w / v.videoWidth);
+      lienzo.width = w; lienzo.height = h; ctx.drawImage(v, 0, 0, w, h);
+      const r = jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" });
+      return r ? r.data : null;
+    };
+  }
+  const errorCamara = (e) => e.name === "NotAllowedError"
+    ? "No hay permiso para usar la cámara. Actívalo en los ajustes del navegador para esta página."
+    : e.name === "NotFoundError" ? "Este dispositivo no tiene cámara." : "No se pudo abrir la cámara: " + e.message;
   async function abrirEscaner() {
     $("ficha").hidden = true;
     $("escaner").hidden = false; $("escanerMsg").textContent = "Abriendo la cámara…";
     try {
-      let detector = null;
-      if ("BarcodeDetector" in window) {
-        try { if ((await BarcodeDetector.getSupportedFormats()).includes("qr_code")) detector = new BarcodeDetector({ formats: ["qr_code"] }); } catch {}
-      }
-      if (!detector) await cargarJsQR();
+      const leerQR = await crearLectorQR();
       flujo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
       const v = $("video"); v.srcObject = flujo; await v.play();
       $("escanerMsg").textContent = "Apunta al QR de la tarjeta del cliente";
       buscando = true;
-      const lienzo = document.createElement("canvas"), ctx = lienzo.getContext("2d", { willReadFrequently: true });
       const paso = async () => {
         if (!buscando) return;
         if (v.readyState >= 2 && v.videoWidth) {
-          let texto = null;
-          if (detector) {
-            try { const r = await detector.detect(v); if (r.length) texto = r[0].rawValue; } catch {}
-          } else {
-            const w = Math.min(640, v.videoWidth), h = Math.round(v.videoHeight * w / v.videoWidth);
-            lienzo.width = w; lienzo.height = h; ctx.drawImage(v, 0, 0, w, h);
-            const r = jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" });
-            if (r) texto = r.data;
-          }
+          const texto = await leerQR(v);
           if (texto) {
             const serie = serieDeTexto(texto);
             if (serie) { cerrarEscaner(); if (navigator.vibrate) navigator.vibrate(60); mostrarFicha(serie); return; }
@@ -846,9 +988,7 @@
       };
       requestAnimationFrame(paso);
     } catch (e) {
-      $("escanerMsg").textContent = e.name === "NotAllowedError"
-        ? "No hay permiso para usar la cámara. Actívalo en los ajustes del navegador para esta página."
-        : e.name === "NotFoundError" ? "Este dispositivo no tiene cámara." : "No se pudo abrir la cámara: " + e.message;
+      $("escanerMsg").textContent = errorCamara(e);
     }
   }
   function cerrarEscaner() {
@@ -858,6 +998,361 @@
   }
   document.addEventListener("visibilitychange", () => { if (document.hidden && flujo) cerrarEscaner(); });
 
+  // ── Modo puerta (carnets de socio) ──
+  // La cámara se queda abierta: cada carnet escaneado registra la entrada con una sola petición y la
+  // pantalla entera se pone verde (adelante), ámbar (ya ha entrado hoy) o roja (no puede pasar).
+  // La puerta es de un negocio (si trabajas en varios, se elige al abrir).
+  // Si se cae la red, valida con la lista de socios descargada al abrir y guarda las entradas en este
+  // móvil para subirlas en cuanto vuelva la conexión. En el móvil solo se guarda el código del carnet,
+  // la hora, el número de socio y hasta cuándo está al día: nunca los nombres.
+  const CLAVE_PUERTA = "oncemore-puerta-pendientes", CLAVE_PUERTA_NEGOCIO = "oncemore-puerta-negocio", CLAVE_PUERTA_LISTA = "oncemore-puerta-lista";
+  let puerta = null, haySocios = false, sincronizando = false;
+  // Fecha (AAAA-MM-DD) en Madrid, montada por partes: no depende de cómo formatee cada navegador
+  const diaMadrid = (d) => {
+    const p = {};
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" })
+      .formatToParts(d || new Date()).forEach((x) => { p[x.type] = x.value; });
+    return `${p.year}-${p.month}-${p.day}`;
+  };
+  const horaMadrid = (iso) => new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  const usuarioActual = () => { try { return JSON.parse(atob(sesion.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub || null; } catch { return null; } };
+  const leerLocal = (clave, defecto) => { try { const v = JSON.parse(localStorage.getItem(clave) || "null"); return v == null ? defecto : v; } catch { return defecto; } };
+  const guardarLocal = (clave, valor) => { try { if (valor == null) localStorage.removeItem(clave); else localStorage.setItem(clave, JSON.stringify(valor)); } catch {} };
+  // Cola de entradas sin subir: [{ serie, cuando, negocio, usuario }]
+  const pendientesPuerta = () => { const p = leerLocal(CLAVE_PUERTA, []); return Array.isArray(p) ? p : []; };
+  const guardarPendientes = (p) => guardarLocal(CLAVE_PUERTA, p.length ? p : null);
+  const misPendientes = () => { const u = usuarioActual(); return pendientesPuerta().filter((x) => x.usuario === u); };
+
+  async function comprobarBotonPuerta() {
+    if (!haySocios) {
+      try { haySocios = (await leer("tarjetas?select=serie&clase=eq.socio&baja_en=is.null&limit=1")).length > 0; }
+      catch { haySocios = !!leerLocal(CLAVE_PUERTA_NEGOCIO, null); }   // sin red: si ya se usó aquí, se puede abrir
+    }
+    $("btnPuerta").hidden = !haySocios;
+  }
+
+  // Llamada a la base de datos con tiempo máximo. "red": sin conexión o no contesta a tiempo.
+  // Con el token caducado (401) renueva la sesión una vez y repite.
+  async function rpcPuerta(fn, args, ms, repetida) {
+    await asegurarSesion();
+    if (!sesion) throw new Error("sin_sesion");
+    const ctl = typeof AbortController === "function" ? new AbortController() : null;
+    const reloj = ctl ? setTimeout(() => ctl.abort(), ms || 4000) : 0;
+    let r;
+    try {
+      r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: "POST", headers: Object.assign({}, cabeceras(), { "content-type": "application/json" }), body: JSON.stringify(args), signal: ctl ? ctl.signal : undefined });
+    } catch { throw new Error("red"); }
+    finally { clearTimeout(reloj); }
+    if (r.status === 401) {
+      if (!repetida) { const ok = await renovar(); if (ok) return rpcPuerta(fn, args, ms, true); if (ok === null) throw new Error("red"); }
+      throw new Error("sin_sesion");
+    }
+    if (r.status >= 500 || r.status === 429) throw new Error("red");
+    const d = await r.json().catch(() => null);
+    if (!r.ok) throw new Error((d && d.message) || `HTTP ${r.status}`);
+    return d;
+  }
+
+  function pintarPuertaEstado() {
+    if (!puerta) return;
+    const n = misPendientes().length, red = $("puertaRed");
+    const aviso = puerta.sinSesion ? "Sesión caducada" : puerta.pagoPendiente ? "Pago pendiente" : "";
+    red.classList.toggle("sin-red", !!aviso || !puerta.enLinea || n > 0);
+    red.textContent = aviso || (puerta.enLinea ? (n ? `Subiendo ${n} entrada${n === 1 ? "" : "s"}…` : "En línea") : `Sin conexión${n ? ` · ${n} pendiente${n === 1 ? "" : "s"}` : ""}`);
+    $("puertaCuenta").textContent = `${puerta.hoy} entrada${puerta.hoy === 1 ? "" : "s"} hoy`;
+  }
+  const textoPuerta = (t) => { if (puerta && !puerta.resultadoVisible) $("puertaMsg").textContent = t; };
+  // Mensaje de reposo: los avisos importantes (sesión, pago, lista guardada) no se pisan con «Apunta al QR»
+  const MSG_SESION = "Tu sesión ha caducado. Sal del modo puerta y vuelve a entrar con tu contraseña.";
+  const MSG_PAGO = "Hay un pago de OnceMore pendiente: no se pueden registrar entradas. Revisa «Plan y pagos».";
+  const mensajeReposo = (yo) => yo.sinSesion ? MSG_SESION : yo.pagoPendiente ? MSG_PAGO : yo.avisoLista ? yo.avisoLista
+    : yo.lista.size ? "Apunta al QR del carnet" : "Descargando la lista de socios…";
+
+  // Cuenta las entradas de hoy de la lista y añade las que están en la cola sin subir
+  function prepararLista(mapa) {
+    const hoy = diaMadrid();
+    for (const p of misPendientes()) {
+      const s = p.negocio === puerta.negocio.id && mapa.get(p.serie);
+      if (s && !s.entrada && diaMadrid(new Date(p.cuando)) === hoy) s.entrada = p.cuando;
+    }
+    let entradas = 0;
+    mapa.forEach((s) => { if (s.entrada && diaMadrid(new Date(s.entrada)) === hoy) entradas++; else s.entrada = null; });
+    puerta.lista = mapa; puerta.hoy = entradas; puerta.diaLista = hoy;
+  }
+
+  // Descarga la lista de socios (al día y vencidos) y quién ha entrado hoy, para validar sin conexión
+  async function cargarListaPuerta() {
+    const yo = puerta; if (!yo) return;
+    try {
+      const filas = await rpcPuerta("puerta_lista", { p_negocio: yo.negocio.id }, 20000);
+      if (puerta !== yo) return;
+      const mapa = new Map();
+      for (const f of filas) mapa.set(f.serie, { nombre: f.nombre, numero: f.numero_socio, caduca: f.caduca_en, entrada: f.entrada_hoy || null });
+      yo.enLinea = true; yo.sinSesion = false; yo.pagoPendiente = false; yo.avisoLista = null;
+      prepararLista(mapa);
+      // Copia sin nombres por si el móvil recarga la página sin cobertura
+      const copia = []; mapa.forEach((s, serie) => { copia.push([serie, s.numero, s.caduca]); });
+      guardarLocal(CLAVE_PUERTA_LISTA, { usuario: usuarioActual(), negocio: yo.negocio.id, dia: diaMadrid(), socios: copia });
+      textoPuerta(`Lista de ${mapa.size} socio${mapa.size === 1 ? "" : "s"} descargada. Apunta al QR del carnet.`);
+    } catch (e) {
+      if (puerta !== yo) return;
+      if (e.message === "red") yo.enLinea = false;
+      else if (e.message === "sin_sesion" || e.message === "no_autorizado") { yo.sinSesion = true; textoPuerta(MSG_SESION); }
+      else if (e.message === "pago_pendiente") { yo.pagoPendiente = true; textoPuerta(MSG_PAGO); }
+      if (!yo.lista.size && e.message === "red") {
+        // Sin red: se usa la copia guardada (sin nombres) si es de este usuario, este negocio y de hoy o ayer
+        const c = leerLocal(CLAVE_PUERTA_LISTA, null);
+        if (c && c.usuario === usuarioActual() && c.negocio === yo.negocio.id && Array.isArray(c.socios)) {
+          const mapa = new Map(); c.socios.forEach((x) => mapa.set(x[0], { nombre: "", numero: x[1], caduca: x[2], entrada: null }));
+          prepararLista(mapa);
+          yo.avisoLista = `Sin conexión: se valida con la lista guardada (${mapa.size} socios, sin nombres).`;
+        } else yo.avisoLista = "Sin conexión y sin lista de socios: los carnets no se pueden validar hasta que vuelva la red.";
+        textoPuerta(yo.avisoLista);
+      }
+    }
+    pintarPuertaEstado();
+  }
+
+  // Sube las entradas hechas sin conexión (las de este usuario), por negocio y en lotes de 500
+  async function sincronizarPuerta() {
+    if (sincronizando || !sesion || !misPendientes().length) { pintarPuertaEstado(); return; }
+    sincronizando = true;
+    let perdidas = 0;
+    try {
+      const u = usuarioActual(), limite = Date.now() - 23.5 * 3600 * 1000;
+      // Las de hace más de 24 horas ya no se aceptan: se descartan y se avisa
+      const viejas = pendientesPuerta().filter((x) => x.usuario === u && Date.parse(x.cuando) < limite);
+      if (viejas.length) { perdidas += viejas.length; guardarPendientes(pendientesPuerta().filter((x) => !(x.usuario === u && Date.parse(x.cuando) < limite))); }
+      let p = misPendientes();
+      while (p.length) {
+        const negocio = p[0].negocio, lote = p.filter((x) => x.negocio === negocio).slice(0, 500);
+        const clave = (x) => x.negocio + "|" + x.serie + "|" + x.cuando, subidas = {};
+        lote.forEach((x) => { subidas[clave(x)] = true; });
+        try {
+          const [res] = await rpcPuerta("puerta_sincronizar", { p_negocio: negocio, p_entradas: lote.map((x) => ({ serie: x.serie, cuando: x.cuando })) }, 20000);
+          if (res) perdidas += res.rechazadas;
+        } catch (e) {
+          if (e.message === "no_autorizado") perdidas += lote.length;   // ya no eres de ese negocio: no se pueden subir
+          else throw e;
+        }
+        guardarPendientes(pendientesPuerta().filter((x) => !(x.usuario === u && subidas[clave(x)])));
+        p = misPendientes();
+      }
+      if (puerta) { puerta.enLinea = true; puerta.sinSesion = false; }
+    } catch (e) {
+      if (puerta) {
+        if (e.message === "red") puerta.enLinea = false;
+        else if (e.message === "sin_sesion") puerta.sinSesion = true;
+        else if (e.message === "pago_pendiente") puerta.pagoPendiente = true;
+      }
+    } finally {
+      sincronizando = false; pintarPuertaEstado();
+      if (perdidas && puerta) textoPuerta(`${perdidas} entrada${perdidas === 1 ? "" : "s"} sin conexión no se ${perdidas === 1 ? "pudo" : "pudieron"} subir (de hace más de 24 horas, o de carnets que ya no valen).`);
+    }
+  }
+  setInterval(() => { if (navigator.onLine !== false && misPendientes().length) sincronizarPuerta(); }, 15000);
+  window.addEventListener("online", () => { if (puerta) puerta.enLinea = true; sincronizarPuerta(); });
+  window.addEventListener("offline", () => { if (puerta) { puerta.enLinea = false; pintarPuertaEstado(); } });
+
+  // Sonido corto: agudo si pasa, dos graves si no (el AudioContext se crea al pulsar «Modo puerta»)
+  function pitar(bien) {
+    const ac = puerta && puerta.audio; if (!ac) return;
+    try {
+      const tonos = bien ? [[880, 0]] : [[220, 0], [220, 0.22]];
+      for (const [f, t] of tonos) {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.frequency.value = f; o.type = bien ? "sine" : "square";
+        g.gain.setValueAtTime(0.0001, ac.currentTime + t);
+        g.gain.exponentialRampToValueAtTime(0.25, ac.currentTime + t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + t + 0.18);
+        o.connect(g); g.connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + 0.2);
+      }
+    } catch {}
+  }
+
+  function mostrarResultadoPuerta(tipo, titulo, nombre, detalle) {
+    if (!puerta) return;
+    const r = $("puertaResultado");
+    r.dataset.tipo = tipo; $("puertaTitulo").textContent = titulo; $("puertaNombre").textContent = nombre || ""; $("puertaDetalle").textContent = detalle || "";
+    r.hidden = false; puerta.resultadoVisible = true;
+    pitar(tipo === "ok");
+    if (navigator.vibrate) navigator.vibrate(tipo === "ok" ? 80 : [120, 80, 120]);
+    clearTimeout(puerta.relojResultado);
+    puerta.relojResultado = setTimeout(ocultarResultadoPuerta, tipo === "ok" ? 1300 : tipo === "aviso" ? 2600 : 3200);
+  }
+  function ocultarResultadoPuerta() {
+    if (!puerta) return;
+    clearTimeout(puerta.relojResultado);
+    const r = $("puertaResultado"), conFoco = document.activeElement === r;
+    r.hidden = true; puerta.resultadoVisible = false;
+    if (conFoco) $("puertaSalir").focus();
+    textoPuerta(mensajeReposo(puerta));
+  }
+
+  const datoSocio = (numero, modalidad) => [numero ? `Socio nº ${numSocio(numero)}` : "", modalidad || ""].filter(Boolean).join(" · ");
+  function pintarRespuestaPuerta(d, sinRed) {
+    const nom = d.nombre || "";
+    switch (d.resultado) {
+      case "ok": return mostrarResultadoPuerta("ok", "Adelante", nom, datoSocio(d.numero_socio, d.modalidad) + (sinRed ? " · sin conexión, se subirá luego" : ""));
+      case "ya_entro": return mostrarResultadoPuerta("aviso", "Ya ha entrado hoy", nom || datoSocio(d.numero_socio), `Entró a las ${horaMadrid(d.entrada_en)}. Si es otra persona, puede ser una copia del carnet.`);
+      case "vencida": return mostrarResultadoPuerta("error", "Cuota vencida", nom || datoSocio(d.numero_socio), `Estaba al día hasta el ${fechaLargaES(d.caduca_en)}. Se renueva desde la ficha del socio.`);
+      case "baja": return mostrarResultadoPuerta("error", "Carnet dado de baja", "", "Este carnet ya no es válido.");
+      case "no_es_socio": return mostrarResultadoPuerta("error", "No es un carnet de socio", nom, "Es una tarjeta de sellos o de regalo.");
+      case "pago_pendiente": return mostrarResultadoPuerta("error", "Pago de OnceMore pendiente", "", "No se pueden registrar entradas hasta resolverlo en «Plan y pagos».");
+      case "sin_lista": return mostrarResultadoPuerta("error", "Sin conexión", "", "No hay lista de socios para comprobar el carnet. Espera a que vuelva la red.");
+      default: return mostrarResultadoPuerta("error", "Carnet no encontrado", "", sinRed ? `No está en la lista de socios de ${puerta.negocio.nombre}.` : `No es de ${puerta.negocio.nombre} o ya no existe.`);
+    }
+  }
+
+  // Validación sin conexión con la lista descargada; si pasa, la entrada queda pendiente de subir
+  function entradaSinRed(serie) {
+    if (!puerta.lista.size) return { resultado: "sin_lista" };
+    const s = puerta.lista.get(serie);
+    if (!s) return { resultado: "no_encontrada" };
+    const base = { nombre: s.nombre, numero_socio: s.numero, caduca_en: s.caduca }, hoy = diaMadrid();
+    if (s.caduca && s.caduca < hoy) return Object.assign(base, { resultado: "vencida" });
+    if (s.entrada && diaMadrid(new Date(s.entrada)) === hoy) return Object.assign(base, { resultado: "ya_entro", entrada_en: s.entrada });
+    const cuando = new Date().toISOString();
+    s.entrada = cuando; puerta.hoy++;
+    const p = pendientesPuerta(); p.push({ serie, cuando, negocio: puerta.negocio.id, usuario: usuarioActual() }); guardarPendientes(p);
+    return Object.assign(base, { resultado: "ok" });
+  }
+
+  async function procesarCarnet(serie) {
+    const yo = puerta;
+    yo.ocupado = true; textoPuerta("Comprobando el carnet…");
+    try {
+      let d = null, sinRed = false;
+      if (yo.diaLista && yo.diaLista !== diaMadrid()) prepararLista(yo.lista);   // pasó la medianoche
+      try {
+        const filas = await rpcPuerta("puerta_entrada", { p_negocio: yo.negocio.id, p_serie: serie });
+        d = (filas && filas[0]) || { resultado: "no_encontrada" }; yo.enLinea = true;
+      } catch (e) {
+        if (e.message !== "red" && e.message !== "sin_sesion") throw e;
+        if (e.message === "sin_sesion") yo.sinSesion = true; else yo.enLinea = false;
+        sinRed = true;
+      }
+      if (puerta !== yo) return;
+      if (sinRed) d = entradaSinRed(serie);
+      else {
+        const s = yo.lista.get(serie);
+        if (d.resultado === "ok") { yo.hoy++; if (s) s.entrada = d.entrada_en; }
+        if (d.resultado === "ya_entro" && s) s.entrada = d.entrada_en;
+        // Un socio de la lista que el servidor no encuentra: puede que la sesión haya dejado de valer
+        if (d.resultado === "no_encontrada" && s && (await estadoSesion()) !== "ok") {
+          if (puerta !== yo) return;
+          yo.sinSesion = true; d = entradaSinRed(serie); sinRed = true;
+        }
+      }
+      pintarRespuestaPuerta(d, sinRed);
+    } catch (e) {
+      if (puerta !== yo) return;
+      mostrarResultadoPuerta("error", "No se pudo comprobar", "", "Vuelve a escanear el carnet.");
+    } finally { if (puerta === yo) { yo.ocupado = false; pintarPuertaEstado(); } }
+  }
+
+  async function encenderCamaraPuerta() {
+    const yo = puerta;
+    if (!yo || yo.flujo || yo.encendiendo || document.hidden || !yo.negocio) return;
+    yo.encendiendo = true;
+    const v = $("puertaVideo");
+    try {
+      if (!yo.leerQR) yo.leerQR = await crearLectorQR();
+      const f = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+      // Si mientras tanto se cerró la puerta o se ocultó la página, se apaga sin usarla
+      if (puerta !== yo || document.hidden) { f.getTracks().forEach((t) => t.stop()); return; }
+      yo.flujo = f; v.srcObject = f; await v.play();
+      if (navigator.wakeLock) { try { yo.bloqueo = await navigator.wakeLock.request("screen"); } catch {} }
+      textoPuerta(mensajeReposo(yo));
+      const vuelta = yo.vuelta = {};
+      const paso = async () => {
+        if (puerta !== yo || yo.vuelta !== vuelta) return;
+        if (!yo.ocupado && !yo.resultadoVisible && v.readyState >= 2 && v.videoWidth) {
+          const texto = await yo.leerQR(v);
+          if (puerta === yo && texto) {
+            const serie = serieDeTexto(texto), ahora = Date.now();
+            // El mismo carnet sigue delante de la cámara: no se vuelve a leer en unos segundos
+            const clave = serie || texto;
+            if (!(clave === yo.ultima && ahora - yo.ultimaEn < 4000)) {
+              yo.ultima = clave; yo.ultimaEn = ahora;
+              if (serie) await procesarCarnet(serie);
+              else mostrarResultadoPuerta("error", "Ese QR no es un carnet", "", "Pide al socio el carnet de su móvil (Apple Wallet o Google Wallet).");
+            }
+          }
+        }
+        requestAnimationFrame(paso);
+      };
+      requestAnimationFrame(paso);
+    } catch (e) {
+      if (puerta === yo) textoPuerta(errorCamara(e));
+    } finally { yo.encendiendo = false; }
+  }
+  function apagarCamaraPuerta() {
+    if (!puerta) return;
+    puerta.vuelta = null;
+    if (puerta.flujo) puerta.flujo.getTracks().forEach((t) => t.stop());
+    puerta.flujo = null; $("puertaVideo").srcObject = null;
+    if (puerta.bloqueo) { try { puerta.bloqueo.release(); } catch {} puerta.bloqueo = null; }
+  }
+
+  async function empezarPuerta(negocio) {
+    const yo = puerta; if (!yo) return;
+    yo.negocio = negocio; guardarLocal(CLAVE_PUERTA_NEGOCIO, negocio);
+    $("puertaElegir").hidden = true; $("puertaNegocio").textContent = negocio.nombre;
+    pintarPuertaEstado(); textoPuerta("Abriendo la cámara…");
+    encenderCamaraPuerta();
+    await sincronizarPuerta();
+    await cargarListaPuerta();
+    if (puerta === yo) yo.relojLista = setInterval(() => { cargarListaPuerta(); }, 5 * 60 * 1000);
+  }
+  async function abrirPuerta() {
+    if (puerta) return;
+    $("ficha").hidden = true;
+    let audio = null;
+    try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { audio = new AC(); if (audio.resume) audio.resume().catch(() => {}); } } catch {}
+    const yo = puerta = { lista: new Map(), hoy: 0, enLinea: navigator.onLine !== false, audio, negocio: null };
+    $("puertaNegocio").textContent = "Modo puerta"; $("puertaResultado").hidden = true; $("puertaElegir").hidden = true;
+    $("puerta").hidden = false; pintarPuertaEstado(); textoPuerta("Preparando la puerta…");
+    $("puertaSalir").focus();
+    let negocios = null;
+    try { negocios = await Promise.race([leer("negocios?select=id,nombre&order=nombre"), new Promise((ok, ko) => setTimeout(() => ko(new Error("red")), 6000))]); } catch {}
+    if (puerta !== yo) return;
+    if (!negocios) {
+      const guardado = leerLocal(CLAVE_PUERTA_NEGOCIO, null);
+      if (guardado && guardado.id) { yo.enLinea = false; return empezarPuerta(guardado); }
+      return textoPuerta("Sin conexión. Abre el modo puerta con conexión la primera vez.");
+    }
+    if (!negocios.length) return textoPuerta("No tienes ningún negocio.");
+    if (negocios.length === 1) return empezarPuerta(negocios[0]);
+    // Trabajas en varios negocios: la puerta es de uno
+    const caja = $("puertaElegirLista"); caja.textContent = "";
+    negocios.forEach((n) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn ancho"; b.textContent = n.nombre;
+      b.onclick = () => empezarPuerta(n);
+      caja.appendChild(b);
+    });
+    textoPuerta("Elige de qué negocio es esta puerta.");
+    $("puertaElegir").hidden = false; caja.firstChild.focus();
+  }
+  function cerrarPuerta() {
+    if (!puerta) return;
+    apagarCamaraPuerta();
+    clearTimeout(puerta.relojResultado); clearInterval(puerta.relojLista);
+    if (puerta.audio) { try { puerta.audio.close(); } catch {} }
+    puerta = null;
+    $("puerta").hidden = true; $("puertaResultado").hidden = true; $("puertaElegir").hidden = true;
+    if (!$("btnPuerta").hidden) $("btnPuerta").focus();
+  }
+  $("btnPuerta").onclick = abrirPuerta;
+  $("puertaSalir").onclick = cerrarPuerta;
+  $("puertaResultado").onclick = ocultarResultadoPuerta;
+  document.addEventListener("keydown", (ev) => { if (puerta && ev.key === "Escape") cerrarPuerta(); });
+  document.addEventListener("visibilitychange", () => {
+    if (!puerta) return;
+    if (document.hidden) apagarCamaraPuerta();
+    else { encenderCamaraPuerta(); if (puerta.negocio && puerta.diaLista && puerta.diaLista !== diaMadrid()) cargarListaPuerta(); }
+  });
+
   let fichaSerie = null;
   const pantallaGrande = () => matchMedia("(min-width:1280px)").matches;
   async function mostrarFicha(serie) {
@@ -865,15 +1360,16 @@
     const f = $("ficha"), nom = $("fichaNombre"), det = $("fichaDetalle"), bt = $("fichaBotones");
     f.hidden = false; nom.textContent = "Buscando la tarjeta…"; det.textContent = ""; bt.textContent = ""; $("fichaCuenta").textContent = ""; $("fichaPuntos").textContent = "";
     fichaSerie = serie; document.querySelectorAll("li.cliente").forEach((li) => li.classList.toggle("activo", li.dataset.serie === serie));
-    $("fichaHistorial").hidden = true; $("fichaCobro").hidden = true; $("fichaCuenta").title = ""; $("fichaPuntos").hidden = false; $("fichaTituloHist").textContent = "Visitas";
+    $("fichaHistorial").hidden = true; $("fichaCobro").hidden = true; $("fichaCuenta").title = ""; $("fichaCuenta").className = "cuenta"; $("fichaPuntos").hidden = false; $("fichaTituloHist").textContent = "Visitas";
     if (!pantallaGrande()) f.scrollIntoView({ behavior: "smooth", block: "center" });
     const boton = (txt, fn, principal) => { const b = document.createElement("button"); b.className = principal ? "btn principal" : "btn"; b.textContent = txt; b.onclick = fn; bt.appendChild(b); };
     const otra = () => boton("Escanear otra", abrirEscaner);
     try {
-      const r = await leer(`tarjetas?select=serie,nombre_cliente,sellos,baja_en,negocio_id,clase,saldo_centimos,importe_centimos,caduca_en,dedicatoria,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo)&serie=eq.${encodeURIComponent(serie)}`);
+      const r = await leer(`tarjetas?select=serie,nombre_cliente,sellos,baja_en,negocio_id,clase,saldo_centimos,importe_centimos,caduca_en,dedicatoria,numero_socio,modalidad,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo)&serie=eq.${encodeURIComponent(serie)}`);
       if (!r.length) { nom.textContent = "Tarjeta no encontrada"; det.textContent = "No es de tu negocio o se ha borrado."; otra(); return; }
       const t = r[0], total = t.negocio.visitas_para_premio;
       if (t.clase === "regalo") { fichaRegalo(t, boton, otra); return; }
+      if (t.clase === "socio") { fichaSocio(t, boton, otra); return; }
       if (t.baja_en) { nom.textContent = "Cliente dado de baja"; det.textContent = `Esta tarjeta de ${t.negocio.nombre} se anuló el ${new Date(t.baja_en).toLocaleDateString("es-ES")} y ya no se puede usar.`; otra(); return; }
       colores[t.serie] = t.negocio;
       nom.textContent = t.nombre_cliente;
@@ -930,6 +1426,60 @@
     }
     cargarHistorial(t.serie, t.negocio, true);
   }
+  // ── Ficha de un carnet de socio: si está al día, registrar entrada, renovar y movimientos ──
+  function fichaSocio(t, boton, otra) {
+    const nom = $("fichaNombre"), det = $("fichaDetalle"), cuenta = $("fichaCuenta"), esDueno = misNegocios.some((n) => n.id === t.negocio_id);
+    colores[t.serie] = t.negocio;
+    $("fichaPuntos").hidden = true; $("fichaTituloHist").textContent = "Entradas y cuotas";
+    if (t.baja_en) { nom.textContent = "Socio dado de baja"; det.textContent = `Este carnet de ${t.negocio.nombre} se anuló el ${new Date(t.baja_en).toLocaleDateString("es-ES")} y ya no se puede usar.`; otra(); cargarHistorial(t.serie, t.negocio, "socio"); return; }
+    const vencida = cuotaVencida(t);
+    nom.textContent = t.nombre_cliente;
+    det.textContent = `${t.negocio.nombre} · socio nº ${numSocio(t.numero_socio)}${t.modalidad ? ` · ${t.modalidad}` : ""} · ${vencida ? `la cuota venció el ${fechaLargaES(t.caduca_en)}` : `al día hasta el ${fechaLargaES(t.caduca_en)}`}`;
+    cuenta.textContent = vencida ? "Vencida" : "Al día"; cuenta.className = `cuenta ${vencida ? "vencida" : "al-dia"}`;
+    cuenta.title = vencida ? "La cuota está vencida" : "La cuota está pagada";
+    if (!vencida) boton("Registrar entrada", (ev) => entradaSocio(t, ev.currentTarget), true);
+    if (esDueno) boton("Renovar cuota", () => renovarSocio(t), vencida);
+    boton("Enviar enlace", () => enviarEnlaceSocio(t));
+    otra();
+    if (esDueno) {
+      const b = document.createElement("button"); b.className = "btn peligro"; b.textContent = "Dar de baja";
+      b.onclick = () => darDeBaja(t.serie, t.nombre_cliente, "socio"); $("fichaBotones").appendChild(b);
+    }
+    cargarHistorial(t.serie, t.negocio, "socio");
+  }
+  async function entradaSocio(t, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      await llamarFuncion("socio", { accion: "entrada", serie: t.serie });
+      aviso(`Entrada registrada: ${t.nombre_cliente}, socio nº ${numSocio(t.numero_socio)}.`, "ok");
+      if (navigator.vibrate) navigator.vibrate(35);
+      if (pantallaGrande()) mostrarFicha(t.serie); else $("ficha").hidden = true;
+    } catch (e) { aviso(MENSAJES[e.message] || "No se pudo registrar la entrada: " + e.message, "error"); if (btn) btn.disabled = false; }
+  }
+  async function renovarSocio(t) {
+    const txt = prompt(`¿Cuántos meses de cuota ha pagado ${t.nombre_cliente}? (de 1 a 24)\n\nCóbrala antes como siempre: OnceMore solo guarda la fecha.`, "1");
+    if (txt == null) return;
+    const meses = Number(String(txt).trim());
+    if (!Number.isInteger(meses) || meses < 1 || meses > 24) { aviso(MENSAJES.cuota_no_valida, "error"); return; }
+    try {
+      const d = await llamarFuncion("socio", { accion: "renovar", serie: t.serie, meses });
+      const partes = [];
+      if (d.dispositivos > 0) partes.push(d.avisos && d.avisos.enviados ? "iPhone actualizado." : "No se pudo avisar al iPhone.");
+      if (d.google && d.google.estado === 200) partes.push("Android actualizado.");
+      else if (d.google && d.google.estado !== 404) partes.push("No se pudo actualizar Google Wallet.");
+      aviso(`Cuota renovada: al día hasta el ${fechaLargaES(d.caduca_en)}. ${partes.join(" ")}`.trim(), "ok");
+    } catch (e) { aviso(MENSAJES[e.message] || "No se pudo renovar: " + e.message, "error"); }
+    mostrarFicha(t.serie);
+    if (vistaActual === "tarjeta") pintarSocios();
+    if (modoLista === "socios") pintar();
+  }
+  async function enviarEnlaceSocio(t) {
+    try {
+      const d = await llamarFuncion("socio", { accion: "enlace", serie: t.serie });
+      await mostrarEnlaceRegalo({ ...d, socio: true, numero_socio: t.numero_socio, para: t.nombre_cliente, negocio: t.negocio.nombre }, false);
+    } catch (e) { aviso(MENSAJES[e.message] || "No se pudo preparar el enlace: " + e.message, "error"); }
+  }
+
   // Llamada a la función «regalo» y aviso de cómo han ido los avisos a los móviles
   async function accionRegalo(cuerpo) {
     const d = await llamarFuncion("regalo", cuerpo);
@@ -994,6 +1544,7 @@
     const caja = $("fichaHistorial"), ol = $("fichaLista"); ol.textContent = ""; $("fichaResumen").textContent = "Cargando…"; caja.hidden = false;
     try {
       const filas = await rpc("historial_tarjeta", { p_serie: serie });
+      if (regalo === "socio") { pintarMovimientosSocio(filas); return; }
       if (regalo) { pintarMovimientos(filas, serie); return; }
       const bono = n.tipo === "bono";
       const nombreTipo = { sello: bono ? "Sesión usada" : "Sello", canje: bono ? "Bono renovado" : "Premio canjeado", anulacion: bono ? "Sesión devuelta" : "Sello quitado", alta: "Se dio de alta" };
@@ -1043,9 +1594,31 @@
     }
   }
 
+  // Movimientos de un carnet de socio: alta, entradas, renovaciones, enlaces y baja
+  function pintarMovimientosSocio(filas) {
+    const ol = $("fichaLista");
+    const fmt = (d) => d.toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) + ", " + d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+    const nombre = { emision: "Alta de socio", entrada: "Entrada", renovacion: "Cuota renovada", enlace: "Enlace enviado", anulada: "Baja" };
+    const entradas = filas.filter((f) => f.tipo === "entrada");
+    $("fichaResumen").textContent = entradas.length
+      ? `${entradas.length} ${entradas.length === 1 ? "entrada" : "entradas"} · última el ${fmt(new Date(entradas[0].fecha))}`
+      : "Todavía no tiene entradas registradas.";
+    for (const f of filas) {
+      if (!nombre[f.tipo]) continue;
+      const li = document.createElement("li"); li.className = `${f.tipo} regalo`;
+      const dia = document.createElement("span"); dia.className = "dia"; dia.textContent = fmt(new Date(f.fecha));
+      const que = document.createElement("span"); que.className = "que"; que.textContent = nombre[f.tipo];
+      que.append(Object.assign(document.createElement("small"), { className: "autor", textContent: f.autor || f.quien || "" }));
+      li.append(dia, que, Object.assign(document.createElement("span"), { className: "n" }));
+      ol.appendChild(li);
+    }
+  }
+
   // ── Dar de baja a un cliente (solo dueños) ──
   async function darDeBaja(serie, nombre, regalo = false) {
-    const ok = confirm(regalo
+    const ok = confirm(regalo === "socio"
+      ? `¿Dar de baja a ${nombre} como socio?\n\nSe borrará su nombre y su carnet quedará anulado en el móvil. No se puede deshacer.`
+      : regalo
       ? "¿Anular esta tarjeta regalo?\n\nQuedará anulada en el móvil y no se podrá usar el saldo que le quede. No se puede deshacer."
       : `¿Dar de baja a ${nombre}?\n\nSe borrará su nombre, su tarjeta quedará anulada en el móvil y dejará de contar en tu plan. No se puede deshacer.`);
     if (!ok) return;
@@ -1055,7 +1628,8 @@
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { aviso(MENSAJES[d.error] || "No se pudo dar de baja: " + (d.error || r.status), "error"); return; }
       $("ficha").hidden = true;
-      aviso(regalo ? "Tarjeta regalo anulada." : `${nombre} se ha dado de baja. Su tarjeta queda anulada.`, "ok");
+      aviso(regalo === "socio" ? `${nombre} se ha dado de baja como socio. Su carnet queda anulado.` : regalo ? "Tarjeta regalo anulada." : `${nombre} se ha dado de baja. Su tarjeta queda anulada.`, "ok");
+      if (regalo === "socio" && vistaActual === "tarjeta") pintarSocios();
       pintar(); if (misNegocios.length) rellenarAjustes();
     } catch (e) { aviso("Sin conexión: " + e.message, "error"); }
   }
@@ -1118,7 +1692,7 @@
   };
   $("pass").addEventListener("keydown", (ev) => { if (ev.key === "Enter") $("entrar").click(); });
   $("email").addEventListener("keydown", (ev) => { if (ev.key === "Enter") $("pass").focus(); });
-  function reiniciarPanel() { $("ficha").hidden = true; misNegocios = []; elegirModoLista("clientes"); $("pestanasClientes").hidden = true; pagoComprobado = false; $("avisoPago").hidden = true; document.querySelectorAll("#secciones [data-dueno]").forEach((b) => { b.hidden = true; }); verVista("clientes"); }
+  function reiniciarPanel() { cerrarPuerta(); haySocios = false; $("btnPuerta").hidden = true; $("ficha").hidden = true; misNegocios = []; elegirModoLista("clientes"); $("pestanasClientes").hidden = true; pagoComprobado = false; $("avisoPago").hidden = true; document.querySelectorAll("#secciones [data-dueno]").forEach((b) => { b.hidden = true; }); verVista("clientes"); }
   $("salir").onclick = async () => { await cerrarSesion(); reiniciarPanel(); pintar(); };
   $("salirCuenta").onclick = () => $("salir").click();
   $("verificar").onclick = verificar;
