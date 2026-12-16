@@ -68,7 +68,7 @@
     });
   }
 
-  // Carnet de socio: número, nombre y hasta cuándo está al día
+  // Carnet de socio: número y nombre (la modalidad y hasta cuándo está al día no van en la tarjeta)
   function carnet(d) {
     const nombrePila = String(d.nombre || "").split(" ")[0];
     $("titulo").textContent = nombrePila ? `${nombrePila}, este es tu carnet` : "Tu carnet de socio";
@@ -76,8 +76,7 @@
     $("saldo").textContent = d.numero;
     $("franja").src = d.franja;
     $("para").textContent = d.nombre;
-    $("caduca").textContent = d.caduca_en ? fecha(d.caduca_en) : "";
-    $("vista").setAttribute("aria-label", `Carnet de socio número ${d.numero} de ${d.negocio}, a nombre de ${d.nombre}${d.caduca_en ? `, al día hasta el ${fecha(d.caduca_en)}` : ""}`);
+    $("vista").setAttribute("aria-label", `Carnet de socio número ${d.numero} de ${d.negocio}, a nombre de ${d.nombre}`);
     $("textoUso").textContent = `Enséñalo al entrar en ${d.negocio}${d.direccion ? ` (${d.direccion})` : ""}. Cuando renueves la cuota, la fecha se cambia sola en tu móvil. Es personal: guárdalo en un solo móvil.`
       + (d.al_dia ? "" : " Ahora mismo tu cuota está vencida: renuévala en el local.");
     $("contenido").hidden = false;

@@ -706,7 +706,8 @@
           <label class="campo ancho" for="sNombre">Nombre y apellidos<input id="sNombre" maxlength="60" placeholder="Nombre del socio" autocomplete="off"></label>
           <label class="campo ancho" for="sCorreo">Correo (opcional)<input id="sCorreo" type="email" maxlength="200" placeholder="Le enviamos el carnet aquí" autocomplete="off" inputmode="email"></label>
           <label class="campo" for="sModalidad">Modalidad (opcional)<input id="sModalidad" maxlength="40" placeholder="Cuota mensual" autocomplete="off"></label>
-          <label class="campo" for="sMeses">Cuota pagada<select id="sMeses"><option value="1" selected>1 mes</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12">1 año</option></select></label>
+          <label class="campo" for="sMeses">Cuota pagada<select id="sMeses" data-hasta="sHastaCampo"><option value="1" selected>1 mes</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12">1 año</option><option value="fecha">Hasta una fecha (temporada)</option></select></label>
+          <label class="campo" for="sHasta" id="sHastaCampo" hidden>Válido hasta<input id="sHasta" type="date"></label>
           <button class="btn principal ancho" type="submit" id="crearSocio">Dar de alta al socio</button>
           <p class="msg ancho" id="msgSocio" role="status"></p>
         </form>
@@ -722,7 +723,8 @@
         <form id="formLista" novalidate>
           <label class="campo ancho" for="lTexto"><span>Lista de socios <span class="contador" id="lContador"></span></span><textarea id="lTexto" rows="6" spellcheck="false" autocomplete="off" placeholder="Ana Pérez Gil, ana@correo.com&#10;Luis Gómez; luis@correo.com; Cuota anual"></textarea></label>
           <div class="ancho archivo-fila"><label class="btn" for="lArchivo">Subir un archivo CSV</label><input id="lArchivo" type="file" accept=".csv,.txt,text/csv,text/plain" class="oculto"><span class="ayuda" id="lArchivoNombre">En Excel: Archivo › Guardar como › CSV.</span></div>
-          <label class="campo" for="lMeses">Cuota pagada<select id="lMeses"><option value="1">1 mes</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12" selected>1 año</option></select></label>
+          <label class="campo" for="lMeses">Cuota pagada<select id="lMeses" data-hasta="lHastaCampo"><option value="1">1 mes</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12" selected>1 año</option><option value="fecha">Hasta una fecha (temporada)</option></select></label>
+          <label class="campo" for="lHasta" id="lHastaCampo" hidden>Válido hasta<input id="lHasta" type="date"></label>
           <label class="campo" for="lModalidad">Modalidad (si la lista no la trae)<input id="lModalidad" maxlength="40" placeholder="Abono temporada" autocomplete="off"></label>
           <label class="casilla ancho" for="lPermiso"><input id="lPermiso" type="checkbox"><span>Son socios de mi club y me han dado su correo para recibir el carnet.</span></label>
           <button class="btn principal ancho" type="submit" id="revisarLista">Revisar la lista</button>
@@ -919,6 +921,6 @@
   </div>
 </div>
 
-<script src="panel.js?v=54"></script>
+<script src="panel.js?v=55"></script>
 </body>
 </html>

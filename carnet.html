@@ -70,6 +70,7 @@
   .k{font-size:11px;text-transform:uppercase;letter-spacing:.07em;font-weight:600;color:var(--acento)}
   .v{font-size:15px;font-weight:500}
   .pie div:last-child{text-align:right}
+  .pie > div:only-child,.pie > div:only-child div{text-align:left}
 
   .formulario{padding:20px;display:grid;gap:14px}
   label.campo{display:grid;gap:6px;font-weight:600;font-size:14px;color:var(--suave)}
@@ -132,8 +133,7 @@
       <img id="franja" alt="">
       <div class="pie">
         <div><div class="k">Socio</div><div class="v" id="para"></div></div>
-        <div><div class="k">Al día hasta</div><div class="v" id="caduca"></div></div>
-      </div>
+              </div>
     </div>
 
     <p class="dedicatoria vidrio" id="dedicatoria" hidden></p>
@@ -164,6 +164,6 @@
 
   <div class="conpunch" aria-label="Tarjetas con OnceMore"><span>con</span><svg aria-hidden="true"><use href="#logoMarca"/></svg><b>Once<i>More</i></b></div>
 </main>
-<script src="regalo.js?v=2"></script>
+<script src="regalo.js?v=3"></script>
 </body>
 </html>

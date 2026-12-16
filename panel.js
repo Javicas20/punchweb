@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "54";
+  const VERSION = "55";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -43,7 +43,7 @@
     no_es_socio: "Esta tarjeta no es un carnet de socio.",
     cuota_vencida: "La cuota de este socio está vencida. Renuévala para que pueda entrar.",
     entrada_repetida: "Acabas de registrar su entrada. Si de verdad vuelve a entrar, espera un minuto.",
-    cuota_no_valida: "Elige cuántos meses ha pagado (de 1 a 24, como mucho 3 años por delante).",
+    cuota_no_valida: "Elige cuántos meses ha pagado (de 1 a 24) o una fecha de hoy en adelante (como mucho dentro de 3 años).",
     falta_nombre: "Escribe el nombre y apellidos del socio.",
     demasiados_socios: "Has dado de alta a muchos socios hoy (máximo 100). Mañana podrás dar de alta a más.",
     limite_tarjetas: "Has llegado al límite de tarjetas activas de tu plan. Revisa «Plan y pagos».",
@@ -898,13 +898,14 @@
     ev.preventDefault();
     const n = negocioPromo(), m = $("msgSocio"); if (!n) return;
     const nombre = $("sNombre").value.trim().replace(/\s+/g, " "), modalidad = $("sModalidad").value.trim().replace(/\s+/g, " ");
-    const meses = Number($("sMeses").value), correo = $("sCorreo").value.trim().toLowerCase();
+    const cuota = leerCuota("sMeses", "sHasta"), correo = $("sCorreo").value.trim().toLowerCase();
     m.className = "msg ancho error";
     if (nombre.length < 2) { m.textContent = MENSAJES.falta_nombre; $("sNombre").focus(); return; }
+    if (cuota.error) { m.textContent = cuota.error; $("sHasta").focus(); return; }
     if (correo && !RE_CORREO.test(correo)) { m.textContent = TEXTO_SOCIOS.correo_no_valido; $("sCorreo").focus(); return; }
     $("crearSocio").disabled = true; m.className = "msg ancho"; m.textContent = "Dando de alta al socio…";
     try {
-      const d = await llamarFuncion("socio", { accion: "emitir", negocio_id: n.id, nombre, modalidad: modalidad || null, meses, correo: correo || null });
+      const d = await llamarFuncion("socio", { accion: "emitir", negocio_id: n.id, nombre, modalidad: modalidad || null, ...cuota.datos, correo: correo || null });
       m.className = "msg ancho ok"; m.textContent = `${nombre} es el socio nº ${numSocio(d.numero_socio)}, al día hasta el ${fechaLargaES(d.caduca_en)}.${d.correo ? ` Le enviamos el carnet a ${correo}.` : ""}`;
       $("sNombre").value = ""; $("sCorreo").value = ""; $("sModalidad").value = modalidad;
       if (d.correo) enviarCorreos(n); else await mostrarEnlaceRegalo({ ...d, socio: true, para: nombre, negocio: n.nombre }, true);
@@ -921,6 +922,39 @@
 
   // ── Carnets de socio: sub-apartados (un socio · una lista · partidos y eventos) ──
   const RE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  // Cuota por meses o «hasta una fecha» (abonos de temporada: valen hasta que acaba la temporada).
+  // La última fecha de fin de temporada se recuerda en este móvil para proponerla en las altas y al renovar.
+  const CLAVE_TEMPORADA = "oncemore-fin-temporada";
+  const finTemporada = (id) => { try { return (JSON.parse(localStorage.getItem(CLAVE_TEMPORADA) || "{}") || {})[id] || ""; } catch { return ""; } };
+  const guardarTemporada = (id, f) => { try { const m = JSON.parse(localStorage.getItem(CLAVE_TEMPORADA) || "{}") || {}; m[id] = f; localStorage.setItem(CLAVE_TEMPORADA, JSON.stringify(m)); } catch { /* sin almacenamiento */ } };
+  const hoyLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const fechaDMA = (iso) => iso.split("-").reverse().join("/");
+  // «30/06/2027», «30-6-27» o «2027-06-30» → «2027-06-30» (null si no es una fecha que exista)
+  function fechaDeTexto(v) {
+    let a, m, d, x = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(v);
+    if (x) { a = +x[1]; m = +x[2]; d = +x[3]; }
+    else if ((x = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/.exec(v))) { d = +x[1]; m = +x[2]; a = x[3].length === 2 ? 2000 + +x[3] : +x[3]; }
+    else return null;
+    const f = new Date(Date.UTC(a, m - 1, d));
+    if (f.getUTCFullYear() !== a || f.getUTCMonth() !== m - 1 || f.getUTCDate() !== d) return null;
+    return `${a}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  }
+  function leerCuota(idSelect, idFecha) {
+    const v = $(idSelect).value;
+    if (v !== "fecha") { const meses = Number(v); return { datos: { meses }, texto: `cuota de ${meses === 12 ? "1 año" : `${meses} ${meses === 1 ? "mes" : "meses"}`}` }; }
+    const hasta = $(idFecha).value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(hasta)) return { error: "Elige hasta qué día vale el abono (el fin de la temporada)." };
+    if (hasta < hoyLocal()) return { error: "Esa fecha ya ha pasado: elige el día en que termina la temporada." };
+    return { datos: { hasta }, texto: `hasta el ${fechaLargaES(hasta)}` };
+  }
+  ["sMeses", "lMeses"].forEach((id) => {
+    const sel = $(id), campo = $(sel.dataset.hasta), fecha = campo.querySelector("input");
+    sel.addEventListener("change", () => {
+      campo.hidden = sel.value !== "fecha";
+      if (!campo.hidden) { fecha.min = hoyLocal(); const n = negocioPromo(); if (!fecha.value && n && finTemporada(n.id) >= hoyLocal()) fecha.value = finTemporada(n.id); }
+    });
+    fecha.addEventListener("change", () => { const n = negocioPromo(); if (n && fecha.value >= hoyLocal()) guardarTemporada(n.id, fecha.value); });
+  });
   const ESTADO_CORREO = { pendiente: "correo por enviar", enviando: "enviando correo", enviado: "carnet enviado", error: "correo no enviado" };
   const TEXTO_SOCIOS = {
     correo_no_valido: "Ese correo no parece válido. Revísalo.",
@@ -1057,8 +1091,9 @@
       tb.appendChild(tr);
     }
     $("revMas").hidden = filas.length <= mostrar.length; $("revMas").textContent = `Y ${filas.length - mostrar.length} más.`;
-    const meses = Number($("lMeses").value);
-    $("confirmarLista").textContent = buenas.length ? `Dar de alta a ${buenas.length} ${buenas.length === 1 ? "socio" : "socios"} (cuota de ${meses === 12 ? "1 año" : `${meses} ${meses === 1 ? "mes" : "meses"}`})` : "No hay nadie que dar de alta";
+    const cuota = leerCuota("lMeses", "lHasta");
+    if (cuota.error) { $("revision").hidden = true; listaRevisada = null; m.className = "msg ancho error"; m.textContent = cuota.error; $("lHasta").focus(); return; }
+    $("confirmarLista").textContent = buenas.length ? `Dar de alta a ${buenas.length} ${buenas.length === 1 ? "socio" : "socios"} (${cuota.texto})` : "No hay nadie que dar de alta";
     $("confirmarLista").disabled = !buenas.length; $("msgConfirmar").textContent = "";
     $("revision").hidden = false; $("revision").scrollIntoView({ behavior: "smooth", block: "start" });
   });
@@ -1069,7 +1104,9 @@
     m.className = "msg"; m.textContent = "Dando de alta…";
     try {
       const filas = listaRevisada.map((f) => ({ nombre: f.nombre, correo: f.correo, modalidad: f.modalidad }));
-      const res = await rpcDatos("importar_socios", { p_negocio: n.id, p_filas: filas, p_meses: Number($("lMeses").value), p_modalidad: $("lModalidad").value.trim() || null });
+      const cuota = leerCuota("lMeses", "lHasta");
+      if (cuota.error) throw new Error("cuota_no_valida");
+      const res = await rpcDatos("importar_socios", { p_negocio: n.id, p_filas: filas, p_meses: cuota.datos.meses || null, p_modalidad: $("lModalidad").value.trim() || null, p_hasta: cuota.datos.hasta || null });
       const ok = res.filter((r) => r.resultado === "ok"), no = res.filter((r) => r.resultado !== "ok");
       const conCorreo = ok.filter((r) => r.correo).length;
       haySocios = haySocios || ok.length > 0; if (ok.length) $("btnPuerta").hidden = false;
@@ -1856,12 +1893,15 @@
     } catch (e) { aviso(MENSAJES[e.message] || "No se pudo registrar la entrada: " + e.message, "error"); if (btn) btn.disabled = false; }
   }
   async function renovarSocio(t) {
-    const txt = prompt(`¿Cuántos meses de cuota ha pagado ${t.nombre_cliente}? (de 1 a 24)\n\nCóbrala antes como siempre: OnceMore solo guarda la fecha.`, "1");
+    const temporada = finTemporada(t.negocio_id), propuesta = temporada && temporada > (t.caduca_en || "") ? fechaDMA(temporada) : "1";
+    const txt = prompt(`¿Cuántos meses de cuota ha pagado ${t.nombre_cliente}? (de 1 a 24)\nSi es un abono de temporada, escribe hasta qué día vale (por ejemplo 30/06/2027).\n\nCóbrala antes como siempre: OnceMore solo guarda la fecha.`, propuesta);
     if (txt == null) return;
-    const meses = Number(String(txt).trim());
-    if (!Number.isInteger(meses) || meses < 1 || meses > 24) { aviso(MENSAJES.cuota_no_valida, "error"); return; }
+    const valor = String(txt).trim(), hasta = fechaDeTexto(valor), meses = Number(valor);
+    if (!hasta && (!Number.isInteger(meses) || meses < 1 || meses > 24)) { aviso(MENSAJES.cuota_no_valida, "error"); return; }
+    if (hasta && hasta < hoyLocal()) { aviso("Esa fecha ya ha pasado: escribe la fecha en la que termina el abono.", "error"); return; }
     try {
-      const d = await llamarFuncion("socio", { accion: "renovar", serie: t.serie, meses });
+      if (hasta) guardarTemporada(t.negocio_id, hasta);
+      const d = await llamarFuncion("socio", hasta ? { accion: "renovar", serie: t.serie, hasta } : { accion: "renovar", serie: t.serie, meses });
       const partes = [];
       if (d.dispositivos > 0) partes.push(d.avisos && d.avisos.enviados ? "iPhone actualizado." : "No se pudo avisar al iPhone.");
       if (d.google && d.google.estado === 200) partes.push("Android actualizado.");
