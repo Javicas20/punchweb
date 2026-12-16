@@ -4,833 +4,249 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#13261d">
-<title>OnceMore · Tarjetas de sellos, bonos y tarjetas regalo en Apple Wallet y Google Wallet</title>
-<meta name="description" content="OnceMore pone tu tarjeta de sellos, tu bono de sesiones o tu tarjeta regalo en el móvil de tus clientes, en Apple Wallet y Google Wallet. La sellas en un segundo, se actualiza sola y les avisa para que vuelvan. Sin apps ni cartón.">
+<meta name="theme-color" content="#f5f7f3">
+<title>OnceMore: tarjetas de sellos, bonos, tarjetas regalo y carnets de socio en Apple Wallet y Google Wallet</title>
+<meta name="description" content="OnceMore pone tu tarjeta de sellos, tu bono, tu tarjeta regalo o tu carnet de socio en el móvil de tus clientes, en Apple Wallet y Google Wallet. Con tu marca, sin apps y sin cartón. Desde 20 € al mes.">
+<link rel="canonical" href="https://www.oncemore.es/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="OnceMore">
 <meta property="og:locale" content="es_ES">
 <meta property="og:url" content="https://www.oncemore.es/">
 <meta property="og:title" content="OnceMore: tu tarjeta de sellos, en el móvil de tus clientes">
-<meta property="og:description" content="Sellos, bonos y tarjetas regalo en Apple Wallet y Google Wallet. Sin app y sin cartón. Desde 20 €/mes.">
+<meta property="og:description" content="Sellos, bonos, tarjetas regalo y carnets de socio en Apple Wallet y Google Wallet. Sin app y sin cartón. Desde 20 €/mes.">
 <meta property="og:image" content="https://www.oncemore.es/marca/compartir.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Tarjeta de sellos de OnceMore en el móvil">
+<meta property="og:image:alt" content="Tarjeta de sellos de OnceMore">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script>
   // Los QR de las tarjetas antiguas y los enlaces de activación apuntan a la portada: se envían al panel
   if (/[?&]t=/.test(location.search) || location.hash === "#bienvenida") location.replace("panel.html" + location.search + location.hash);
+  // Enlaces antiguos a apartados que ahora tienen su propia página
+  else { var viejos = { "#precios": "precios.html", "#preguntas": "precios.html#preguntas", "#funciones": "funciones.html", "#regalo": "funciones.html#regalo", "#seguridad": "funciones.html#seguridad" }; if (viejos[location.hash]) location.replace(viejos[location.hash]); }
 </script>
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/fuentes/fuentes.css">
-<link rel="stylesheet" href="sitio.css">
-<style>
-  :root{
-    --noche:#13261d; --noche-2:#1a3127; --tinta:#1b2e27; --papel:#f5f7f3; --crema:#e6ece5; --salvia:#557b6b; --salvia-osc:#3f6355;
-    --menta:#a8d6be; --correo-rojo:#b8322a; --correo-azul:#24477f; --linea:rgba(27,46,39,.12); --gris:#5d6b64;
-  }
-  body{background:var(--papel);color:var(--tinta)}
-  .env{max-width:1200px;margin:0 auto;padding-inline:max(20px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-right))}
-  .eti{display:inline-flex;align-items:center;gap:8px;font:600 13px/1 var(--cuerpo);letter-spacing:.12em;text-transform:uppercase;color:var(--salvia-osc)}
-  .eti .num{font-variant-numeric:tabular-nums}
-  .eti .nuevo{letter-spacing:.04em;text-transform:none;background:var(--correo-azul);color:#fff;border-radius:999px;padding:4px 9px;font-size:12px}
-  h1,h2,h3{font-family:var(--sans-display);color:inherit;letter-spacing:-.03em;text-wrap:balance;margin:0}
-  h2{font-size:clamp(34px,4.6vw,56px);line-height:1.04;font-weight:800;max-width:20ch}
-  .cabeza.centro h2{margin-inline:auto}
-  .entrada{font-size:clamp(17px,1.6vw,20px);line-height:1.55;color:var(--gris);max-width:60ch}
-  .btn{border-radius:999px;padding:15px 24px;font-size:16px}
-  .btn.primario{background:var(--tinta);border-color:var(--tinta);color:#fff}
-  .btn.primario:hover{background:#0b1410}
-  .btn.claro{background:#fff;border-color:var(--linea);color:var(--tinta)}
-  .btn.menta{background:var(--menta);border-color:var(--menta);color:var(--noche)}
-  .btn.menta:hover{background:#c3e6d3}
-  .btn.borde-claro{background:transparent;border-color:rgba(255,255,255,.35);color:#fff}
-  .btn.borde-claro:hover{background:rgba(255,255,255,.08)}
-  .btn svg{width:18px;height:18px}
-
-  /* Barra superior y cabecera */
-  .anuncio{background:var(--noche);color:#cfe0d6;font-size:14px;text-align:center;padding:8px 16px;border-bottom:1px solid rgba(255,255,255,.06)}
-  .anuncio a{color:#fff;font-weight:600}
-  .anuncio .reducir-btn{margin-left:14px;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px 4px;min-height:32px}
-  .cab{position:sticky;top:0;z-index:30;background:#13261d;border-bottom:1px solid rgba(255,255,255,.07)}
-  .cab .fila{display:flex;align-items:center;gap:20px;height:70px}
-  .cab .marca svg{color:#fff}.cab .marca span{color:#fff}.cab .marca span b{color:var(--menta)}
-  .cab .fila nav{display:flex;gap:2px;margin:0 auto}
-  .cab .fila nav a{padding:8px 12px;border-radius:10px;color:#d4e2da;text-decoration:none;font-weight:500;font-size:15px}
-  .cab .fila nav a:hover{background:rgba(255,255,255,.08);color:#fff}
-  .cab .acc{display:flex;align-items:center;gap:16px}
-  .cab .entrar{color:#c4d4cb;text-decoration:none;font-weight:500;font-size:15px;white-space:nowrap}
-  .cab .entrar:hover{color:#fff}
-  .cab .btn{padding:11px 18px;font-size:15px}
-  .menu-btn{display:none;align-items:center;gap:9px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#fff;font:600 15px/1 var(--cuerpo);cursor:pointer}
-  .menu-btn .barras{display:grid;gap:4px}.menu-btn .barras i{display:block;width:16px;height:2px;border-radius:1px;background:currentColor;transition:transform .25s}
-  .menu-btn[aria-expanded="true"] .barras i:first-child{transform:translateY(3px) rotate(45deg)}
-  .menu-btn[aria-expanded="true"] .barras i:last-child{transform:translateY(-3px) rotate(-45deg)}
-  .menu-movil{border-top:1px solid rgba(255,255,255,.08);padding:8px max(20px,env(safe-area-inset-left)) 22px;display:grid;max-height:calc(100vh - 72px);max-height:calc(100dvh - 72px);overflow:auto}
-  .menu-movil[hidden]{display:none}
-  .menu-movil > a{padding:15px 2px;color:#fff;text-decoration:none;font:600 20px/1.2 var(--sans-display);border-bottom:1px solid rgba(255,255,255,.08)}
-  .menu-movil .menu-acc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
-  .menu-movil .btn{justify-content:center}
-  @media (min-width:981px){.menu-movil{display:none!important}}
-  @media (max-width:980px){.cab .fila nav{display:none}.cab .acc{margin-left:auto}.menu-btn{display:inline-flex}.cab .entrar{display:none}}
-  @media (max-width:420px){.cab .acc .btn{display:none}}
-
-  /* Móviles realistas */
-  .movil{--w:290px;position:relative;width:var(--w);flex:none;padding:calc(var(--w)*.032);border-radius:calc(var(--w)*.165);
-    background:linear-gradient(145deg,#5b5e62 0%,#2a2c2f 18%,#1a1b1d 50%,#2f3134 82%,#62666b 100%);
-    box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 1.5px rgba(255,255,255,.18),0 40px 80px -20px rgba(0,0,0,.45),0 18px 36px -18px rgba(0,0,0,.35)}
-  .movil::before{content:"";position:absolute;left:-2px;top:22%;width:3px;height:9%;border-radius:2px;background:#2a2c2f;box-shadow:0 calc(var(--w)*.17) 0 #2a2c2f}
-  .pantalla{position:relative;aspect-ratio:390/844;border-radius:calc(var(--w)*.135);overflow:hidden;background:#000;isolation:isolate}
-  .pantalla > img{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover;object-position:center bottom}
-  .pantalla.arriba > img{object-position:center top}
-  .isla{position:absolute;z-index:5;top:2.1%;left:50%;transform:translateX(-50%);width:31%;height:4.1%;border-radius:999px;background:#000}
-  .estado{position:absolute;z-index:4;top:0;right:0;left:0;height:6.4%;display:flex;align-items:center;justify-content:space-between;padding:1.6% 8.5% 0 10.5%;font:600 calc(var(--w)*.05)/1 -apple-system,"Inter",sans-serif;color:var(--c-estado,#000);background:var(--f-estado,#fff)}
-  .estado .ic{display:flex;gap:4px;align-items:center}
-  .estado .ic i{display:block;width:calc(var(--w)*.06);height:calc(var(--w)*.032);border-radius:3px;border:1.5px solid currentColor;opacity:.9}
-  .estado .ic i:first-child{border:0;background:linear-gradient(90deg,currentColor 0 18%,transparent 18% 27%,currentColor 27% 45%,transparent 45% 54%,currentColor 54% 72%,transparent 72% 81%,currentColor 81%);clip-path:polygon(0 100%,100% 0,100% 100%)}
-  .estado.oscuro{--c-estado:#fff;--f-estado:transparent}
-  .estado.verde{--c-estado:#fff;--f-estado:#1f3a2f}
-  .estado.panel{--c-estado:#1d2a24;--f-estado:#eef2ee}
-
-  /* Pantalla de Wallet (réplica fiel de un pase) */
-  .wallet{position:absolute;top:0;right:0;bottom:0;left:0;background:#0b0b0c;padding:15% 5.5% 0;display:flex;flex-direction:column;gap:3.5%}
-  .wallet .barra{display:flex;justify-content:space-between;font:600 calc(var(--w)*.052)/1 -apple-system,"Inter",sans-serif;color:#0a84ff}
-  .pase{border-radius:calc(var(--w)*.04);overflow:hidden;color:#fff;font-family:-apple-system,"Inter",sans-serif;box-shadow:0 10px 24px rgba(0,0,0,.4)}
-  .pase .cab-p{display:flex;align-items:center;justify-content:space-between;padding:4.5% 5%;min-height:calc(var(--w)*.16)}
-  .pase .cab-p img{height:calc(var(--w)*.065);width:auto;max-width:60%;object-fit:contain;object-position:left}
-  .pase .k{display:block;font-size:calc(var(--w)*.032);font-weight:600;letter-spacing:.04em;text-transform:uppercase;opacity:.85}
-  .pase .v{display:block;font-size:calc(var(--w)*.058);font-weight:500;line-height:1.15}
-  .pase .der{text-align:right}
-  .pase .franja{aspect-ratio:375/144;position:relative;overflow:hidden}
-  .pase .franja img{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover}
-  .pase .campos{display:flex;justify-content:space-between;gap:12px;padding:4% 5% 5%}
-  .pase .campos > div:first-child .v{white-space:nowrap}
-  .pase .qr{background:#fff;border-radius:calc(var(--w)*.025);margin:0 auto 6%;width:44%;padding:3%;color:#000;text-align:center;font:500 calc(var(--w)*.028)/1.4 -apple-system,"Inter",sans-serif}
-  .pase .qr svg{display:block;width:100%;aspect-ratio:1}
-  .p-leo{background:#0e0e0f}.p-leo .k{color:#e0575a;opacity:1}
-  .p-ukemi{background:#0b1416}.p-ukemi .k{color:#43d1d6;opacity:1}.p-ukemi .cab-p img{height:calc(var(--w)*.11)}
-  .p-regalo{background:#1e342a}.p-regalo .k{color:var(--menta);opacity:1}
-  .p-regalo .franja{background:#1e342a}
-  .wallet .pila{margin-top:auto;display:grid;gap:0}
-  .wallet .pila i{display:block;height:calc(var(--w)*.13);border-radius:calc(var(--w)*.04) calc(var(--w)*.04) 0 0;margin-top:calc(var(--w)*-.06);padding:3% 5%;font:600 calc(var(--w)*.042)/1 -apple-system,"Inter",sans-serif;font-style:normal}
-
-  /* Pantalla bloqueada con avisos */
-  .bloqueo{position:absolute;top:0;right:0;bottom:0;left:0;color:#fff;text-align:center;padding-top:14%;
-    background:radial-gradient(120% 70% at 20% 10%,#3c6b59 0%,transparent 60%),radial-gradient(90% 60% at 90% 70%,#a2562f 0%,transparent 60%),linear-gradient(170deg,#11241c,#24160f)}
-  .bloqueo .dia{font:600 calc(var(--w)*.055)/1 -apple-system,"Inter",sans-serif;opacity:.9}
-  .bloqueo .hora{font:700 calc(var(--w)*.27)/1 -apple-system,"Inter",sans-serif;letter-spacing:-.02em;margin-top:2%}
-  .avisos{position:absolute;left:4%;right:4%;bottom:14%;display:grid;gap:calc(var(--w)*.022);text-align:left}
-  .aviso{display:grid;grid-template-columns:auto 1fr;gap:0 3.5%;align-items:center;padding:3.6% 4%;border-radius:calc(var(--w)*.065);background:rgba(245,245,247,.78);color:#111;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);font-family:-apple-system,"Inter",sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.18)}
-  .aviso .ico{grid-row:span 2;width:calc(var(--w)*.12);aspect-ratio:1;border-radius:calc(var(--w)*.028);overflow:hidden;display:grid;place-items:center;font:700 calc(var(--w)*.05)/1 var(--sans-display);color:#fff}
-  .aviso .ico img{width:86%;height:auto}
-  .aviso b{display:flex;justify-content:space-between;font-size:calc(var(--w)*.044);font-weight:600}
-  .aviso b span{font-weight:400;color:#666;font-size:calc(var(--w)*.038)}
-  .aviso p{margin:0;font-size:calc(var(--w)*.044);line-height:1.3}
-  .linterna{position:absolute;bottom:4%;left:0;right:0;display:flex;justify-content:space-between;padding:0 13%}
-  .linterna i{width:calc(var(--w)*.13);aspect-ratio:1;border-radius:50%;background:rgba(0,0,0,.28);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-
-  /* Héroe */
-  /* Navegadores antiguos sin aspect-ratio (p. ej. pantallas de máquinas o teles): misma proporción con el truco del padding */
-  @supports not (aspect-ratio:1/1){
-    .pantalla{height:0;padding-top:216.41%}
-    .pase .franja{height:0;padding-top:38.4%}
-    .aviso .ico{height:calc(var(--w)*.12)}
-    .linterna i{height:calc(var(--w)*.13)}
-    .p-isa .sellos i{height:0;padding-top:10.4%}
-  }
-  .heroe{position:relative;background:var(--noche);color:#fff;overflow:hidden}
-  .heroe::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:radial-gradient(60% 70% at 78% 30%,rgba(85,123,107,.55),transparent 70%),radial-gradient(40% 50% at 10% 100%,rgba(168,214,190,.10),transparent 70%);pointer-events:none}
-  .heroe .env{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:40px;align-items:center;padding-block:clamp(48px,8vw,96px) clamp(64px,8vw,110px)}
-  .heroe .eti{color:var(--menta)}
-  .heroe h1{font-size:clamp(52px,8.4vw,112px);line-height:.92;font-weight:800;margin:20px 0 26px;letter-spacing:-.045em}
-    .heroe .entrada{color:#c7d6ce}
-  .heroe h1{position:relative}
-  .matasellos{position:absolute;right:-4%;top:-14%;width:clamp(170px,22vw,300px);height:auto;color:var(--menta);opacity:.85;rotate:-10deg;pointer-events:none;mix-blend-mode:screen;font-family:var(--cuerpo);letter-spacing:0}
-  @media (max-width:900px){.matasellos{right:-2%;top:-28%;width:150px}}
-  .heroe .acciones{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
-  .heroe .sin{display:flex;gap:18px;flex-wrap:wrap;margin:26px 0 0;padding:0;list-style:none;color:#a9bdb2;font-size:15px}
-  .heroe .sin li{display:flex;gap:7px;align-items:center}
-  .heroe .sin svg{width:18px;height:18px;color:var(--menta)}
-  .escena{position:relative;height:clamp(560px,52vw,660px)}
-  .escena .movil.atras{--w:250px;position:absolute;right:2%;top:2%;transform:rotate(7deg);opacity:.96}
-  .escena .movil.delante{--w:296px;position:absolute;left:4%;bottom:0;transform:rotate(-4deg)}
-  .escena .banner .aviso{background:rgba(245,245,247,.94)}
-  .escena .banner{--w:300px;position:absolute;z-index:6;left:-3%;bottom:7%;width:300px}
-  .escena .sello-chip{position:absolute;z-index:6;right:0;top:46%;display:flex;gap:10px;align-items:center;padding:12px 16px 12px 12px;border-radius:18px;background:#fff;color:var(--tinta);font-weight:600;box-shadow:0 20px 40px rgba(0,0,0,.3)}
-  .escena .sello-chip i{width:38px;height:38px;border-radius:50%;background:var(--salvia);color:#fff;display:grid;place-items:center;font:800 16px/1 var(--sans-display);font-style:normal}
-  .escena .sello-chip small{display:block;font-weight:500;color:var(--gris);font-size:13px}
-  .js:not(.reducir) .heroe .entra{animation:entra .9s cubic-bezier(.2,.8,.2,1) both}
-  .js:not(.reducir) .heroe .entra.d1{animation-delay:.15s}.js:not(.reducir) .heroe .entra.d2{animation-delay:.3s}.js:not(.reducir) .heroe .entra.d3{animation-delay:1.1s}.js:not(.reducir) .heroe .entra.d4{animation-delay:1.5s}
-  @keyframes entra{from{opacity:0;translate:0 24px}}
-  @media (max-width:900px){
-    .heroe .env{grid-template-columns:minmax(0,1fr)}
-    .escena{height:560px;max-width:440px;margin:0 auto;width:100%}
-    .escena .movil.delante{--w:260px;left:0}.escena .movil.atras{--w:220px}
-    .escena .banner{--w:260px;width:260px;left:0}
-  }
-  @media (max-width:420px){.escena{height:500px}.escena .movil.delante{--w:230px}.escena .movil.atras{--w:190px}.escena .banner{--w:236px;width:236px}}
-
-  /* Cifras */
-  .cifras{background:var(--noche);color:#fff;border-top:1px solid rgba(255,255,255,.08)}
-  .cifras ul{list-style:none;margin:0 auto;padding-block:34px 40px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
-  .cifras li{display:grid;gap:4px;padding-left:18px;border-left:1px solid rgba(255,255,255,.14)}
-  .cifras b{font:800 clamp(30px,3.6vw,44px)/1 var(--sans-display);letter-spacing:-.03em;color:var(--menta)}
-  .cifras span{color:#b6c8bf;font-size:15px}
-  @media (max-width:760px){.cifras ul{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:26px}}
-
-  /* Secciones */
-  .seccion{padding-block:clamp(72px,10vw,130px)}
-  .cabeza{display:grid;gap:18px;margin-bottom:clamp(40px,6vw,64px)}
-  .cabeza.centro{text-align:center;justify-items:center}
-
-  /* Índice de funciones */
-  .funciones{background:var(--papel)}
-  .rejilla{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-  .func{position:relative;display:grid;align-content:start;gap:10px;padding:24px 22px 22px;border-radius:22px;background:#fff;border:1px solid var(--linea);text-decoration:none;color:var(--tinta);transition:transform .25s,box-shadow .25s,border-color .25s}
-  .func:hover{transform:translateY(-3px);box-shadow:0 18px 40px -18px rgba(27,46,39,.35);border-color:rgba(27,46,39,.25)}
-  .func .ico{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:#e7efe9;color:var(--salvia-osc)}
-  .func .ico svg{width:23px;height:23px}
-  .func h3{font-size:19px;line-height:1.2;letter-spacing:-.015em;font-weight:600}
-  .func p{margin:0;color:var(--gris);font-size:15px;line-height:1.5}
-  .func .n{position:absolute;top:20px;right:20px;font:600 13px/1 var(--cuerpo);color:#66756e;font-variant-numeric:tabular-nums}
-  .func.destacada{background:var(--noche);color:#fff;border-color:var(--noche)}
-  .func.destacada p{color:#b9cbc1}.func.destacada .ico{background:var(--correo-rojo);color:#fff}
-  .func.destacada .n{color:var(--menta)}
-  .func .nuevo{justify-self:start;background:var(--correo-azul);color:#fff;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:600}
-  @media (max-width:1020px){.rejilla{grid-template-columns:repeat(3,minmax(0,1fr))}}
-  @media (max-width:760px){.rejilla{grid-template-columns:repeat(2,minmax(0,1fr))}.func{padding:20px 16px}.func .n{display:none}}
-  @media (max-width:420px){.rejilla{gap:10px}.func{padding:16px 14px;gap:8px}.func h3{font-size:16.5px}.func p{font-size:14px}.func .ico{width:38px;height:38px}}
-
-  .grupos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:40px 36px}
-  .grupo h3{font-size:20px;font-weight:700;letter-spacing:-.015em;padding-bottom:14px;margin-bottom:18px;border-bottom:2px solid var(--tinta)}
-  .grupo h3 a{color:inherit;text-decoration:none}.grupo h3 a:hover{text-decoration:underline;text-underline-offset:4px}
-  .grupo ul{list-style:none;margin:0;padding:0;display:grid;gap:20px}
-  .grupo li{display:grid;grid-template-columns:24px 1fr;gap:12px;align-items:start}
-  .grupo .ico svg{width:24px;height:24px;color:var(--salvia-osc)}
-  .grupo b{display:block;font-weight:600;font-size:16.5px;margin-bottom:3px}
-  .grupo li > span:last-child{color:var(--gris);font-size:15px;line-height:1.5}
-  .grupo .nuevo{display:inline-block;vertical-align:2px;margin-left:6px;background:var(--correo-azul);color:#fff;border-radius:4px;padding:2px 6px;font-size:11.5px;font-weight:600}
-  @media (max-width:1020px){.grupos{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  @media (max-width:560px){.grupos{grid-template-columns:minmax(0,1fr)}}
-  /* Capítulos */
-  .capitulo .dos{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(32px,6vw,80px);align-items:center}
-  .capitulo .dos.inv{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}
-  .capitulo .dos.inv > .texto{order:2}
-  .lista-ok{list-style:none;margin:26px 0 0;padding:0;display:grid;gap:14px}
-  .lista-ok li{display:grid;grid-template-columns:26px 1fr;gap:12px;font-size:17px;line-height:1.5;color:var(--tinta)}
-  .lista-ok li b{font-weight:600}
-  .lista-ok li span{color:var(--gris)}
-  .lista-ok svg{width:26px;height:26px;color:var(--salvia)}
-  .trio{display:flex;justify-content:center;align-items:flex-start;gap:clamp(14px,2.4vw,30px)}
-  .paso{display:grid;justify-items:center;gap:18px;text-align:center}
-  .paso .movil{--w:clamp(220px,22vw,270px)}
-  .paso:nth-child(2){margin-top:56px}
-  .paso figcaption{max-width:250px;display:grid;gap:4px;justify-items:center}
-  .paso figcaption b{font:600 18px/1.25 var(--sans-display);letter-spacing:-.01em}
-  .paso figcaption span{color:var(--gris);font-size:15px;line-height:1.45}
-  .paso .i{width:30px;height:30px;border-radius:50%;background:var(--tinta);color:#fff;display:grid;place-items:center;font:700 14px/1 var(--cuerpo)}
-  @media (max-width:900px){.deslizar{overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:8px 0 16px;margin-inline:-20px;padding-inline:20px}}
-  .deslizar:focus-visible{outline:2px solid var(--salvia);outline-offset:6px;border-radius:12px}
-  @media (max-width:900px){
-    .capitulo .dos,.capitulo .dos.inv{grid-template-columns:minmax(0,1fr)}
-    .capitulo .dos.inv > .texto{order:0}
-    .trio{justify-content:flex-start;padding-inline:4px}
-    .paso{scroll-snap-align:center}.paso:nth-child(2){margin-top:0}
-    .paso .movil{--w:230px}
-  }
-  .c-cliente{background:var(--crema)}
-  .c-mostrador{background:#fff}
-  .montaje{position:relative;height:clamp(560px,50vw,640px)}
-  .montaje .movil{position:absolute}
-  .montaje .m1{--w:clamp(230px,21vw,265px);left:0;top:40px;transform:rotate(-5deg)}
-  .montaje .m2{--w:clamp(250px,23vw,290px);left:50%;transform:translateX(-50%);top:0;z-index:2}
-  .montaje .m3{--w:clamp(230px,21vw,265px);right:0;top:60px;transform:rotate(5deg)}
-  @media (max-width:900px){.montaje{height:auto;display:flex;gap:16px}.montaje .movil{position:relative;left:auto;right:auto;top:auto;transform:none;--w:230px;scroll-snap-align:center}}
-  .c-vuelven{background:var(--noche);color:#fff}
-  .c-vuelven .eti{color:var(--menta)}
-  .c-vuelven .entrada,.c-vuelven .lista-ok li span{color:#b9cbc1}
-  .c-vuelven .lista-ok li{color:#fff}
-  .c-vuelven .lista-ok svg{color:var(--menta)}
-  .tarjetas3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:clamp(48px,6vw,72px)}
-  .tarjetas3 article{padding:0;display:grid;gap:10px;align-content:start}
-  .tarjetas3 h3{font-size:21px;font-weight:600;letter-spacing:-.015em}
-  .tarjetas3 p{margin:0;color:#b9cbc1;font-size:15.5px;line-height:1.55}
-  .tarjetas3 .ico{width:42px;height:42px;border-radius:12px;background:rgba(168,214,190,.14);color:var(--menta);display:grid;place-items:center}
-  .tarjetas3 .ico svg{width:22px;height:22px}
-  @media (max-width:860px){.tarjetas3{grid-template-columns:minmax(0,1fr)}}
-  .par{display:flex;gap:clamp(16px,3vw,36px);justify-content:center;align-items:flex-start}
-  .par .movil{--w:clamp(230px,22vw,280px)}
-  .par .movil:last-child{margin-top:70px}
-  @media (max-width:900px){.par{justify-content:flex-start}.par .movil{--w:230px;scroll-snap-align:center}.par .movil:last-child{margin-top:0}}
-
-  /* Tarjetas regalo */
-  .c-regalo{position:relative;background:#f7f5ee}
-  .c-regalo::before,.c-regalo::after{content:"";position:absolute;left:0;right:0;height:10px;background:repeating-linear-gradient(135deg,var(--correo-rojo) 0 16px,#f7f5ee 16px 26px,var(--correo-azul) 26px 42px,#f7f5ee 42px 52px)}
-  .c-regalo::before{top:0}.c-regalo::after{bottom:0}
-  .c-regalo .eti{color:var(--correo-azul)}
-  .c-regalo .lista-ok svg{color:var(--correo-rojo)}
-  .c-regalo .paso .i{background:var(--correo-azul)}
-  .garantias{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:clamp(48px,6vw,72px)}
-  .garantias div{padding:0;display:grid;gap:6px}
-  .garantias b{font:600 17px/1.25 var(--sans-display)}
-  .garantias span{color:var(--gris);font-size:14.5px;line-height:1.45}
-  @media (max-width:900px){.garantias{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  @media (max-width:480px){.garantias{grid-template-columns:minmax(0,1fr)}}
-
-  /* Sello «Nuevo»: borde dentado como un sello de correos */
-  .sello-nuevo{position:relative;display:inline-block;padding:13px 20px;rotate:-3deg;background:radial-gradient(circle,transparent 2.6px,var(--correo-azul) 3px) -4px -4px/8px 8px;filter:drop-shadow(0 4px 6px rgba(36,71,127,.25))}
-  .sello-nuevo::before{content:"";position:absolute;top:4px;right:4px;bottom:4px;left:4px;background:var(--correo-azul)}
-  .sello-nuevo span{position:relative;color:#fff;font:700 16px/1 var(--sans-display);letter-spacing:.01em}
-  /* Seguridad */
-  .c-seguridad{background:#fff}
-  .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:44px 48px}
-  .seg div{padding:0;display:grid;gap:10px;align-content:start}
-  .seg svg{width:28px;height:28px;color:var(--salvia)}
-  .seg b{font:600 19px/1.25 var(--sans-display);letter-spacing:-.01em}
-  .seg span{color:var(--gris);font-size:15.5px;line-height:1.55}
-  @media (max-width:860px){.seg{grid-template-columns:minmax(0,1fr)}}
-
-  /* Clientes reales */
-  .c-clientes{background:var(--crema)}
-  .reales{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-  .real{display:grid;gap:18px;align-content:start;padding:22px;border-radius:26px;background:#fff;border:1px solid var(--linea)}
-  .real .pase{--w:340px;box-shadow:0 14px 30px -12px rgba(0,0,0,.35)}
-  .real .sector{font:500 14px/1.3 var(--cuerpo);color:var(--salvia-osc)}
-  .real h3{font-size:24px;font-weight:600;letter-spacing:-.02em;margin-top:6px}
-  .real p{margin:0;color:var(--gris);font-size:15.5px;line-height:1.55}
-  .real a{font-weight:600;color:var(--tinta);text-underline-offset:3px}
-  .p-isa{background:#fff;color:#2a2a2a}.p-isa .k{color:#a4521c;opacity:1}
-  .p-isa .sellos{position:absolute;left:5%;right:5%;bottom:9%;display:flex;gap:2.4%}
-  .p-isa .sellos i{flex:1;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.86);display:grid;place-items:center;color:#d9a43b}
-  .p-isa .sellos i.on{background:#f2d25b;color:#7a5a12}
-  .p-isa .sellos svg{width:62%;height:62%;fill:currentColor}
-  @media (max-width:980px){.reales{grid-template-columns:minmax(0,1fr);max-width:520px;margin:0 auto}}
-  .ademas{margin-top:clamp(40px,5vw,56px);text-align:center;color:var(--gris);font-size:16px}
-
-  /* Precios */
-  .precios{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-  .plan{position:relative;display:grid;gap:14px;align-content:start;padding:28px 24px;border-radius:24px;background:#fff;border:1px solid var(--linea)}
-  .plan.top{background:var(--noche);color:#fff;border-color:var(--noche)}
-  .plan .chip{position:absolute;top:-12px;left:24px;background:var(--menta);color:var(--noche);border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700}
-  .plan h3{font-size:22px;font-weight:600}
-  .plan .precio{font:800 46px/1 var(--sans-display);letter-spacing:-.04em}
-  .plan .precio small{font:500 15px/1 var(--cuerpo);letter-spacing:0;color:var(--gris)}
-  .plan.top .precio small,.plan.top p,.plan.top li{color:#c4d4cb}
-  .plan p{margin:0;color:var(--gris);font-size:15px}
-  .plan ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:15px}
-  .plan li{display:flex;gap:8px;color:var(--tinta)}
-  .plan li::before{content:"✓";color:var(--salvia);font-weight:700}
-  .plan.top li::before{color:var(--menta)}
-  .plan .btn{justify-content:center;margin-top:6px}
-  @media (max-width:1020px){.precios{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  @media (max-width:560px){.precios{grid-template-columns:minmax(0,1fr)}}
-  .incluido{margin-top:20px;padding:30px clamp(20px,4vw,40px);border-radius:24px;background:var(--crema);display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:28px}
-  .incluido h3{font-size:24px;font-weight:600}
-  .incluido p{margin:8px 0 0;color:var(--gris);font-size:15px}
-  .incluido ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;font-size:15.5px}
-  .incluido li{display:flex;gap:9px}
-  .incluido li::before{content:"✓";color:var(--salvia);font-weight:700}
-  @media (max-width:860px){.incluido{grid-template-columns:minmax(0,1fr)}.incluido ul{grid-template-columns:minmax(0,1fr)}}
-  .nota{margin:18px 0 0;text-align:center;color:var(--gris);font-size:14px}
-
-  /* Preguntas */
-  .preguntas{max-width:820px;margin:0 auto}
-  .preguntas details{border-bottom:1px solid var(--linea)}
-  .preguntas summary{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:22px 2px;cursor:pointer;list-style:none;font:600 18px/1.35 var(--sans-display);letter-spacing:-.01em}
-  .preguntas summary::-webkit-details-marker{display:none}
-  .preguntas summary::after{content:"+";font:400 28px/1 var(--cuerpo);color:var(--salvia);transition:transform .25s}
-  .preguntas details[open] summary::after{transform:rotate(45deg)}
-  .preguntas details p{margin:0 0 22px;color:var(--gris);font-size:16.5px;line-height:1.6;max-width:68ch}
-
-  /* Final */
-  .final{background:var(--noche);color:#fff;text-align:center;position:relative;overflow:hidden}
-  .final::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:radial-gradient(50% 80% at 50% 120%,rgba(85,123,107,.6),transparent 70%);pointer-events:none}
-  .final .env{position:relative;display:grid;justify-items:center;gap:22px}
-    .final .entrada{color:#c7d6ce;text-align:center}
-  .final .acciones{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:8px}
-  .final .datos{color:#a9bdb2;font-size:15px}
-  .final .datos a{color:#fff}
-
-  /* Pie */
-  .pie-g{background:#fff;padding-block:56px 36px;color:var(--gris);font-size:15px;border-top:1px solid var(--linea)}
-  .pie-g .cols{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:32px}
-  .pie-g h2{margin:0 0 12px;font:600 15px/1 var(--cuerpo);color:var(--tinta)}
-  .pie-g ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}
-  .pie-g a{color:var(--gris);text-decoration:none}.pie-g a:hover{color:var(--tinta);text-decoration:underline}
-  .pie-g p{margin:14px 0}
-  .pie-g .chips{display:flex;gap:6px;flex-wrap:wrap}
-  .pie-g .chips span{border:1px solid var(--linea);border-radius:999px;padding:4px 10px;font-size:12.5px}
-  .pie-g .bajo{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:40px;padding-top:22px;border-top:1px solid var(--linea);font-size:13.5px}
-  .pie-g .reducir-btn{border:1px solid var(--linea);background:#fff;color:var(--tinta);font:inherit;font-size:14px;white-space:nowrap;border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px}
-  @media (max-width:860px){.pie-g .cols{grid-template-columns:1fr 1fr}}
-  @media (max-width:480px){.pie-g .cols{grid-template-columns:minmax(0,1fr)}}
-
-  /* Los bloques no se animan al aparecer: «visto» solo dispara la caída de los avisos en las pantallas de bloqueo */
-  /* Animaciones elegantes: una sola vez, sin bucles; se apagan con «Reducir animaciones» y con el ajuste del sistema */
-  /* La cabecera nunca cambia de alto al bajar (evita saltos): solo se oscurece y gana sombra */
-  .cab{transition:background-color .3s ease,box-shadow .3s ease}
-  .cab.compacta{box-shadow:0 10px 30px -14px rgba(0,0,0,.55)}
-  .escena{transition:transform .7s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
-  @media (prefers-reduced-motion:no-preference){
-    .js:not(.reducir) .matasellos{animation:estampa .55s cubic-bezier(.2,1.6,.4,1) .95s both}
-    .js:not(.reducir) .heroe .movil.entra{animation-name:entraMovil;animation-duration:1.2s}
-    .js:not(.reducir) .escena .movil.atras{translate:0 calc(var(--sc,0) * -70px)}
-    .js:not(.reducir) .escena .movil.delante{translate:0 calc(var(--sc,0) * 40px)}
-    .js:not(.reducir) .escena .sello-chip.entra{animation:salta .7s cubic-bezier(.34,1.56,.64,1) 1.5s both}
-    .js:not(.reducir) .escena .banner.entra{animation:cae .8s cubic-bezier(.34,1.4,.64,1) 1.1s both}
-    .js:not(.reducir) .avisos .aviso{opacity:0;transform:translateY(-36px) scale(.94);transition:opacity .5s ease,transform .8s cubic-bezier(.34,1.45,.64,1)}
-    .js:not(.reducir) .visto .avisos .aviso{opacity:1;transform:none}
-    .js:not(.reducir) .visto .avisos .aviso:nth-child(1){transition-delay:.7s}
-    .js:not(.reducir) .visto .avisos .aviso:nth-child(2){transition-delay:1.2s}
-    .js:not(.reducir) .visto .avisos .aviso:nth-child(3){transition-delay:1.7s}
-  }
-  @keyframes entraMovil{from{opacity:0;scale:.94}}
-  @keyframes estampa{0%{opacity:0;scale:1.7}60%{opacity:.95}100%{opacity:.85;scale:1}}
-  @keyframes salta{from{opacity:0;scale:.6}}
-  @keyframes cae{from{opacity:0;transform:translateY(-40px) scale(.94)}}
-</style>
+<link rel="stylesheet" href="web.css">
+<script src="web.js"></script>
 </head>
 <body>
-<script>document.documentElement.classList.add("js");try{if(localStorage.getItem("oncemore-reducir-animaciones")==="1")document.documentElement.classList.add("reducir")}catch(e){}</script>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <symbol id="logoMarca" viewBox="0 0 200 200"><path d="M64 34H136A12 12 0 0 1 148 46V82A12 12 0 0 1 136 94H64A12 12 0 0 1 52 82V46A12 12 0 0 1 64 34Z" fill="currentColor" opacity=".32"/><path d="M54 53H146A14 14 0 0 1 160 67V109A14 14 0 0 1 146 123H54A14 14 0 0 1 40 109V67A14 14 0 0 1 54 53Z" fill="currentColor" opacity=".6"/><path d="M43 76H157A17 17 0 0 1 174 93V151A17 17 0 0 1 157 168H43A17 17 0 0 1 26 151V93A17 17 0 0 1 43 76ZM50.5 96H87.5A4.5 4.5 0 0 1 92 100.5V100.5A4.5 4.5 0 0 1 87.5 105H50.5A4.5 4.5 0 0 1 46 100.5V100.5A4.5 4.5 0 0 1 50.5 96ZM50 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM76 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM102 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM130 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z" fill="currentColor" fill-rule="evenodd"/><path d="M133.8 138a6.2 6.2 0 1 0 12.4 0a6.2 6.2 0 1 0 -12.4 0Z" fill="currentColor"/></symbol>
-  <symbol id="ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".16"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="wa" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 2.9 2.9 0 0 0-.9 2.2 5 5 0 0 0 1.1 2.7 11.5 11.5 0 0 0 4.4 3.9c1.6.7 2.3.8 3.1.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .2-1.2c-.1-.1-.3-.2-.5-.3Z"/></symbol>
-  <symbol id="qr" viewBox="0 0 25 25" shape-rendering="crispEdges"><path d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM18 0h7v7h-7zM19 1v5h5V1zM20 2h3v3h-3zM0 18h7v7H0zM1 19v5h5v-5zM2 20h3v3H2zM8 0h2v1H8zM11 0h1v2h-1zM13 0h3v1h-3zM9 2h2v1H9zM14 2h2v2h-2zM8 4h1v2H8zM10 4h3v1h-3zM12 5h1v2h-1zM15 5h1v2h-1zM9 6h2v1H9zM0 8h2v1H0zM3 8h3v1H3zM8 8h3v2H8zM13 8h2v1h-2zM17 8h1v2h-1zM20 8h3v1h-3zM1 10h2v2H1zM5 10h2v1H5zM11 10h1v3h-1zM14 10h2v1h-2zM19 10h1v2h-1zM22 10h3v1h-3zM0 13h1v2H0zM3 12h3v1H3zM8 12h2v2H8zM13 12h3v1h-3zM17 12h2v2h-2zM21 12h2v1h-2zM2 14h2v2H2zM5 14h2v1H5zM10 14h3v1h-3zM15 14h1v3h-1zM18 15h3v1h-3zM23 14h2v2h-2zM0 16h1v1H0zM8 16h2v2H8zM12 16h2v1h-2zM17 17h1v2h-1zM20 17h2v1h-2zM24 17h1v3h-1zM9 19h3v1H9zM13 18h2v2h-2zM19 19h2v2h-2zM8 21h2v1H8zM11 21h1v3h-1zM14 21h3v1h-3zM22 21h2v1h-2zM9 23h1v2H9zM13 23h2v2h-2zM17 23h3v1h-3zM21 23h1v2h-1zM23 23h2v2h-2z"/></symbol>
-</defs></svg>
-
 <a class="saltar" href="#contenido">Saltar al contenido</a>
-<aside class="anuncio" aria-label="Novedad">Nuevo: tarjetas regalo con saldo. <a href="#regalo">Descúbrelas</a><button type="button" class="reducir-btn" data-reducir aria-pressed="false">Reducir animaciones</button></aside>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="logoMarca" viewBox="0 0 200 200"><path d="M64 34H136A12 12 0 0 1 148 46V82A12 12 0 0 1 136 94H64A12 12 0 0 1 52 82V46A12 12 0 0 1 64 34Z" fill="currentColor" opacity=".32"/><path d="M54 53H146A14 14 0 0 1 160 67V109A14 14 0 0 1 146 123H54A14 14 0 0 1 40 109V67A14 14 0 0 1 54 53Z" fill="currentColor" opacity=".6"/><path d="M43 76H157A17 17 0 0 1 174 93V151A17 17 0 0 1 157 168H43A17 17 0 0 1 26 151V93A17 17 0 0 1 43 76ZM50.5 96H87.5A4.5 4.5 0 0 1 92 100.5V100.5A4.5 4.5 0 0 1 87.5 105H50.5A4.5 4.5 0 0 1 46 100.5V100.5A4.5 4.5 0 0 1 50.5 96ZM50 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM76 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM102 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM130 138a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z" fill="currentColor" fill-rule="evenodd"/><path d="M133.8 138a6.2 6.2 0 1 0 12.4 0a6.2 6.2 0 1 0 -12.4 0Z" fill="currentColor"/></symbol></defs></svg>
 <header class="cab">
-  <div class="env fila">
+  <div class="env">
     <a class="marca" href="./" aria-label="OnceMore, inicio"><svg aria-hidden="true"><use href="#logoMarca"/></svg><span>Once<b>More</b></span></a>
-    <nav aria-label="Principal">
-      <a href="#funciones">Funciones</a>
-      <a href="#regalo">Tarjetas regalo</a>
-      <a href="#clientes">Clientes</a>
-      <a href="#precios">Precios</a>
-      <a href="#preguntas">Preguntas</a>
-    </nav>
+    <nav class="nav-principal" aria-label="Principal"><a href="funciones.html">Funciones</a><a href="precios.html">Precios</a><a href="guia.html">Guía de uso</a><a href="./#clientes">Clientes</a></nav>
     <div class="acc">
       <a class="entrar" href="panel.html">Iniciar sesión</a>
-      <a class="btn menta" href="#contacto">Pedir demo</a>
-      <button type="button" class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menuMovil"><span class="barras" aria-hidden="true"><i></i><i></i></span>Menú</button>
+      <a class="btn btn-primario" href="./#contacto">Pedir una demo</a>
+      <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menuMovil"><span class="barras" aria-hidden="true"><i></i><i></i><i></i></span>Menú</button>
     </div>
   </div>
   <nav class="menu-movil" id="menuMovil" aria-label="Menú" hidden>
-    <a href="#funciones">Funciones</a>
-    <a href="#regalo">Tarjetas regalo</a>
-    <a href="#clientes">Clientes</a>
-    <a href="#precios">Precios</a>
-    <a href="#preguntas">Preguntas</a>
-    <div class="menu-acc"><a class="btn borde-claro" href="panel.html">Iniciar sesión</a><a class="btn menta" href="#contacto">Pedir demo</a></div>
+    <div class="env"><a href="funciones.html">Funciones</a><a href="precios.html">Precios</a><a href="guia.html">Guía de uso</a><a href="./#clientes">Clientes</a>
+      <div class="menu-acc"><a class="btn btn-linea" href="panel.html">Iniciar sesión</a><a class="btn btn-primario" href="./#contacto">Pedir una demo</a></div>
+    </div>
   </nav>
 </header>
-
-<main id="contenido">
-  <!-- Héroe -->
-  <section class="heroe" aria-labelledby="tituloHeroe">
-    <div class="env">
-      <div>
-        <h1 id="tituloHeroe" class="entra d1">Tus clientes, otra vez.<svg class="matasellos" viewBox="0 0 320 140" aria-hidden="true"><defs><path id="aro" d="M70 70m-52 0a52 52 0 1 1 104 0a52 52 0 1 1 -104 0"/></defs><circle cx="70" cy="70" r="62" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="70" cy="70" r="40" fill="none" stroke="currentColor" stroke-width="2"/><text font-size="13" font-weight="700" letter-spacing="3" fill="currentColor"><textPath href="#aro">ONCEMORE · SELLADO · ONCEMORE ·</textPath></text><text x="70" y="70" text-anchor="middle" font-size="26" font-weight="800" fill="currentColor">+1</text><text x="70" y="88" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1" fill="currentColor">SELLO</text><path d="M142 44c14-10 28 10 42 0s28 10 42 0 28 10 42 0 28 10 42 0M142 70c14-10 28 10 42 0s28 10 42 0 28 10 42 0 28 10 42 0M142 96c14-10 28 10 42 0s28 10 42 0 28 10 42 0 28 10 42 0" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></h1>
-        <p class="entrada entra d2">OnceMore pone tu tarjeta de sellos, tu bono o tu tarjeta regalo en el móvil de tus clientes, junto a sus tarjetas del banco. Tú la sellas en un segundo; ella se actualiza sola y les avisa para que vuelvan.</p>
-        <div class="acciones entra d2">
-          <a class="btn menta" href="https://wa.me/34650312956?text=Hola%2C%20quiero%20una%20demo%20de%20OnceMore%20para%20mi%20negocio" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#wa"/></svg>Pide tu demo gratis</a>
-          <a class="btn borde-claro" href="#funciones">Ver todo lo que hace</a>
-        </div>
-        <ul class="sin entra d2">
-          <li><svg aria-hidden="true"><use href="#ok"/></svg>Sin apps</li>
-          <li><svg aria-hidden="true"><use href="#ok"/></svg>Sin cartón</li>
-          <li><svg aria-hidden="true"><use href="#ok"/></svg>Sin permanencia</li>
-        </ul>
-      </div>
-      <div class="escena" role="img" aria-label="Un iPhone con la tarjeta de Leo Rivas en Apple Wallet y el aviso «Te quedan 4 sesiones de tu bono»; detrás, el panel de OnceMore con la ficha de un cliente">
-        <div class="movil atras entra d1"><div class="pantalla"><div class="estado panel"><span>9:41</span><span class="ic"><i></i><i></i></span></div><img src="marca/producto/panel-ficha.webp" alt="" width="780" height="1688"></div><span class="isla"></span></div>
-        <div class="movil delante entra d2">
-          <div class="pantalla">
-            <div class="estado oscuro"><span>9:41</span><span class="ic"><i></i><i></i></span></div>
-            <div class="wallet">
-              <div class="barra"><span>Hecho</span><span>•••</span></div>
-              <div class="pase p-leo">
-                <div class="cab-p"><img src="marca/ejemplos/leo-logo.png" alt="" width="448" height="73"><span class="der"><span class="k">Sesiones</span><span class="v">4/10</span></span></div>
-                <div class="franja"><img src="marca/ejemplos/leo-franja.jpg" alt="" width="750" height="288"></div>
-                <div class="campos"><div><span class="k">Te quedan</span><span class="v">4 sesiones</span></div><div class="der"><span class="k">Bono</span><span class="v">10 sesiones</span></div></div>
-                <div class="qr"><svg aria-hidden="true"><use href="#qr"/></svg>A3F92C1B</div>
-              </div>
-              <div class="pila"><i style="background:#3a2a22;color:#f6e7d6">Café Aurora</i><i style="background:#173b54;color:#fff">Fisio Centro</i></div>
-            </div>
-          </div>
-          <span class="isla"></span>
-        </div>
-        <div class="banner entra d3"><div class="aviso"><span class="ico" style="background:#0e0e0f"><img src="marca/ejemplos/leo-logo.png" alt="" width="448" height="73"></span><b>Leo Rivas <span>ahora</span></b><p>Te quedan 4 sesiones de tu bono</p></div></div>
-        <div class="sello-chip entra d4"><i>+1</i><span>Sellado<small>en un segundo</small></span></div>
-      </div>
-    </div>
-  </section>
-
-    <!-- Índice de funciones -->
-  <section class="seccion funciones" id="funciones" aria-labelledby="tituloFunciones">
-    <div class="env">
-      <div class="cabeza aparece">
-        <h2 id="tituloFunciones">Todo lo que hace OnceMore por tu negocio</h2>
-        <p class="entrada">Desde el primer sello hasta la tarjeta regalo: lo que necesitas para que tus clientes vuelvan, sin aparatos, sin imprimir nada y sin aprender a usar nada nuevo.</p>
-      </div>
-      <div class="grupos">
-        <div class="grupo"><h3><a href="#cliente">Para tu cliente</a></h3><ul>
-          <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8" cy="14" r="1.5"/><circle cx="12" cy="14" r="1.5"/><circle cx="16" cy="14" r="1.5"/><path d="M7 9h5"/></svg></span><span><b>Tarjeta de sellos</b>Cada visita suma un sello y, al completarla, tu cliente consigue el premio que tú elijas.</span></li>
-          <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18" cy="17" r="2"/></svg></span><span><b>Bono de sesiones</b>Tu cliente lleva su bono en el móvil y ve cuántas sesiones le quedan.</span></li>
-          <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 8h3v3H8zM13 13h3v3h-3zM13 8h3M8 16h3"/></svg></span><span><b>Alta con un QR</b>Tu cliente escanea el cartel del mostrador, escribe su nombre y la guarda en segundos.</span></li>
-          <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="8" height="15" rx="2"/><rect x="13.5" y="4" width="8" height="15" rx="2"/><path d="M8 11.5h8M14 9.5l2 2-2 2"/></svg></span><span><b>Cambio de móvil</b>Si estrena móvil o la pierde, recupera su tarjeta con todos los sellos.</span></li>
-        </ul></div>
-        <div class="grupo"><h3><a href="#mostrador">En tu mostrador</a></h3><ul>
-          <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M9 11.5l2 2 4-4.5"/></svg></span><span><b>Sellar con tu móvil</b>Con la cámara de tu móvil o tablet. Sin lectores ni aparatos que comprar.</span></li>
-          <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.2c3 .2 5 2.6 5 5.8"/></svg></span><span><b>Panel para tu equipo</b>Acceso de propietario y de trabajador, en todos los móviles y ordenadores que quieras.</span></li>
-          <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l4 4v14H4V3z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg></span><span><b>Registro de todo</b>Quién selló, cobró o devolvió, con fecha y hora. Nadie puede borrarlo.</span></li>
-        </ul></div>
-        <div class="grupo"><h3><a href="#vuelven">Para que vuelvan</a></h3><ul>
-          <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></span><span><b>Avisos automáticos</b>Después de cada visita le llega cuánto le falta para su premio. Sin que escribas nada.</span></li>
-          <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><span><b>Aparece al pasar cerca</b>Cuando pasa por tu local, la tarjeta le sale en la pantalla de bloqueo.</span></li>
-          <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l15-6v14L3 13zM18 9a3 3 0 0 1 0 6M7 13.5V18a2 2 0 0 0 4 0v-3"/></svg></span><span><b>Promociones</b>Hasta 2 avisos al mes a todos tus clientes. Sin pedir teléfonos y sin pagar por envío.</span></li>
-        </ul></div>
-        <div class="grupo"><h3><a href="#regalo">Regalos y tu marca</a></h3><ul>
-          <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8S10.5 3 8 4s0 4 4 4zM12 8s1.5-5 4-4 0 4-4 4z"/></svg></span><span><b>Tarjetas regalo <span class="nuevo">Nuevo</span></b>Vende saldo en euros y descuéntalo al escanear, como en las grandes tiendas.</span></li>
-          <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A5.6 5.6 0 0 0 22 9.8C22 5.5 17.5 2 12 2z"/></svg></span><span><b>Con tu marca</b>Tu logo, tus colores, una foto de tu local y hasta el dibujo del sello.</span></li>
-        </ul></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 01 · Cliente -->
-  <section class="seccion capitulo c-cliente" id="cliente" aria-labelledby="tituloCliente">
-    <div class="env">
-      <div class="cabeza centro aparece">
-        <h2 id="tituloCliente">Se apunta en segundos. La lleva siempre encima.</h2>
-        <p class="entrada">Sin descargar nada y sin darte su teléfono: la tarjeta se guarda en la cartera que ya viene en su iPhone o su Android, junto a sus tarjetas del banco.</p>
-      </div>
-      <div class="deslizar" tabindex="0" role="region" aria-label="Lo que ve tu cliente, en tres pantallas">
-        <div class="trio">
-          <figure class="paso aparece">
-            <div class="movil"><div class="pantalla arriba"><div class="estado verde"><span>9:41</span><span class="ic"><i></i><i></i></span></div><img src="marca/producto/alta.webp" alt="Página de alta de Salón Brisa: «Tu tarjeta de sellos», un campo para el nombre y el botón «Añadir a Apple Wallet»" width="780" height="1688" loading="lazy"></div><span class="isla"></span></div>
-            <figcaption><span class="i">1</span><b>Escanea el QR del mostrador</b><span>Escribe su nombre y pulsa «Añadir a Apple Wallet» o «Google Wallet». Nada más.</span></figcaption>
-          </figure>
-          <figure class="paso aparece">
-            <div class="movil"><div class="pantalla">
-              <div class="estado oscuro"><span>9:41</span><span class="ic"><i></i><i></i></span></div>
-              <div class="wallet">
-                <div class="barra"><span>Hecho</span><span>•••</span></div>
-                <div class="pase p-ukemi">
-                  <div class="cab-p"><img src="marca/ejemplos/ukemi-logo.png" alt="" width="278" height="150"><span class="der"><span class="k">Visitas</span><span class="v">7/10</span></span></div>
-                  <div class="franja"><img src="marca/ejemplos/ukemi-franja.jpg" alt="" width="750" height="288" loading="lazy"></div>
-                  <div class="campos"><div><span class="k">Te quedan</span><span class="v">3 visitas</span></div><div class="der"><span class="k">Premio</span><span class="v">Tratamiento gratis</span></div></div>
-                  <div class="qr"><svg aria-hidden="true"><use href="#qr"/></svg>7C2E90DA</div>
-                </div>
-              </div>
-            </div><span class="isla"></span></div>
-            <figcaption><span class="i">2</span><b>La guarda en su cartera</b><span>Con tu logo, tus colores y tu foto. Así es la tarjeta real de Salón UKEMI.</span></figcaption>
-          </figure>
-          <figure class="paso aparece">
-            <div class="movil"><div class="pantalla">
-              <div class="estado oscuro"><span></span><span class="ic"><i></i><i></i></span></div>
-              <div class="bloqueo">
-                <div class="dia">viernes, 11 de diciembre</div>
-                <div class="hora">9:41</div>
-                <div class="avisos">
-                  <div class="aviso"><span class="ico" style="background:#0b1416"><img src="marca/ejemplos/ukemi-logo.png" alt="" width="278" height="150"></span><b>UKEMI <span>ahora</span></b><p>Te quedan 3 visitas para tu tratamiento gratis</p></div>
-                </div>
-                <div class="linterna"><i></i><i></i></div>
-              </div>
-            </div><span class="isla"></span></div>
-            <figcaption><span class="i">3</span><b>Le avisa al momento</b><span>En cuanto le sellas, le llega cuánto le falta. Y si cambia de móvil, la recupera con todos sus sellos.</span></figcaption>
-          </figure>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 02 · Mostrador -->
-  <section class="seccion capitulo c-mostrador" id="mostrador" aria-labelledby="tituloMostrador">
-    <div class="env dos">
-      <div class="texto aparece">
-        <h2 id="tituloMostrador">Sellar es apuntar y pulsar.</h2>
-        <p class="entrada">Tu panel funciona en tu móvil, tu tablet o tu ordenador. Apuntas con la cámara al QR de su tarjeta, o buscas su nombre, y queda sellado. Estas son pantallas reales del panel.</p>
-        <ul class="lista-ok">
-          <li><svg aria-hidden="true"><use href="#ok"/></svg><span><b>Escáner con la cámara.</b> Sin lectores ni datáfonos: lo que ya tienes en el bolsillo.</span></li>
-          <li><svg aria-hidden="true"><use href="#ok"/></svg><span><b>Ficha de cada cliente.</b> Sus sellos, su premio y el historial de visitas con día y hora.</span></li>
-          <li><svg aria-hidden="true"><use href="#ok"/></svg><span><b>¿Te has equivocado?</b> Quitas el sello en un toque. Y al completar la tarjeta, canjeas el premio desde ahí.</span></li>
-          <li><svg aria-hidden="true"><use href="#ok"/></svg><span><b>Tú decides las reglas.</b> Cambia el premio o el número de sellos y las tarjetas de todos se actualizan solas.</span></li>
-        </ul>
-      </div>
-      <div class="deslizar" tabindex="0" role="region" aria-label="Pantallas del panel: lista de clientes, ficha y sellado">
-        <div class="montaje aparece">
-          <div class="movil m1"><div class="pantalla"><div class="estado panel"><span>9:41</span><span class="ic"><i></i><i></i></span></div><img src="marca/producto/panel-lista.webp" alt="Lista de clientes del panel con sus sellos y el botón Sellar junto a cada uno" width="780" height="1688" loading="lazy"></div><span class="isla"></span></div>
-          <div class="movil m2"><div class="pantalla"><div class="estado panel"><span>9:41</span><span class="ic"><i></i><i></i></span></div><img src="marca/producto/panel-ficha.webp" alt="Ficha de Marta López: 7 de 10 sellos, botón Sellar visita e historial de visitas" width="780" height="1688" loading="lazy"></div><span class="isla"></span></div>
-          <div class="movil m3"><div class="pantalla"><div class="estado panel"><span>9:41</span><span class="ic"><i></i><i></i></span></div><img src="marca/producto/panel-matasellos.webp" alt="Animación de sellado: matasellos de Salón Brisa sobre un sobre y el mensaje «¡Sellado! 8/10»" width="780" height="1688" loading="lazy"></div><span class="isla"></span></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 03 · Que vuelvan -->
-  <section class="seccion capitulo c-vuelven" id="vuelven" aria-labelledby="tituloVuelven">
-    <div class="env">
-      <div class="dos inv">
-        <div class="texto aparece">
-          <h2 id="tituloVuelven">Se acuerdan de ti sin que escribas nada.</h2>
-          <p class="entrada">La tarjeta trabaja sola: avisa, aparece en el momento justo y lleva tus promociones a todos tus clientes a la vez.</p>
-        </div>
-        <div class="deslizar" tabindex="0" role="region" aria-label="Pantalla de bloqueo con avisos y panel de promociones">
-          <div class="par aparece">
-            <div class="movil"><div class="pantalla">
-              <div class="estado oscuro"><span></span><span class="ic"><i></i><i></i></span></div>
-              <div class="bloqueo">
-                <div class="dia">viernes, 11 de diciembre</div>
-                <div class="hora">10:30</div>
-                <div class="avisos" role="img" aria-label="Tres avisos en la pantalla de bloqueo: una promoción, la tarjeta al pasar cerca del local y el aviso después de sellar">
-                  <div class="aviso"><span class="ico" style="background:#1e342a">B</span><b>Salón Brisa <span>ahora</span></b><p>Este viernes, doble sello en todos los cortes ✂️</p></div>
-                  <div class="aviso"><span class="ico" style="background:#0b1416"><img src="marca/ejemplos/ukemi-logo.png" alt="" width="278" height="150"></span><b>UKEMI <span>cerca</span></b><p>Estás al lado de UKEMI. Te quedan 3 visitas para tu premio</p></div>
-                  <div class="aviso"><span class="ico" style="background:#0e0e0f"><img src="marca/ejemplos/leo-logo.png" alt="" width="448" height="73"></span><b>Leo Rivas <span>ayer</span></b><p>Te quedan 4 sesiones de tu bono</p></div>
-                </div>
-                <div class="linterna"><i></i><i></i></div>
-              </div>
-            </div><span class="isla"></span></div>
-            <div class="movil"><div class="pantalla"><div class="estado panel"><span>9:41</span><span class="ic"><i></i><i></i></span></div><img src="marca/producto/panel-promocion.webp" alt="Panel: «Enviar una promoción», con el texto, la vista previa del aviso y el botón Enviar a todos mis clientes" width="780" height="1688" loading="lazy"></div><span class="isla"></span></div>
-          </div>
-        </div>
-      </div>
-      <div class="tarjetas3">
-        <article class="aparece"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></span><h3>Aviso en cada visita</h3><p>Al sellar, la tarjeta se actualiza en su móvil y le llega «Te quedan 3 visitas para tu premio». El mejor recordatorio es el que no tienes que enviar.</p></article>
-        <article class="aparece"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><h3>Al pasar por tu puerta</h3><p>Si pasa cerca de tu local, su tarjeta aparece en la pantalla de bloqueo. Su móvil lo detecta: nunca recibimos su ubicación.</p></article>
-        <article class="aparece"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l15-6v14L3 13zM18 9a3 3 0 0 1 0 6M7 13.5V18a2 2 0 0 0 4 0v-3"/></svg></span><h3>Promociones a todos</h3><p>Escribe «Doble sello este viernes» y les llega a todos como notificación. Hasta 2 al mes, para que se lean y no molesten. Sin coste por envío.</p></article>
-      </div>
-    </div>
-  </section>
-
-  <!-- 04 · Tarjetas regalo -->
-  <section class="seccion capitulo c-regalo" id="regalo" aria-labelledby="tituloRegalo">
-    <div class="env">
-      <div class="cabeza centro aparece">
-        <span class="sello-nuevo"><span>Nuevo</span></span>
-        <h2 id="tituloRegalo">Vende tarjetas regalo como las grandes tiendas.</h2>
-        <p class="entrada">Tu cliente te la paga en tu caja, como siempre. Tú la creas en el panel con su importe, el nombre de quien la recibe y una dedicatoria. Cada vez que la usen, la escaneas y descuentas lo que gasten. Siempre ven su saldo en el móvil.</p>
-      </div>
-      <div class="deslizar" tabindex="0" role="region" aria-label="Tarjeta regalo en tres pantallas: crear, recibir y cobrar">
-        <div class="trio">
-          <figure class="paso aparece">
-            <div class="movil"><div class="pantalla"><div class="estado panel"><span>9:41</span><span class="ic"><i></i><i></i></span></div><img src="marca/producto/panel-regalo-qr.webp" alt="Panel: «Tarjeta regalo lista», 50 € para Laura Sánchez, con su QR y los botones para enviar o copiar el enlace" width="780" height="1688" loading="lazy"></div><span class="isla"></span></div>
-            <figcaption><span class="i">1</span><b>La creas en tu panel</b><span>Importe, para quién, dedicatoria y validez. Te sale un QR y un enlace para enviársela.</span></figcaption>
-          </figure>
-          <figure class="paso aparece">
-            <div class="movil"><div class="pantalla arriba"><div class="estado verde"><span>9:41</span><span class="ic"><i></i><i></i></span></div><img src="marca/producto/regalo.webp" alt="Página del regalo: «Laura, tienes un regalo», una tarjeta de 50 € con lazo, la dedicatoria y el botón Añadir a Apple Wallet" width="780" height="1688" loading="lazy"></div><span class="isla"></span></div>
-            <figcaption><span class="i">2</span><b>La recibe con su dedicatoria</b><span>Abre el enlace y la guarda en Apple Wallet o Google Wallet, con el saldo a la vista.</span></figcaption>
-          </figure>
-          <figure class="paso aparece">
-            <div class="movil"><div class="pantalla"><div class="estado panel"><span>9:41</span><span class="ic"><i></i><i></i></span></div><img src="marca/producto/panel-regalo-cobro.webp" alt="Ficha de la tarjeta regalo de Laura Sánchez: saldo de 31,10 €, importe a cobrar 18,90 € y movimientos con quién hizo cada cobro" width="780" height="1688" loading="lazy"></div><span class="isla"></span></div>
-            <figcaption><span class="i">3</span><b>La cobras al escanearla</b><span>Escribes lo que gasta y se descuenta. Le llega un aviso con el saldo que le queda.</span></figcaption>
-          </figure>
-        </div>
-      </div>
-      <div class="garantias">
-        <div class="aparece"><b>El dinero es tuyo</b><span>Lo cobras en tu caja. OnceMore solo lleva el saldo: sin comisiones por venta.</span></div>
-        <div class="aparece"><b>Un solo móvil</b><span>El enlace deja de valer en cuanto la guardan. Aunque lo reenvíen, nadie más puede quedársela.</span></div>
-        <div class="aparece"><b>Todo queda registrado</b><span>Quién la creó y cada cobro, recarga o devolución, con fecha, hora y persona.</span></div>
-        <div class="aparece"><b>Siempre a la vista</b><span>En «Regalos» ves cuántas hay activas, de quién son y cuánto saldo queda por gastar.</span></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 05 · Seguridad -->
-  <section class="seccion capitulo c-seguridad" id="seguridad" aria-labelledby="tituloSeguridad">
-    <div class="env">
-      <div class="cabeza aparece">
-        <h2 id="tituloSeguridad">Los datos de tus clientes, bien guardados.</h2>
-        <p class="entrada">Pedimos lo mínimo, lo guardamos en Europa y dejamos rastro de cada movimiento. Así puedes darle el panel a tu equipo con tranquilidad.</p>
-      </div>
-      <div class="seg aparece">
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><b>Doble verificación</b><span>Para entrar en el panel, contraseña y un código que llega a tu correo. Puedes cerrar la sesión en todos los dispositivos con un botón.</span></div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M17 11l2 2 3-3.5"/></svg><b>Propietario y trabajador</b><span>Tu equipo sella y cobra. Cambiar las reglas, enviar promociones o crear tarjetas regalo, solo tú.</span></div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l4 4v14H4V3z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg><b>Registro que no se borra</b><span>Cada sello, cobro y devolución queda guardado con la fecha, la hora y quién lo hizo.</span></div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><b>Solo su nombre</b><span>Ni teléfono ni correo de tus clientes. Si alguien pide que borres sus datos, lo das de baja en un toque.</span></div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><b>Datos en la Unión Europea</b><span>Alojados en Europa y tratados según el RGPD. No los usamos para publicidad ni los vendemos.</span></div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><b>Sin cookies de seguimiento</b><span>Ni en esta web ni en las tarjetas. Solo lo imprescindible para que todo funcione.</span></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Clientes reales -->
-  <section class="seccion c-clientes" id="clientes" aria-labelledby="tituloClientes">
-    <div class="env">
-      <div class="cabeza centro aparece">
-        <h2 id="tituloClientes">Negocios reales, con su propia tarjeta.</h2>
-        <p class="entrada">Cada tarjeta se diseña a medida: su logo, sus colores, una foto suya y hasta el dibujo del sello.</p>
-      </div>
-      <div class="reales">
-        <article class="real aparece">
-          <div class="pase p-leo" style="--w:340px">
-            <div class="cab-p"><img src="marca/ejemplos/leo-logo.png" alt="" width="448" height="73"><span class="der"><span class="k">Sesiones</span><span class="v">4/10</span></span></div>
-            <div class="franja"><img src="marca/ejemplos/leo-franja.jpg" alt="Tarjeta de Leo Rivas: brazo tatuado con tijeras y máquina" width="750" height="288" loading="lazy"></div>
-            <div class="campos"><div><span class="k">Te quedan</span><span class="v">4 sesiones</span></div><div class="der"><span class="k">Bono</span><span class="v">10 sesiones</span></div></div>
-          </div>
-          <div><span class="sector">Peluquería, bono de sesiones</span><h3>Leo Rivas</h3></div>
-          <p>Vende bonos de 10 sesiones. Cada visita descuenta una y el cliente siempre sabe cuántas le quedan, sin papeles ni libretas.</p>
-          <a href="https://www.instagram.com/leoorivas_/" target="_blank" rel="noopener">Ver Leo Rivas en Instagram</a>
-        </article>
-        <article class="real aparece">
-          <div class="pase p-ukemi" style="--w:340px">
-            <div class="cab-p"><img src="marca/ejemplos/ukemi-logo.png" alt="" width="278" height="150"><span class="der"><span class="k">Visitas</span><span class="v">7/10</span></span></div>
-            <div class="franja"><img src="marca/ejemplos/ukemi-franja.jpg" alt="Tarjeta de Salón UKEMI con su logo de neón y tijeras como sellos" width="750" height="288" loading="lazy"></div>
-            <div class="campos"><div><span class="k">Te quedan</span><span class="v">3 visitas</span></div><div class="der"><span class="k">Premio</span><span class="v">Tratamiento gratis</span></div></div>
-          </div>
-          <div><span class="sector">Salón, tarjeta de sellos</span><h3>Salón UKEMI</h3></div>
-          <p>Un tratamiento gratis cada 10 visitas. Su tarjeta lleva el logo de neón del salón, una foto del local y tijeras como sellos.</p>
-          <a href="https://www.instagram.com/salonukemi/" target="_blank" rel="noopener">Ver Salón UKEMI en Instagram</a>
-        </article>
-        <article class="real aparece">
-          <div class="pase p-isa" style="--w:340px">
-            <div class="cab-p"><img src="marca/ejemplos/isa-logo.png" alt="" width="477" height="75"><span class="der"><span class="k">Pedidos</span><span class="v">5/8</span></span></div>
-            <div class="franja"><img src="marca/ejemplos/isa-franja.jpg" alt="Abridores de madera grabados de El Rincón de Isa, con estrellas como sellos" width="750" height="288" loading="lazy">
-              <div class="sellos" aria-hidden="true"><i class="on"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></i><i class="on"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></i><i class="on"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></i><i class="on"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></i><i class="on"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></i><i></i><i></i><i></i></div>
-            </div>
-            <div class="campos"><div><span class="k">Te quedan</span><span class="v">3 pedidos</span></div><div class="der"><span class="k">Premio</span><span class="v">Llavero gratis</span></div></div>
-          </div>
-          <div><span class="sector">Regalos personalizados, tarjeta de sellos</span><h3>El Rincón de Isa</h3></div>
-          <p>Regalos en madera y metacrilato para bodas, bebés y celebraciones. Su tarjeta lleva una foto de sus productos y estrellas como sellos.</p>
-          <a href="https://elrincondeisa.es/" target="_blank" rel="noopener">Ver El Rincón de Isa</a>
-        </article>
-      </div>
-      <p class="ademas aparece">Para peluquerías, barberías, cafeterías, uñas y pestañas, fisioterapia, estética, gimnasios, tiendas… cualquier negocio con clientes que repiten.</p>
-    </div>
-  </section>
-
-  <!-- Precios -->
-  <section class="seccion" id="precios" aria-labelledby="tituloPrecios">
-    <div class="env">
-      <div class="cabeza centro aparece">
-        <h2 id="tituloPrecios">Pagas por los clientes que vuelven.</h2>
-        <p class="entrada">Cuota mensual según las tarjetas activas: las de los clientes que han venido en los últimos 6 meses. Los que no vuelven dejan de contar solos. Sin permanencia.</p>
-      </div>
-      <div class="precios">
-        <article class="plan aparece"><h3>Semilla</h3><div class="precio">20 € <small>/mes + IVA</small></div><p>Para empezar a fidelizar en tu local.</p><ul><li>Hasta 300 tarjetas activas</li><li>Sellos, bono y tarjetas regalo</li></ul><a class="btn claro" href="#contacto">Empezar</a></article>
-        <article class="plan top aparece"><span class="chip">El más elegido</span><h3>Tallo</h3><div class="precio">49 € <small>/mes + IVA</small></div><p>Para negocios con clientela fija que crece.</p><ul><li>Hasta 600 tarjetas activas</li><li>Sellos, bono y tarjetas regalo</li></ul><a class="btn menta" href="#contacto">Quiero Tallo</a></article>
-        <article class="plan aparece"><h3>Brote</h3><div class="precio">70 € <small>/mes + IVA</small></div><p>Para locales con mucha clientela.</p><ul><li>Hasta 1.500 tarjetas activas</li><li>Un cambio de diseño al año</li></ul><a class="btn claro" href="#contacto">Quiero Brote</a></article>
-        <article class="plan aparece"><h3>Raíz</h3><div class="precio">99 € <small>/mes + IVA</small></div><p>Para negocios con mucho movimiento.</p><ul><li>Hasta 5.000 tarjetas activas</li><li>Soporte prioritario</li></ul><a class="btn claro" href="#contacto">Hablar de Raíz</a></article>
-      </div>
-      <div class="incluido aparece">
-        <div><h3>Incluido en todos los planes</h3><p>Sin costes de alta. Diseñamos tu tarjeta a medida y te damos el cartel con el QR para el mostrador.</p></div>
-        <ul>
-          <li>Apple Wallet y Google Wallet</li>
-          <li>Tarjeta de sellos o bono de sesiones</li>
-          <li>Tarjetas regalo con saldo (no cuentan en el plan)</li>
-          <li>Avisos automáticos al sellar</li>
-          <li>Hasta 2 promociones al mes</li>
-          <li>Panel con escáner: propietario y trabajador</li>
-          <li>Recuperar la tarjeta en un móvil nuevo</li>
-          <li>Datos alojados en la UE</li>
-          <li>Soporte por correo</li>
-        </ul>
-      </div>
-      <p class="nota">Precios sin IVA. Pago por transferencia, mensual, trimestral o anual. Sin permanencia: puedes darte de baja cuando quieras.</p>
-    </div>
-  </section>
-
-  <!-- Preguntas -->
-  <section class="seccion" id="preguntas" aria-labelledby="tituloPreguntas" style="background:var(--crema)">
-    <div class="env">
-      <div class="cabeza centro aparece">
-        <h2 id="tituloPreguntas">Lo que suelen preguntarnos.</h2>
-      </div>
-      <div class="preguntas">
-        <details><summary>¿Mis clientes tienen que descargar una app?</summary><p>No. La tarjeta se guarda en la cartera que ya viene en el móvil: Apple Wallet en iPhone y Google Wallet en Android.</p></details>
-        <details><summary>¿Y si un cliente cambia de móvil?</summary><p>Desde tu panel le generas un QR, o le envías un enlace, para recuperar la tarjeta en el móvil nuevo con todos sus sellos.</p></details>
-        <details><summary>¿Qué datos guardáis de mis clientes?</summary><p>Solo su nombre y apellidos: nada de teléfono ni correo. Si alguien pierde la tarjeta, se la reenvías desde el panel. Están alojados en la Unión Europea y no los usamos para publicidad. Más detalles en la <a href="privacidad.html">política de privacidad</a>.</p></details>
-        <details><summary>¿Cómo funcionan las tarjetas regalo?</summary><p>Tu cliente te paga la tarjeta en tu caja y tú la creas en el panel con el importe, el nombre de quien la recibe y una dedicatoria. Se la envías con un enlace y la guarda en su móvil. Cada vez que la use, la escaneas, escribes lo que gasta y se descuenta del saldo. OnceMore no cobra comisión por ellas y no cuentan en tu plan.</p></details>
-        <details><summary>¿Se puede copiar o reenviar una tarjeta regalo?</summary><p>El enlace sirve para un solo móvil: en cuanto la guardan, deja de funcionar, así que aunque alguien lo reenvíe no podrá añadirla. Y el saldo está en nuestro servidor, no en el móvil: copiarla no duplica el dinero. Cada cobro queda registrado con quién lo hizo.</p></details>
-        <details><summary>¿Puedo enviar promociones a mis clientes?</summary><p>Sí. Desde tu panel escribes un mensaje corto y les llega como notificación a todos los que tienen tu tarjeta, en iPhone y en Android. Puedes enviar hasta 2 al mes, y quien no quiera recibirlas puede desactivar los avisos de la tarjeta en su móvil.</p></details>
-        <details><summary>¿Puedo cambiar el premio o el número de sellos?</summary><p>Sí, cuando quieras desde tu panel. Las tarjetas de tus clientes se actualizan solas.</p></details>
-        <details><summary>¿Cómo se paga?</summary><p>Por transferencia bancaria, cada mes, cada trimestre o una vez al año, como prefieras. Si un pago se te pasa, tienes 7 días de margen. Después se pausan las altas nuevas y, a los 15 días, también el sellado, hasta que se renueve. Las tarjetas de tus clientes nunca se borran: conservan todos sus sellos.</p></details>
-        <details><summary>¿Qué es una tarjeta activa?</summary><p>La de un cliente que ha venido, o se ha dado de alta, en los últimos 6 meses. Los que pasaron una vez y no vuelven dejan de contar solos, sin que hagas nada. Si vuelven y les sellas, cuentan otra vez. Su tarjeta nunca se borra.</p></details>
-        <details><summary>¿Hay permanencia?</summary><p>No. Pagas mes a mes y puedes darte de baja cuando quieras. Si creces, pasas al plan siguiente sin perder ninguna tarjeta.</p></details>
-      </div>
-    </div>
-  </section>
-
-  <!-- Contacto -->
-  <section class="seccion final" id="contacto" aria-labelledby="tituloFinal">
-    <div class="env">
-      <h2 id="tituloFinal">¿La vemos con tu logo?</h2>
-      <p class="entrada">Te preparamos tu tarjeta con tu marca y te la enseñamos en tu móvil, sin compromiso. Si te encaja, en unos días la tienes funcionando en tu mostrador.</p>
+<main id="contenido" tabindex="-1">
+<section class="heroe" aria-labelledby="tituloHeroe">
+  <div class="env rejilla">
+    <div>
+      <h1 id="tituloHeroe">Tus clientes, otra vez.</h1>
+      <p class="entrada">Tu tarjeta de sellos, tu bono, tus tarjetas regalo o tus carnets de socio, en el móvil de tus clientes. Con tu marca, en Apple Wallet y Google Wallet, sin apps y sin cartón.</p>
       <div class="acciones">
-        <a class="btn menta" href="https://wa.me/34650312956?text=Hola%2C%20quiero%20una%20demo%20de%20OnceMore%20para%20mi%20negocio" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#wa"/></svg>Escríbenos por WhatsApp</a>
-        <a class="btn borde-claro" href="mailto:javier@marwanai.com?subject=Quiero%20una%20demo%20de%20OnceMore">Escríbenos por correo</a>
+        <a class="btn btn-primario" href="#contacto">Pedir una demo</a>
+        <a class="btn btn-linea" href="funciones.html">Ver qué incluye</a>
       </div>
-      <p class="datos">WhatsApp <a href="https://wa.me/34650312956" target="_blank" rel="noopener">650 31 29 56</a> o <a href="mailto:javier@marwanai.com">javier@marwanai.com</a>.<br>¿Ya eres cliente? <a href="panel.html">Iniciar sesión</a></p>
+      <p class="garantia">Desde 20 € al mes + IVA. Sin permanencia y sin coste de alta.</p>
     </div>
-  </section>
-</main>
+    <div class="abanico" aria-label="Tres tarjetas reales de clientes de OnceMore" role="group">
+      <div class="pase p-isa">
+  <div class="cab-p"><img src="marca/ejemplos/isa-logo.png" alt="" width="477" height="75"><span class="der"><span class="k">Pedidos</span><span class="v">5/8</span></span></div>
+  <div class="franja"><img src="marca/ejemplos/isa-franja.jpg" alt="Tarjeta de El Rincón de Isa con estrellas como sellos" width="750" height="288"><div class="sellos" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div></div>
+  <div class="campos"><div><span class="k">Te quedan</span><span class="v">3 pedidos</span></div><div class="der"><span class="k">Premio</span><span class="v">Llavero gratis</span></div></div>
+</div>
+      <div class="pase p-ukemi">
+  <div class="cab-p"><img src="marca/ejemplos/ukemi-logo.png" alt="" width="278" height="150"><span class="der"><span class="k">Visitas</span><span class="v">7/10</span></span></div>
+  <div class="franja"><img src="marca/ejemplos/ukemi-franja.jpg" alt="Tarjeta de Salón UKEMI" width="750" height="288"></div>
+  <div class="campos"><div><span class="k">Te quedan</span><span class="v">3 visitas</span></div><div class="der"><span class="k">Premio</span><span class="v">Tratamiento gratis</span></div></div>
+</div>
+      <div class="pase p-leo">
+  <div class="cab-p"><img src="marca/ejemplos/leo-logo.png" alt="" width="448" height="73"><span class="der"><span class="k">Sesiones</span><span class="v">4/10</span></span></div>
+  <div class="franja"><img src="marca/ejemplos/leo-franja.jpg" alt="Tarjeta de bono de Leo Rivas" width="750" height="288"></div>
+  <div class="campos"><div><span class="k">Te quedan</span><span class="v">4 sesiones</span></div><div class="der"><span class="k">Bono</span><span class="v">10 sesiones</span></div></div>
+</div>
+    </div>
+  </div>
+  <div class="env">
+    <div class="base"><ul>
+      <li>Funciona en iPhone y Android</li>
+      <li>Tus clientes no descargan ninguna app</li>
+      <li>Solo guardamos su nombre</li>
+      <li>Datos alojados en la Unión Europea</li>
+    </ul></div>
+  </div>
+</section>
 
-<footer class="pie-g">
+<section class="seccion blanca" id="que-hacemos" aria-labelledby="tituloQue">
+  <div class="env">
+    <div class="titular">
+      <h2 id="tituloQue">Una tarjeta en el móvil para cada forma de volver.</h2>
+      <p>Diseñamos la tarjeta con tu logo, tus colores y una foto de tu negocio. Tu cliente la guarda junto a las del banco y tú la gestionas desde un panel en tu móvil.</p>
+    </div>
+    <div class="productos">
+      <article class="producto">
+        <h3>Tarjeta de sellos o bono</h3>
+        <p class="para">Peluquerías, cafeterías, tiendas, estética</p>
+        <p>Cada visita suma un sello hasta el premio, o descuenta una sesión del bono. Tu cliente siempre sabe cuánto le falta.</p>
+        <ul><li>Sellas escaneando su tarjeta, en un segundo</li><li>Le llega un aviso con lo que le queda</li><li>Hasta 2 promociones al mes en su móvil</li></ul>
+        <a class="mas" href="funciones.html#fidelidad">Cómo funciona la fidelidad</a>
+      </article>
+      <article class="producto">
+        <h3>Tarjetas regalo</h3>
+        <p class="para">Cualquier negocio que se pueda regalar</p>
+        <p>Vendes la tarjeta en tu caja y la creas en el panel con el importe y una dedicatoria. Al usarla, la escaneas y se descuenta del saldo.</p>
+        <ul><li>De 1 € a 1.000 €, gastadas en una o varias veces</li><li>Cada cobro queda registrado con quién lo hizo</li><li>Sin comisión y sin contar en tu plan</li></ul>
+        <a class="mas" href="funciones.html#regalo">Cómo funcionan las tarjetas regalo</a>
+      </article>
+      <article class="producto">
+        <h3>Carnets de socio</h3>
+        <p class="para">Gimnasios, academias, clubes y asociaciones</p>
+        <p>Cada socio lleva su carnet con su número, hasta cuándo tiene la cuota pagada y el próximo partido o evento, que se actualiza solo.</p>
+        <ul><li>Altas una a una o con una lista de Excel</li><li>Modo puerta: verde, ámbar o rojo al escanear</li><li>Sigue funcionando sin cobertura</li></ul>
+        <a class="mas" href="funciones.html#socios">Cómo funcionan los carnets</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="seccion" id="como-funciona" aria-labelledby="tituloComo">
+  <div class="env">
+    <div class="titular">
+      <h2 id="tituloComo">En marcha en unos días.</h2>
+      <p>No hay que instalar nada en el local ni comprar lectores: basta con el móvil que ya usas.</p>
+    </div>
+    <ol class="pasos">
+      <li><h3>Diseñamos tu tarjeta</h3><p>Con tu logo, tus colores y una foto de tu negocio. Te damos el cartel con el QR para el mostrador.</p></li>
+      <li><h3>Tu cliente la guarda</h3><p>Escanea el QR, escribe su nombre y la añade a Apple Wallet o Google Wallet. Sin app ni contraseñas.</p></li>
+      <li><h3>La sellas en un segundo</h3><p>Desde el panel en tu móvil escaneas su tarjeta y pulsas Sellar. A él le llega el aviso al momento.</p></li>
+      <li><h3>Vuelve a por su premio</h3><p>Cuando la completa, canjeas el premio y la tarjeta empieza otra vez. Si tarda en volver, una promoción se lo recuerda.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="seccion blanca" id="sectores" aria-labelledby="tituloSectores">
+  <div class="env">
+    <div class="titular">
+      <h2 id="tituloSectores">El panel se adapta a tu negocio.</h2>
+      <p>Al empezar eliges qué tipo de negocio tienes y el panel solo te enseña lo que vas a usar. Puedes cambiarlo cuando quieras en Ajustes.</p>
+    </div>
+    <table class="sectores">
+      <thead><tr><th scope="col">Tipo de negocio</th><th scope="col">Lo que verás en tu panel</th><th scope="col">Por ejemplo</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Peluquería o estética<span>Barbería, uñas, pestañas, spa</span></th><td><b>Sellos o bono</b>, promociones y tarjetas regalo</td><td>Un tratamiento gratis cada 10 visitas, o un bono de 10 sesiones</td></tr>
+        <tr><th scope="row">Cafetería o restaurante<span>Bar, panadería, heladería</span></th><td><b>Sellos</b>, promociones y tarjetas regalo</td><td>El décimo café, invita la casa</td></tr>
+        <tr><th scope="row">Tienda<span>Ropa, librería, floristería, regalos</span></th><td><b>Sellos</b>, promociones y tarjetas regalo</td><td>Un regalo cada 8 compras y tarjetas regalo para Navidad</td></tr>
+        <tr><th scope="row">Gimnasio o academia<span>Yoga, pilates, fisioterapia, clases</span></th><td><b>Bono de sesiones</b>, promociones y <b>carnets de socio</b> con modo puerta</td><td>Bono de 10 clases y control de la cuota en la entrada</td></tr>
+        <tr><th scope="row">Club o asociación<span>Equipo, peña, asociación cultural</span></th><td><b>Carnets de socio</b>, partidos o eventos y modo puerta</td><td>Abono de temporada con el próximo partido en el carnet</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="seccion" id="clientes" aria-labelledby="tituloClientes">
+  <div class="env">
+    <div class="titular">
+      <h2 id="tituloClientes">Ya la usan en su mostrador.</h2>
+      <p>Tres negocios que ya llevan su tarjeta en el móvil de sus clientes, cada una diseñada con su propia marca.</p>
+    </div>
+    <div class="reales">
+      <article class="real">
+        <div class="pase p-leo">
+  <div class="cab-p"><img src="marca/ejemplos/leo-logo.png" alt="" width="448" height="73"><span class="der"><span class="k">Sesiones</span><span class="v">4/10</span></span></div>
+  <div class="franja"><img src="marca/ejemplos/leo-franja.jpg" alt="Tarjeta de Leo Rivas: brazo tatuado con tijeras y máquina" width="750" height="288"></div>
+  <div class="campos"><div><span class="k">Te quedan</span><span class="v">4 sesiones</span></div><div class="der"><span class="k">Bono</span><span class="v">10 sesiones</span></div></div>
+</div>
+        <h3>Leo Rivas</h3>
+        <p class="tipo">Peluquería, bono de sesiones</p>
+        <p>Vende bonos de 10 sesiones. Cada visita descuenta una y el cliente siempre sabe cuántas le quedan, sin papeles ni libretas.</p>
+        <a href="https://www.instagram.com/leoorivas_/" target="_blank" rel="noopener">Leo Rivas en Instagram</a>
+      </article>
+      <article class="real">
+        <div class="pase p-ukemi">
+  <div class="cab-p"><img src="marca/ejemplos/ukemi-logo.png" alt="" width="278" height="150"><span class="der"><span class="k">Visitas</span><span class="v">7/10</span></span></div>
+  <div class="franja"><img src="marca/ejemplos/ukemi-franja.jpg" alt="Tarjeta de Salón UKEMI con su logo de neón y tijeras como sellos" width="750" height="288"></div>
+  <div class="campos"><div><span class="k">Te quedan</span><span class="v">3 visitas</span></div><div class="der"><span class="k">Premio</span><span class="v">Tratamiento gratis</span></div></div>
+</div>
+        <h3>Salón UKEMI</h3>
+        <p class="tipo">Salón de belleza, tarjeta de sellos</p>
+        <p>Un tratamiento gratis cada 10 visitas. Su tarjeta lleva el logo de neón del salón y una foto del local.</p>
+        <a href="https://www.instagram.com/salonukemi/" target="_blank" rel="noopener">Salón UKEMI en Instagram</a>
+      </article>
+      <article class="real">
+        <div class="pase p-isa">
+  <div class="cab-p"><img src="marca/ejemplos/isa-logo.png" alt="" width="477" height="75"><span class="der"><span class="k">Pedidos</span><span class="v">5/8</span></span></div>
+  <div class="franja"><img src="marca/ejemplos/isa-franja.jpg" alt="Abridores de madera grabados de El Rincón de Isa, con estrellas como sellos" width="750" height="288"><div class="sellos" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div></div>
+  <div class="campos"><div><span class="k">Te quedan</span><span class="v">3 pedidos</span></div><div class="der"><span class="k">Premio</span><span class="v">Llavero gratis</span></div></div>
+</div>
+        <h3>El Rincón de Isa</h3>
+        <p class="tipo">Regalos personalizados, tarjeta de sellos</p>
+        <p>Regalos en madera y metacrilato para bodas, bebés y celebraciones. Un llavero gratis cada 8 pedidos.</p>
+        <a href="https://elrincondeisa.es/" target="_blank" rel="noopener">Web de El Rincón de Isa</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="seccion blanca" id="precio" aria-labelledby="tituloPrecio">
+  <div class="env">
+    <div class="titular">
+      <h2 id="tituloPrecio">Pagas por los clientes que vuelven.</h2>
+    </div>
+    <div class="precio-resumen">
+      <div>
+        <p class="cifra">20 €<small>al mes + IVA</small></p>
+        <p>Cuatro planes según tus tarjetas activas: las de los clientes que han venido en los últimos 6 meses. El diseño de la tarjeta y el cartel del mostrador van incluidos. Sin permanencia.</p>
+      </div>
+      <a class="btn btn-linea" href="precios.html">Ver planes y precios</a>
+    </div>
+  </div>
+</section>
+<section class="final" id="contacto" aria-labelledby="tituloFinal">
+  <div class="env">
+    <div>
+      <h2 id="tituloFinal">¿La vemos con tu logo?</h2>
+      <p>Preparamos tu tarjeta con tu marca y te la enseñamos en tu propio móvil, sin compromiso. Si te encaja, en unos días la tienes funcionando en el mostrador.</p>
+    </div>
+    <div class="acciones">
+      <a class="btn btn-menta" href="https://wa.me/34650312956?text=Hola%2C%20quiero%20una%20demo%20de%20OnceMore%20para%20mi%20negocio" target="_blank" rel="noopener">Escribir por WhatsApp</a>
+      <a class="btn btn-claro" href="mailto:javier@marwanai.com?subject=Quiero%20una%20demo%20de%20OnceMore">Escribir un correo</a>
+    </div>
+    <p class="datos">WhatsApp <a href="https://wa.me/34650312956" target="_blank" rel="noopener">650 31 29 56</a> o <a href="mailto:javier@marwanai.com">javier@marwanai.com</a>. ¿Ya tienes cuenta? <a href="panel.html">Inicia sesión en tu panel</a>.</p>
+  </div>
+</section>
+</main>
+<footer class="pie">
   <div class="env">
     <div class="cols">
       <div>
         <a class="marca" href="./" aria-label="OnceMore, inicio"><svg aria-hidden="true"><use href="#logoMarca"/></svg><span>Once<b>More</b></span></a>
-        <p>Tarjetas de sellos, bonos y tarjetas regalo en Apple Wallet y Google Wallet para negocios de barrio.</p>
-        <div class="chips"><span>RGPD</span><span>Datos alojados en la UE</span><span>Sin cookies de seguimiento</span></div>
+        <p>Tarjetas de sellos, bonos, tarjetas regalo y carnets de socio en Apple Wallet y Google Wallet, para negocios con clientes que repiten.</p>
       </div>
-      <div><h2>Producto</h2><ul><li><a href="#funciones">Funciones</a></li><li><a href="#regalo">Tarjetas regalo</a></li><li><a href="#clientes">Clientes</a></li><li><a href="#precios">Precios</a></li><li><a href="#preguntas">Preguntas</a></li></ul></div>
-      <div><h2>Negocios</h2><ul><li><a href="panel.html">Iniciar sesión</a></li><li><a href="restablecer.html">Recuperar contraseña</a></li><li><a href="guia.html">Guía de uso</a></li><li><a href="#contacto">Pedir demo</a></li><li><a href="https://wa.me/34650312956?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20OnceMore%20para%20mi%20negocio" target="_blank" rel="noopener">WhatsApp: 650 31 29 56</a></li></ul></div>
-      <div><h2>Legal</h2><ul><li><a href="aviso-legal.html">Aviso legal</a></li><li><a href="privacidad.html">Privacidad</a></li><li><a href="cookies.html">Cookies</a></li><li><a href="accesibilidad.html">Accesibilidad</a></li></ul><p style="margin-top:14px"><button type="button" class="reducir-btn" data-reducir aria-pressed="false">Reducir animaciones</button></p></div>
+      <div><h2>Producto</h2><ul><li><a href="funciones.html">Funciones</a></li><li><a href="precios.html">Precios</a></li><li><a href="./#clientes">Clientes</a></li><li><a href="precios.html#preguntas">Preguntas frecuentes</a></li></ul></div>
+      <div><h2>Para tu negocio</h2><ul><li><a href="panel.html">Iniciar sesión</a></li><li><a href="restablecer.html">Recuperar contraseña</a></li><li><a href="guia.html">Guía de uso</a></li><li><a href="./#contacto">Pedir una demo</a></li></ul></div>
+      <div><h2>Legal</h2><ul><li><a href="aviso-legal.html">Aviso legal</a></li><li><a href="privacidad.html">Privacidad</a></li><li><a href="cookies.html">Cookies</a></li><li><a href="accesibilidad.html">Accesibilidad</a></li></ul>
+        <button type="button" class="reducir-btn" data-reducir aria-pressed="false">Reducir animaciones</button></div>
     </div>
-    <div class="bajo"><span>© <span id="anio"></span> OnceMore · Javier Casero Hernández</span><span>Apple Wallet y Google Wallet son marcas de sus respectivos titulares.</span></div>
+    <div class="bajo"><span>© <span id="anio"></span> OnceMore. Javier Casero Hernández</span><span>Apple Wallet y Google Wallet son marcas de sus respectivos titulares.</span></div>
   </div>
 </footer>
-
-<div class="aviso-cookies vidrio" id="avisoCookies" hidden role="region" aria-label="Aviso de cookies">
-  <p>OnceMore no usa cookies de publicidad ni de análisis. Solo guardamos en tu navegador lo imprescindible para que funcione, como tu sesión. <a href="cookies.html">Más información</a></p>
-  <button class="btn primario" id="cerrarCookies" type="button">Entendido</button>
+<div class="aviso-cookies" id="avisoCookies" hidden role="region" aria-label="Aviso de cookies">
+  <p>OnceMore no usa cookies de publicidad ni de análisis: solo guarda en tu navegador lo imprescindible para funcionar. <a href="cookies.html">Más información</a></p>
+  <button class="btn btn-primario" id="cerrarCookies" type="button">Entendido</button>
 </div>
-
-<script src="sitio.js"></script>
-<script>
-(() => {
-  const raiz = document.documentElement;
-  // Botón «Reducir animaciones» (barra superior y pie)
-  const botonesReducir = document.querySelectorAll("[data-reducir]");
-  const pintarReducir = () => botonesReducir.forEach((b) => b.setAttribute("aria-pressed", String(raiz.classList.contains("reducir"))));
-  botonesReducir.forEach((b) => b.addEventListener("click", () => {
-    const activar = !raiz.classList.contains("reducir"); raiz.classList.toggle("reducir", activar);
-    try { activar ? localStorage.setItem("oncemore-reducir-animaciones", "1") : localStorage.removeItem("oncemore-reducir-animaciones"); } catch (e) {}
-    pintarReducir();
-  }));
-  pintarReducir();
-  // Cabecera más estrecha al bajar; profundidad en el héroe al hacer scroll; inclinación con el ratón
-  const sinMovimiento = () => raiz.classList.contains("reducir") || matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const cab = document.querySelector(".cab"), escena = document.querySelector(".escena"), heroe = document.querySelector(".heroe");
-  let pendiente = false;
-  addEventListener("scroll", () => { if (pendiente) return; pendiente = true; requestAnimationFrame(() => { pendiente = false;
-    cab.classList.toggle("compacta", scrollY > 40);
-    if (escena && !sinMovimiento()) escena.style.setProperty("--sc", Math.min(1, scrollY / Math.max(1, heroe.offsetHeight)).toFixed(3));
-  }); }, { passive: true });
-  if (escena && matchMedia("(pointer: fine)").matches) {
-    heroe.addEventListener("pointermove", (e) => { if (sinMovimiento()) return; const r = heroe.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
-      escena.style.transform = `perspective(1600px) rotateY(${(x * 7).toFixed(2)}deg) rotateX(${(-y * 5).toFixed(2)}deg)`; });
-    heroe.addEventListener("pointerleave", () => { escena.style.transform = ""; });
-  }
-  // Menú del móvil
-  const menuBtn = document.getElementById("menuBtn"), menu = document.getElementById("menuMovil");
-  const cerrarMenu = (foco) => { menu.hidden = true; menuBtn.setAttribute("aria-expanded", "false"); if (foco) menuBtn.focus(); };
-  menuBtn.addEventListener("click", () => { const abrir = menu.hidden; menu.hidden = !abrir; menuBtn.setAttribute("aria-expanded", String(abrir)); if (abrir) menu.querySelector("a").focus(); });
-  menu.addEventListener("click", (e) => { if (e.target.closest("a")) cerrarMenu(false); });
-  addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) cerrarMenu(true); });
-  addEventListener("resize", () => { if (innerWidth > 980 && !menu.hidden) cerrarMenu(false); });
-  // Al llegar a la vista, los avisos de las pantallas de bloqueo caen una sola vez
-  const piezas = document.querySelectorAll(".paso, .par");
-  if (!("IntersectionObserver" in window)) { piezas.forEach((p) => p.classList.add("visto")); return; }
-  const io = new IntersectionObserver((entradas) => entradas.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("visto"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px", threshold: .08 });
-  piezas.forEach((p) => io.observe(p));
-})();
-</script>
 </body>
 </html>
