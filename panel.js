@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "52";
+  const VERSION = "54";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -459,11 +459,38 @@
     document.querySelectorAll("#secciones button").forEach((b) => { if (b.dataset.vista === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     actualizarSelector();
     if (v === "plan") { $("planActual").textContent = "Cargando…"; rellenarAjustes(); }
-    if (v === "tarjeta") { $("msgAjustes").textContent = ""; $("msgPromo").textContent = ""; $("msgRegalo").textContent = ""; $("msgSocio").textContent = ""; rellenarAjustes(); pintarPromo(); pintarRegalos(); pintarSocios(); }
+    if (v === "tarjeta") { $("msgAjustes").textContent = ""; $("msgPromo").textContent = ""; $("msgRegalo").textContent = ""; $("msgSocio").textContent = ""; verApartado(apartadoActual, false); }
     if (v === "cuenta") pintarCuenta();
     window.scrollTo({ top: 0 });
   }
   document.querySelectorAll("#secciones button").forEach((b) => b.addEventListener("click", () => verVista(b.dataset.vista)));
+  // Vista «Tarjeta»: un apartado cada vez (Reglas · Promociones · Regalos · Socios); solo se carga el que se ve
+  const APARTADOS = { ajustes: () => rellenarAjustes(), promociones: () => pintarPromo(), regalos: () => pintarRegalos(), socios: () => { verSubSocio(subSocioActual); comprobarEnvios(); } };
+  let apartadoActual = "ajustes";
+  try { const a = sessionStorage.getItem("oncemore-apartado"); if (a && APARTADOS[a]) apartadoActual = a; } catch { /* sin almacenamiento */ }
+  const pestanasApartado = () => Array.from(document.querySelectorAll("#subTarjeta [role=tab]"));
+  function verApartado(a, foco) {
+    if (!APARTADOS[a]) a = "ajustes";
+    apartadoActual = a;
+    try { sessionStorage.setItem("oncemore-apartado", a); } catch { /* sin almacenamiento */ }
+    for (const b of pestanasApartado()) {
+      const si = b.dataset.panel === a;
+      b.setAttribute("aria-selected", String(si)); b.tabIndex = si ? 0 : -1;
+      $(b.dataset.panel).hidden = !si;
+      if (si && foco) b.focus();
+    }
+    APARTADOS[a]();
+  }
+  pestanasApartado().forEach((b, i, todas) => {
+    b.addEventListener("click", () => { if (b.dataset.panel !== apartadoActual) { verApartado(b.dataset.panel, false); window.scrollTo({ top: 0 }); } });
+    b.addEventListener("keydown", (ev) => {
+      const paso = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0;
+      const destino = paso ? todas[(i + paso + todas.length) % todas.length] : ev.key === "Home" ? todas[0] : ev.key === "End" ? todas[todas.length - 1] : null;
+      if (destino) { ev.preventDefault(); verApartado(destino.dataset.panel, true); }
+    });
+  });
+  // «Ver todas»: la lista completa con buscador ya está en Clientes (pestañas Regalos y Socios)
+  ["regaloTodas", "socioTodas"].forEach((id) => $(id).addEventListener("click", () => { verVista("clientes"); elegirModoLista($(id).dataset.modo); pintar(); }));
   // Aviso en «Clientes» si el pago bloquea altas o sellos (lo ven dueño y trabajador)
   async function comprobarPago(negocios) {
     const caja = $("avisoPago"); caja.hidden = true; caja.textContent = "";
@@ -674,7 +701,7 @@
       if (tipoElegido === "premio" && (s.value === "sesión" || !s.value)) { s.value = "visita"; p.value = "visitas"; }
     }
   }));
-  $("aNegocio").addEventListener("change", () => { rellenarAjustes(); if (vistaActual === "tarjeta") { pintarPromo(); pintarRegalos(); pintarSocios(); } });
+  $("aNegocio").addEventListener("change", () => { rellenarAjustes(); if (vistaActual === "tarjeta" && apartadoActual !== "ajustes") APARTADOS[apartadoActual](); });
   $("formAjustes").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const m = $("msgAjustes"); m.className = "msg ancho";
@@ -759,7 +786,7 @@
     try {
       const [[r], lista] = await Promise.all([
         leer(`rpc/resumen_regalo?p_negocio=${encodeURIComponent(n.id)}`),
-        leer(`tarjetas?select=serie,nombre_cliente,saldo_centimos,importe_centimos,caduca_en,baja_en,creado_en&negocio_id=eq.${encodeURIComponent(n.id)}&clase=eq.regalo&order=creado_en.desc&limit=20`),
+        leer(`tarjetas?select=serie,nombre_cliente,saldo_centimos,importe_centimos,caduca_en,baja_en,creado_en&negocio_id=eq.${encodeURIComponent(n.id)}&clase=eq.regalo&order=creado_en.desc&limit=6`),
       ]);
       if ((negocioPromo() || {}).id !== n.id) return;
       cif.textContent = ""; cif.hidden = !r || !r.emitidas;
@@ -769,8 +796,8 @@
         cifra("Saldo pendiente", euros(r.pendiente_centimos), "por gastar en tu negocio");
         cifra("Ya gastado", euros(r.cobrado_centimos), r.caducadas ? `${r.caducadas} ${r.caducadas === 1 ? "caducada" : "caducadas"}` : "");
       }
-      ul.textContent = ""; $("regaloLista").hidden = !lista.length;
-      for (const t of lista) {
+      ul.textContent = ""; $("regaloLista").hidden = !lista.length; $("regaloTodas").hidden = lista.length <= 5;
+      for (const t of lista.slice(0, 5)) {
         const li = document.createElement("li"), b = document.createElement("button"); b.type = "button";
         const estado = t.baja_en ? "anulada" : regaloCaducado(t) ? "caducada" : t.saldo_centimos === 0 ? "gastada" : "";
         if (estado) li.className = "gastada";
@@ -852,16 +879,16 @@
     const n = negocioPromo(); if (!n) return;
     const ul = $("socioUl");
     try {
-      const lista = await leer(`tarjetas?select=serie,nombre_cliente,numero_socio,modalidad,caduca_en,baja_en,creado_en&negocio_id=eq.${encodeURIComponent(n.id)}&clase=eq.socio&order=creado_en.desc&limit=20`);
+      const lista = await leer(`tarjetas?select=serie,nombre_cliente,numero_socio,modalidad,caduca_en,baja_en,creado_en,correo_estado&negocio_id=eq.${encodeURIComponent(n.id)}&clase=eq.socio&order=creado_en.desc&limit=6`);
       if ((negocioPromo() || {}).id !== n.id) return;
-      ul.textContent = ""; $("socioLista").hidden = !lista.length;
-      for (const t of lista) {
+      ul.textContent = ""; $("socioLista").hidden = !lista.length; $("socioTodas").hidden = lista.length <= 5;
+      for (const t of lista.slice(0, 5)) {
         const li = document.createElement("li"), b = document.createElement("button"); b.type = "button";
         const estado = t.baja_en ? "baja" : cuotaVencida(t) ? "vencida" : "al día";
         if (estado !== "al día") li.className = "gastada";
         b.append(Object.assign(document.createElement("span"), { className: "nom", textContent: t.baja_en ? "Socio dado de baja" : t.nombre_cliente }),
           Object.assign(document.createElement("span"), { className: "estado-socio", textContent: estado }),
-          Object.assign(document.createElement("span"), { className: "sub", textContent: `nº ${numSocio(t.numero_socio)}${t.modalidad ? ` · ${t.modalidad}` : ""} · hasta ${fechaCortaES(t.caduca_en)}` }));
+          Object.assign(document.createElement("span"), { className: "sub", textContent: `nº ${numSocio(t.numero_socio)}${t.modalidad ? ` · ${t.modalidad}` : ""} · hasta ${fechaCortaES(t.caduca_en)}${ESTADO_CORREO[t.correo_estado] ? ` · ${ESTADO_CORREO[t.correo_estado]}` : ""}` }));
         b.onclick = () => mostrarFicha(t.serie);
         li.appendChild(b); ul.appendChild(li);
       }
@@ -871,25 +898,385 @@
     ev.preventDefault();
     const n = negocioPromo(), m = $("msgSocio"); if (!n) return;
     const nombre = $("sNombre").value.trim().replace(/\s+/g, " "), modalidad = $("sModalidad").value.trim().replace(/\s+/g, " ");
-    const meses = Number($("sMeses").value);
+    const meses = Number($("sMeses").value), correo = $("sCorreo").value.trim().toLowerCase();
     m.className = "msg ancho error";
     if (nombre.length < 2) { m.textContent = MENSAJES.falta_nombre; $("sNombre").focus(); return; }
+    if (correo && !RE_CORREO.test(correo)) { m.textContent = TEXTO_SOCIOS.correo_no_valido; $("sCorreo").focus(); return; }
     $("crearSocio").disabled = true; m.className = "msg ancho"; m.textContent = "Dando de alta al socio…";
     try {
-      const d = await llamarFuncion("socio", { accion: "emitir", negocio_id: n.id, nombre, modalidad: modalidad || null, meses });
-      m.className = "msg ancho ok"; m.textContent = `${nombre} es el socio nº ${numSocio(d.numero_socio)}, al día hasta el ${fechaLargaES(d.caduca_en)}.`;
-      $("sNombre").value = ""; $("sModalidad").value = modalidad;
-      await mostrarEnlaceRegalo({ ...d, socio: true, para: nombre, negocio: n.nombre }, true);
+      const d = await llamarFuncion("socio", { accion: "emitir", negocio_id: n.id, nombre, modalidad: modalidad || null, meses, correo: correo || null });
+      m.className = "msg ancho ok"; m.textContent = `${nombre} es el socio nº ${numSocio(d.numero_socio)}, al día hasta el ${fechaLargaES(d.caduca_en)}.${d.correo ? ` Le enviamos el carnet a ${correo}.` : ""}`;
+      $("sNombre").value = ""; $("sCorreo").value = ""; $("sModalidad").value = modalidad;
+      if (d.correo) enviarCorreos(n); else await mostrarEnlaceRegalo({ ...d, socio: true, para: nombre, negocio: n.nombre }, true);
       pintarSocios();
       haySocios = true; $("btnPuerta").hidden = false;
       if (modoLista === "socios") pintar();
     } catch (e) {
       m.className = "msg ancho error";
       m.textContent = e.message === "suscripcion_inactiva" ? "No se pueden dar de alta socios con un pago pendiente o la suscripción pausada. Revisa «Plan y pagos»."
-        : MENSAJES[e.message] || "No se pudo dar de alta: " + e.message;
+        : TEXTO_SOCIOS[e.message] || MENSAJES[e.message] || "No se pudo dar de alta: " + e.message;
     }
     finally { $("crearSocio").disabled = false; }
   });
+
+  // ── Carnets de socio: sub-apartados (un socio · una lista · partidos y eventos) ──
+  const RE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const ESTADO_CORREO = { pendiente: "correo por enviar", enviando: "enviando correo", enviado: "carnet enviado", error: "correo no enviado" };
+  const TEXTO_SOCIOS = {
+    correo_no_valido: "Ese correo no parece válido. Revísalo.",
+    demasiadas_listas: "Ya has subido 3 listas hoy. Si falta alguien, dalo de alta en «Un socio» o prueba mañana.",
+    suscripcion_inactiva: "No se pueden dar de alta socios con un pago pendiente o la suscripción pausada. Revisa «Plan y pagos».",
+    smtp_sin_configurar: "El envío de correos no está disponible ahora mismo. Escríbenos a javier@marwanai.com.",
+    demasiados_enlaces: "A este socio ya se le han enviado 5 enlaces hoy. Prueba mañana.",
+    fecha_no_valida: "Pon un día y una hora de hoy en adelante (como mucho dentro de un año).",
+    demasiados_eventos: "Has creado muchos eventos hoy. Prueba mañana.",
+    evento_no_encontrado: "Ese evento ya no existe: puede que se haya anulado.",
+    falta_nombre: "Escribe el nombre (al menos 2 letras).",
+    texto_demasiado_largo: "El texto es demasiado largo (como mucho 60 letras).",
+  };
+  function textoCorreoSocio(t) {
+    if (!t.correo) return "";
+    if (t.correo_estado === "enviado") return ` · carnet enviado a ${t.correo}`;
+    if (t.correo_estado === "error") return ` · no se pudo enviar a ${t.correo}`;
+    if (t.correo_estado === "pendiente" || t.correo_estado === "enviando") return ` · carnet por enviar a ${t.correo}`;
+    return ` · ${t.correo}`;
+  }
+  // RPC que devuelve el motivo del error de la base de datos (y su detalle, p. ej. «caben 12»)
+  async function rpcDatos(fn, args) {
+    if (!(await asegurarSesion())) throw new Error("sin_sesion");
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: "POST", headers: { ...cabeceras(), "content-type": "application/json" }, body: JSON.stringify(args) });
+    const d = await r.json().catch(() => null);
+    if (r.status === 401) throw new Error("sin_sesion");
+    if (!r.ok) { const e = new Error((d && d.message) || `HTTP ${r.status}`); e.detalle = d && d.details; throw e; }
+    return d;
+  }
+
+  let subSocioActual = "alta";
+  try { const a = sessionStorage.getItem("oncemore-sub-socio"); if (["alta", "lista", "eventos"].includes(a)) subSocioActual = a; } catch { /* sin almacenamiento */ }
+  const pestanasSocio = () => Array.from(document.querySelectorAll("#pestanasSocio [role=tab]"));
+  function verSubSocio(sub, foco) {
+    subSocioActual = sub;
+    try { sessionStorage.setItem("oncemore-sub-socio", sub); } catch { /* sin almacenamiento */ }
+    for (const b of pestanasSocio()) {
+      const si = b.dataset.sub === sub;
+      b.setAttribute("aria-selected", String(si)); b.tabIndex = si ? 0 : -1;
+      $(b.getAttribute("aria-controls")).hidden = !si;
+      if (si && foco) b.focus();
+    }
+    if (sub === "alta") pintarSocios();
+    if (sub === "eventos") pintarEventos();
+  }
+  pestanasSocio().forEach((b, i, todas) => {
+    b.addEventListener("click", () => { if (b.dataset.sub !== subSocioActual) verSubSocio(b.dataset.sub); });
+    b.addEventListener("keydown", (ev) => {
+      const paso = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0;
+      const destino = paso ? todas[(i + paso + todas.length) % todas.length] : ev.key === "Home" ? todas[0] : ev.key === "End" ? todas[todas.length - 1] : null;
+      if (destino) { ev.preventDefault(); verSubSocio(destino.dataset.sub, true); }
+    });
+  });
+
+  // ── Alta por lista: pegar o subir un CSV, revisar y confirmar ──
+  // Cada línea: lo que va antes del correo es el nombre (aunque venga en dos columnas: nombre y apellidos)
+  // y lo primero que va después, la modalidad. Las líneas de cabecera («Nombre;Correo») se saltan.
+  function partirLinea(l, sep) {
+    const celdas = []; let cur = "", comillas = false;
+    for (let i = 0; i < l.length; i++) {
+      const c = l[i];
+      if (comillas) { if (c === '"') { if (l[i + 1] === '"') { cur += '"'; i++; } else comillas = false; } else cur += c; }
+      else if (c === '"' && !cur.trim()) { comillas = true; cur = ""; }
+      else if (c === sep) { celdas.push(cur); cur = ""; }
+      else cur += c;
+    }
+    celdas.push(cur);
+    return celdas.map((x) => x.replace(/\s+/g, " ").trim());
+  }
+  const CABECERA = /^(n[uú]mero|n[º°o]\.?|nombre|nombres?\s+y\s+apellidos|apellidos|name|socio|correo|e-?mail|mail|modalidad|cuota|tipo)$/i;
+  function leerLista(texto) {
+    const lineas = texto.replace(/^\uFEFF/, "").split(/\r\n|\r|\n/).map((l) => l.trim()).filter(Boolean);
+    const filas = [], vistos = new Set();
+    lineas.forEach((l, n) => {
+      const sep = l.includes("\t") ? "\t" : l.includes(";") ? ";" : ",";
+      const celdas = partirLinea(l, sep);
+      const iC = celdas.findIndex((c) => c.includes("@"));
+      if (iC < 0 && celdas.filter(Boolean).every((c) => CABECERA.test(c))) return;
+      let nombre, correo = null, modalidad = null;
+      if (iC >= 0) {
+        nombre = celdas.slice(0, iC).filter(Boolean).join(" ");
+        correo = celdas[iC].replace(/^mailto:/i, "").replace(/^<|>$/g, "").trim().toLowerCase();
+        modalidad = celdas.slice(iC + 1).find(Boolean) || null;
+      } else {
+        const llenas = celdas.filter(Boolean); nombre = llenas[0] || ""; modalidad = llenas[1] || null;
+      }
+      const f = { linea: n + 1, nombre, correo, modalidad, motivo: "" };
+      if (nombre.length < 2) f.motivo = "Falta el nombre";
+      else if (nombre.length > 60) f.motivo = "Nombre de más de 60 letras";
+      else if (modalidad && modalidad.length > 40) f.motivo = "Modalidad de más de 40 letras";
+      else if (correo && (correo.length > 200 || !RE_CORREO.test(correo))) f.motivo = "Correo no válido";
+      else if (correo && vistos.has(correo)) f.motivo = "Correo repetido en la lista";
+      if (correo && !f.motivo) vistos.add(correo);
+      filas.push(f);
+    });
+    return filas;
+  }
+  let listaRevisada = null;
+  const contarLineas = () => { const n = $("lTexto").value.split(/\r\n|\r|\n/).filter((l) => l.trim()).length; $("lContador").textContent = n ? `${n} ${n === 1 ? "línea" : "líneas"}` : ""; };
+  $("lTexto").addEventListener("input", () => { contarLineas(); $("revision").hidden = true; listaRevisada = null; });
+  $("lArchivo").addEventListener("change", async () => {
+    const f = $("lArchivo").files && $("lArchivo").files[0]; if (!f) return;
+    const m = $("msgLista");
+    if (f.size > 1024 * 1024) { m.className = "msg ancho error"; m.textContent = "El archivo es demasiado grande (más de 1 MB)."; return; }
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    // Excel en Windows guarda los CSV en «ANSI» (Windows-1252), no en UTF-8: si no es UTF-8 válido, se lee así
+    let texto;
+    try { texto = new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { texto = new TextDecoder("windows-1252").decode(bytes); }
+    $("lTexto").value = texto; contarLineas(); $("revision").hidden = true; listaRevisada = null;
+    $("lArchivoNombre").textContent = f.name; m.className = "msg ancho"; m.textContent = "";
+    $("lArchivo").value = "";
+  });
+  function celda(tr, texto, motivo) { const td = document.createElement("td"); td.textContent = texto || "—"; if (motivo) td.append(Object.assign(document.createElement("span"), { className: "motivo", textContent: motivo })); tr.appendChild(td); }
+  $("formLista").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const m = $("msgLista"); m.className = "msg ancho error";
+    const filas = leerLista($("lTexto").value);
+    if (!filas.length) { m.textContent = "Pega la lista o sube un archivo: una persona por línea, con su nombre y su correo."; $("lTexto").focus(); return; }
+    if (filas.length > 2000) { m.textContent = `La lista tiene ${filas.length} líneas: como mucho 2000 cada vez. Pártela en varias.`; return; }
+    if (!$("lPermiso").checked) { m.textContent = "Marca la casilla para confirmar que tienes permiso para enviarles el carnet."; $("lPermiso").focus(); return; }
+    m.className = "msg ancho"; m.textContent = "";
+    const buenas = filas.filter((f) => !f.motivo), malas = filas.filter((f) => f.motivo), sinCorreo = buenas.filter((f) => !f.correo).length;
+    listaRevisada = buenas;
+    const res = $("revResumen"); res.textContent = "";
+    res.append(Object.assign(document.createElement("b"), { textContent: `${buenas.length} ${buenas.length === 1 ? "socio listo" : "socios listos"} para dar de alta.` }));
+    if (buenas.length) res.append(` ${buenas.length - sinCorreo} ${buenas.length - sinCorreo === 1 ? "recibirá" : "recibirán"} el carnet por correo.`);
+    if (sinCorreo) res.append(` ${sinCorreo} sin correo: tendrás que pasarles el enlace tú desde su ficha.`);
+    if (malas.length) res.append(" ", Object.assign(document.createElement("span"), { className: "error-texto", textContent: `${malas.length} ${malas.length === 1 ? "línea tiene" : "líneas tienen"} fallos y no se ${malas.length === 1 ? "dará" : "darán"} de alta (en rojo).` }));
+    const tb = $("revFilas"); tb.textContent = "";
+    const mostrar = malas.concat(buenas).slice(0, 200);
+    for (const f of mostrar) {
+      const tr = document.createElement("tr"); if (f.motivo) tr.className = "mal";
+      celda(tr, String(f.linea)); celda(tr, f.nombre, f.motivo); celda(tr, f.correo || "sin correo"); celda(tr, f.modalidad || $("lModalidad").value.trim() || "");
+      tb.appendChild(tr);
+    }
+    $("revMas").hidden = filas.length <= mostrar.length; $("revMas").textContent = `Y ${filas.length - mostrar.length} más.`;
+    const meses = Number($("lMeses").value);
+    $("confirmarLista").textContent = buenas.length ? `Dar de alta a ${buenas.length} ${buenas.length === 1 ? "socio" : "socios"} (cuota de ${meses === 12 ? "1 año" : `${meses} ${meses === 1 ? "mes" : "meses"}`})` : "No hay nadie que dar de alta";
+    $("confirmarLista").disabled = !buenas.length; $("msgConfirmar").textContent = "";
+    $("revision").hidden = false; $("revision").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("cambiarLista").addEventListener("click", () => { $("revision").hidden = true; listaRevisada = null; $("lTexto").focus(); });
+  $("confirmarLista").addEventListener("click", async () => {
+    const n = negocioPromo(), m = $("msgConfirmar"); if (!n || !listaRevisada || !listaRevisada.length) return;
+    const btn = $("confirmarLista"); btn.disabled = true; $("cambiarLista").disabled = true;
+    m.className = "msg"; m.textContent = "Dando de alta…";
+    try {
+      const filas = listaRevisada.map((f) => ({ nombre: f.nombre, correo: f.correo, modalidad: f.modalidad }));
+      const res = await rpcDatos("importar_socios", { p_negocio: n.id, p_filas: filas, p_meses: Number($("lMeses").value), p_modalidad: $("lModalidad").value.trim() || null });
+      const ok = res.filter((r) => r.resultado === "ok"), no = res.filter((r) => r.resultado !== "ok");
+      const conCorreo = ok.filter((r) => r.correo).length;
+      haySocios = haySocios || ok.length > 0; if (ok.length) $("btnPuerta").hidden = false;
+      $("lTexto").value = ""; contarLineas(); $("lPermiso").checked = false; $("lArchivoNombre").textContent = "En Excel: Archivo › Guardar como › CSV.";
+      $("revision").hidden = true; listaRevisada = null;
+      const ml = $("msgLista"); ml.className = "msg ancho ok";
+      ml.textContent = `${ok.length} ${ok.length === 1 ? "socio dado de alta" : "socios dados de alta"}${ok.length ? ` (nº ${numSocio(Math.min(...ok.map((r) => r.numero_socio)))} a ${numSocio(Math.max(...ok.map((r) => r.numero_socio)))})` : ""}.`
+        + (no.length ? ` ${no.length} no: ${no.slice(0, 5).map((r) => `${r.nombre || "línea " + r.fila} (${r.resultado === "correo_repetido" ? "su correo ya es de otro socio" : "datos no válidos"})`).join(", ")}${no.length > 5 ? "…" : ""}.` : "");
+      if (modoLista === "socios") pintar();
+      if (conCorreo) enviarCorreos(n);
+    } catch (e) {
+      m.className = "msg error";
+      if (e.message === "limite_tarjetas") {
+        const caben = Number(String(e.detalle || "").replace(/\D/g, "")) || 0;
+        m.textContent = `No caben en tu plan: ${caben ? `solo puedes dar de alta ${caben} ${caben === 1 ? "socio" : "socios"} más` : "no te quedan tarjetas libres"}. Sube de plan en «Plan y pagos» o quita líneas. No se ha dado de alta a nadie.`;
+      } else m.textContent = TEXTO_SOCIOS[e.message] || MENSAJES[e.message] || "No se pudo dar de alta la lista: " + e.message;
+    } finally { btn.disabled = false; $("cambiarLista").disabled = false; }
+  });
+
+  // ── Envío de los carnets por correo: el panel va pidiendo tandas al servidor y enseña el progreso ──
+  let enviando = false;
+  function pintarEnvio(titulo, detalle, progreso, mal) {
+    const caja = $("envioCorreos"); caja.hidden = false; caja.classList.toggle("mal", !!mal);
+    $("envioTitulo").textContent = titulo; $("envioDetalle").textContent = detalle || "";
+    $("envioBarra").style.width = `${Math.round(Math.max(0, Math.min(1, progreso)) * 100)}%`;
+    $("envioBarra").parentElement.hidden = progreso == null;
+  }
+  async function comprobarEnvios() {
+    const n = negocioPromo(); if (!n || enviando) return;
+    try {
+      const [r] = await rpcDatos("resumen_correos", { p_negocio: n.id });
+      if ((negocioPromo() || {}).id !== n.id || enviando) return;
+      const pend = Number(r.pendientes), err = Number(r.errores);
+      $("envioSeguir").hidden = !pend; $("envioErrores").hidden = !err;
+      if (pend) pintarEnvio(`Quedan ${pend} ${pend === 1 ? "carnet" : "carnets"} por enviar`, "El envío se paró a medias (se cerró el panel o se cortó la conexión). Pulsa para seguir.", null, false);
+      else if (err) pintarEnvio(`${err} ${err === 1 ? "carnet no se pudo enviar" : "carnets no se pudieron enviar"}`, "Revisa sus correos y vuelve a enviarlos.", null, true);
+      else $("envioCorreos").hidden = true;
+    } catch { /* sin conexión: no se enseña nada */ }
+  }
+  const avisoSalida = (ev) => { ev.preventDefault(); ev.returnValue = ""; };
+  async function enviarCorreos(n) {
+    if (enviando) return;
+    enviando = true; window.addEventListener("beforeunload", avisoSalida);
+    $("envioSeguir").hidden = true; $("envioErrores").hidden = true;
+    let total = 0, hechos = 0, fallos = 0, final = null;
+    try {
+      const [r] = await rpcDatos("resumen_correos", { p_negocio: n.id });
+      total = Number(r.pendientes);
+      pintarEnvio("Enviando carnets por correo", `0 de ${total} · no cierres esta pestaña`, 0);
+      for (let vuelta = 0; vuelta < 300; vuelta++) {
+        const d = await llamarFuncion("socio", { accion: "enviar_correos", negocio_id: n.id });
+        hechos += d.enviados; fallos += d.errores; total = Math.max(total, hechos + fallos + d.pendientes);
+        pintarEnvio("Enviando carnets por correo", `${hechos + fallos} de ${total}${fallos ? ` · ${fallos} con error` : ""} · no cierres esta pestaña`, (hechos + fallos) / (total || 1));
+        final = d;
+        if (d.parado || !d.pendientes || (d.enviados === 0 && d.errores === 0)) break;
+      }
+      if (final && final.parado) {
+        pintarEnvio("El servidor de correo está rechazando los envíos", `Enviados ${hechos}. Quedan ${final.pendientes}. Prueba a seguir dentro de un rato.`, (hechos + fallos) / (total || 1), true);
+        $("envioSeguir").hidden = false;
+      } else if (final && final.pendientes) {
+        pintarEnvio(`Enviados ${hechos}. Quedan ${final.pendientes}`, "Otro envío los está mandando ahora mismo o se pararon: pulsa para seguir.", (hechos + fallos) / (total || 1), false);
+        $("envioSeguir").hidden = false;
+      } else {
+        const err = final ? final.total_errores : fallos;
+        pintarEnvio(hechos ? `Carnets enviados: ${hechos}` : "No había carnets por enviar", err ? `${err} ${err === 1 ? "no se pudo enviar" : "no se pudieron enviar"}: revisa sus correos.` : "Cada socio tiene en su correo el enlace para guardar el carnet (vale 30 días).", 1, !!err);
+        $("envioErrores").hidden = !err;
+        if (vistaActual !== "tarjeta") aviso(hechos ? `Carnet enviado por correo${hechos > 1 ? ` a ${hechos} socios` : ""}.` : "No se pudo enviar el carnet por correo.", hechos ? "ok" : "error");
+      }
+    } catch (e) {
+      const txt = TEXTO_SOCIOS[e.message] || MENSAJES[e.message] || "Se ha cortado la conexión.";
+      pintarEnvio("El envío se ha parado", `${hechos ? `Enviados ${hechos}. ` : ""}${txt}`, total ? (hechos + fallos) / total : null, true);
+      $("envioSeguir").hidden = e.message === "smtp_sin_configurar";
+      if (vistaActual !== "tarjeta") aviso(`No se pudo enviar el carnet por correo: ${txt}`, "error");
+    } finally {
+      enviando = false; window.removeEventListener("beforeunload", avisoSalida);
+      if (subSocioActual === "alta" && vistaActual === "tarjeta") pintarSocios();
+    }
+  }
+  $("envioSeguir").addEventListener("click", () => { const n = negocioPromo(); if (n) enviarCorreos(n); });
+  // Los que fallaron: se abren en Clientes › Socios con el buscador puesto en sus nombres no sirve para varios,
+  // así que se listan aquí mismo con botón para reintentar
+  $("envioErrores").addEventListener("click", async () => {
+    const n = negocioPromo(); if (!n) return;
+    try {
+      const filas = await leer(`tarjetas?select=serie,nombre_cliente,correo,correo_error&negocio_id=eq.${encodeURIComponent(n.id)}&clase=eq.socio&baja_en=is.null&correo_estado=eq.error&order=numero_socio&limit=100`);
+      const caja = $("envioCorreos"); let ul = caja.querySelector("ul.fallidos");
+      if (!ul) { ul = document.createElement("ul"); ul.className = "fallidos lista-regalos"; caja.appendChild(ul); }
+      ul.textContent = "";
+      for (const t of filas) {
+        const li = document.createElement("li"), b = document.createElement("button"); b.type = "button";
+        b.append(Object.assign(document.createElement("span"), { className: "nom", textContent: t.nombre_cliente }),
+          Object.assign(document.createElement("span"), { className: "sub", textContent: `${t.correo}${t.correo_error ? ` · ${t.correo_error.slice(0, 80)}` : ""}` }));
+        b.onclick = () => mostrarFicha(t.serie);
+        li.appendChild(b); ul.appendChild(li);
+      }
+      const reintentar = document.createElement("button"); reintentar.type = "button"; reintentar.className = "btn ver-todas"; reintentar.textContent = "Volver a enviarlos todos";
+      reintentar.onclick = async () => {
+        reintentar.disabled = true;
+        for (const t of filas) { try { await rpcDatos("enviar_carnet_correo", { p_serie: t.serie, p_correo: null }); } catch { /* ese se queda con error */ } }
+        ul.remove(); enviarCorreos(n);
+      };
+      const li = document.createElement("li"); li.appendChild(reintentar); ul.appendChild(li);
+      $("envioErrores").hidden = true;
+    } catch (e) { aviso("No se pudo cargar la lista: " + e.message, "error"); }
+  });
+  // Desde la ficha: enviar (o reenviar) el carnet por correo, con la posibilidad de corregir el correo
+  async function enviarCarnetPorCorreo(t) {
+    const txt = prompt(`¿A qué correo enviamos el carnet de ${t.nombre_cliente}?`, t.correo || "");
+    if (txt == null) return;
+    const correo = txt.trim().toLowerCase();
+    if (!RE_CORREO.test(correo)) { aviso(TEXTO_SOCIOS.correo_no_valido, "error"); return; }
+    try {
+      await rpcDatos("enviar_carnet_correo", { p_serie: t.serie, p_correo: correo });
+      aviso(`Enviando el carnet a ${correo}…`);
+      await enviarCorreos({ id: t.negocio_id });
+      mostrarFicha(t.serie);
+    } catch (e) { aviso(TEXTO_SOCIOS[e.message] || MENSAJES[e.message] || "No se pudo enviar: " + e.message, "error"); }
+  }
+
+  // ── Partidos y eventos: el carnet enseña el próximo; en la puerta, una entrada por evento ──
+  let eventoEditando = null;
+  const fmtDia = (d) => d.toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "");
+  const fmtHora = (d) => d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  const dosCifras = (x) => String(x).padStart(2, "0");
+  const fechaInput = (d) => `${d.getFullYear()}-${dosCifras(d.getMonth() + 1)}-${dosCifras(d.getDate())}`;
+  function filaEvento(e, ul, pasado) {
+    const d = new Date(e.empieza_en), li = document.createElement("li"); if (e.en_curso) li.className = "curso";
+    const f = document.createElement("span"); f.className = "fecha";
+    f.append(Object.assign(document.createElement("b"), { textContent: String(d.getDate()) }), d.toLocaleDateString("es-ES", { month: "short" }).replace(/\./g, ""));
+    const nom = Object.assign(document.createElement("span"), { className: "nom", textContent: e.nombre });
+    if (e.en_curso) nom.append(Object.assign(document.createElement("span"), { className: "ahora", textContent: "ahora" }));
+    const entradas = Number(e.entradas);
+    const sub = Object.assign(document.createElement("span"), { className: "sub", textContent: `${fmtDia(d)} · ${fmtHora(d)}${e.lugar ? ` · ${e.lugar}` : ""}${entradas || pasado || e.en_curso ? ` · ${entradas} ${entradas === 1 ? "entrada" : "entradas"}` : ""}` });
+    li.append(f, nom, sub);
+    if (!pasado) {
+      const acc = document.createElement("span"); acc.className = "acc";
+      const ed = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: "Cambiar" });
+      ed.setAttribute("aria-label", `Cambiar ${e.nombre}`); ed.onclick = () => editarEvento(e);
+      const an = Object.assign(document.createElement("button"), { type: "button", className: "btn peligro", textContent: "Anular" });
+      an.setAttribute("aria-label", `Anular ${e.nombre}`); an.onclick = () => anularEvento(e, an);
+      acc.append(ed, an); li.appendChild(acc);
+    }
+    ul.appendChild(li);
+  }
+  async function pintarEventos() {
+    const n = negocioPromo(); if (!n) return;
+    $("eDia").min = fechaInput(new Date());
+    try {
+      const lista = await rpcDatos("eventos_negocio", { p_negocio: n.id });
+      if ((negocioPromo() || {}).id !== n.id) return;
+      const corte = Date.now() - 6 * 3600 * 1000;
+      const proximos = lista.filter((e) => Date.parse(e.empieza_en) > corte || e.en_curso);
+      const pasados = lista.filter((e) => !(Date.parse(e.empieza_en) > corte || e.en_curso)).reverse();
+      const ul = $("eventosUl"), up = $("eventosPasadosUl"); ul.textContent = ""; up.textContent = "";
+      proximos.forEach((e) => filaEvento(e, ul, false)); pasados.slice(0, 30).forEach((e) => filaEvento(e, up, true));
+      $("eventosLista").hidden = !lista.length;
+      ul.previousElementSibling.hidden = !proximos.length;
+      $("eventosPasados").hidden = !pasados.length;
+    } catch { $("eventosLista").hidden = true; }
+  }
+  function editarEvento(e) {
+    const d = new Date(e.empieza_en);
+    eventoEditando = e.id;
+    $("eNombre").value = e.nombre; $("eLugar").value = e.lugar || ""; $("eDia").value = fechaInput(d); $("eHora").value = `${dosCifras(d.getHours())}:${dosCifras(d.getMinutes())}`;
+    $("guardarEvento").textContent = "Guardar los cambios"; $("cancelarEvento").hidden = false; $("msgEvento").textContent = "";
+    $("formEvento").scrollIntoView({ behavior: "smooth", block: "start" }); $("eNombre").focus();
+  }
+  function limpiarEvento() {
+    eventoEditando = null; $("eNombre").value = ""; $("eLugar").value = ""; $("eDia").value = "";
+    $("guardarEvento").textContent = "Crear el evento"; $("cancelarEvento").hidden = true;
+  }
+  $("cancelarEvento").addEventListener("click", () => { limpiarEvento(); $("msgEvento").textContent = ""; });
+  $("formEvento").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const n = negocioPromo(), m = $("msgEvento"); if (!n) return;
+    const nombre = $("eNombre").value.trim().replace(/\s+/g, " "), lugar = $("eLugar").value.trim().replace(/\s+/g, " ");
+    const dia = $("eDia").value, hora = $("eHora").value;
+    m.className = "msg ancho error";
+    if (nombre.length < 2) { m.textContent = TEXTO_SOCIOS.falta_nombre; $("eNombre").focus(); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) { m.textContent = "Elige el día."; $("eDia").focus(); return; }
+    if (!/^\d{2}:\d{2}$/.test(hora)) { m.textContent = "Pon la hora a la que empieza."; $("eHora").focus(); return; }
+    const [a, me, di] = dia.split("-").map(Number), [h, mi] = hora.split(":").map(Number);
+    const cuando = new Date(a, me - 1, di, h, mi);
+    if (cuando.getTime() < Date.now() - 6 * 3600 * 1000) { m.textContent = TEXTO_SOCIOS.fecha_no_valida; $("eDia").focus(); return; }
+    $("guardarEvento").disabled = true; m.className = "msg ancho"; m.textContent = "Guardando…";
+    const editando = eventoEditando;
+    try {
+      await llamarFuncion("socio", editando
+        ? { accion: "evento", op: "editar", id: editando, nombre, empieza_en: cuando.toISOString(), lugar: lugar || null }
+        : { accion: "evento", op: "crear", negocio_id: n.id, nombre, empieza_en: cuando.toISOString(), lugar: lugar || null });
+      limpiarEvento();
+      m.className = "msg ancho ok";
+      m.textContent = `${editando ? "Evento cambiado" : "Evento creado"}: ${nombre}, ${fmtDia(cuando)} a las ${fmtHora(cuando)}. Los carnets de tus socios se actualizan solos en unos minutos.`;
+      await pintarEventos();
+    } catch (e) { m.className = "msg ancho error"; m.textContent = TEXTO_SOCIOS[e.message] || MENSAJES[e.message] || "No se pudo guardar: " + e.message; }
+    finally { $("guardarEvento").disabled = false; }
+  });
+  async function anularEvento(e, btn) {
+    if (!confirm(`¿Anular «${e.nombre}»?\n\nDeja de salir en los carnets. Las entradas que ya se hayan registrado se guardan.`)) return;
+    btn.disabled = true;
+    try {
+      await llamarFuncion("socio", { accion: "evento", op: "anular", id: e.id });
+      if (eventoEditando === e.id) limpiarEvento();
+      aviso(`«${e.nombre}» anulado.`, "ok");
+      await pintarEventos();
+    } catch (err) { btn.disabled = false; aviso(TEXTO_SOCIOS[err.message] || MENSAJES[err.message] || "No se pudo anular: " + err.message, "error"); }
+  }
 
   // ── Bienvenida con sello ──
   function bienvenida() {
@@ -1014,6 +1401,11 @@
       .formatToParts(d || new Date()).forEach((x) => { p[x.type] = x.value; });
     return `${p.year}-${p.month}-${p.day}`;
   };
+  // Con un partido o evento en curso (de 6 h antes a 6 h después de su hora), cada socio entra una vez
+  // en ese evento; sin evento, una vez al día. «Periodo» es eso: el evento en curso o el día.
+  const eventoActivo = () => { const e = puerta && puerta.evento, t = Date.now(); return e && Date.parse(e.desde) <= t && t <= Date.parse(e.hasta) ? e : null; };
+  const clavePeriodo = () => { const e = eventoActivo(); return e ? `e${e.id}` : diaMadrid(); };
+  const mismoPeriodo = (iso) => { const e = eventoActivo(), t = Date.parse(iso); return e ? Date.parse(e.desde) <= t && t <= Date.parse(e.hasta) : diaMadrid(new Date(iso)) === diaMadrid(); };
   const horaMadrid = (iso) => new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
   const usuarioActual = () => { try { return JSON.parse(atob(sesion.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub || null; } catch { return null; } };
   const leerLocal = (clave, defecto) => { try { const v = JSON.parse(localStorage.getItem(clave) || "null"); return v == null ? defecto : v; } catch { return defecto; } };
@@ -1059,7 +1451,8 @@
     const aviso = puerta.sinSesion ? "Sesión caducada" : puerta.pagoPendiente ? "Pago pendiente" : "";
     red.classList.toggle("sin-red", !!aviso || !puerta.enLinea || n > 0);
     red.textContent = aviso || (puerta.enLinea ? (n ? `Subiendo ${n} entrada${n === 1 ? "" : "s"}…` : "En línea") : `Sin conexión${n ? ` · ${n} pendiente${n === 1 ? "" : "s"}` : ""}`);
-    $("puertaCuenta").textContent = `${puerta.hoy} entrada${puerta.hoy === 1 ? "" : "s"} hoy`;
+    const ev = eventoActivo();
+    $("puertaCuenta").textContent = `${puerta.hoy} entrada${puerta.hoy === 1 ? "" : "s"} ${ev ? `· ${ev.nombre}` : "hoy"}`;
   }
   const textoPuerta = (t) => { if (puerta && !puerta.resultadoVisible) $("puertaMsg").textContent = t; };
   // Mensaje de reposo: los avisos importantes (sesión, pago, lista guardada) no se pisan con «Apunta al QR»
@@ -1070,30 +1463,34 @@
 
   // Cuenta las entradas de hoy de la lista y añade las que están en la cola sin subir
   function prepararLista(mapa) {
-    const hoy = diaMadrid();
     for (const p of misPendientes()) {
       const s = p.negocio === puerta.negocio.id && mapa.get(p.serie);
-      if (s && !s.entrada && diaMadrid(new Date(p.cuando)) === hoy) s.entrada = p.cuando;
+      if (s && !s.entrada && mismoPeriodo(p.cuando)) s.entrada = p.cuando;
     }
     let entradas = 0;
-    mapa.forEach((s) => { if (s.entrada && diaMadrid(new Date(s.entrada)) === hoy) entradas++; else s.entrada = null; });
-    puerta.lista = mapa; puerta.hoy = entradas; puerta.diaLista = hoy;
+    mapa.forEach((s) => { if (s.entrada && mismoPeriodo(s.entrada)) entradas++; else s.entrada = null; });
+    puerta.lista = mapa; puerta.hoy = entradas; puerta.diaLista = clavePeriodo();
   }
 
   // Descarga la lista de socios (al día y vencidos) y quién ha entrado hoy, para validar sin conexión
   async function cargarListaPuerta() {
     const yo = puerta; if (!yo) return;
     try {
-      const filas = await rpcPuerta("puerta_lista", { p_negocio: yo.negocio.id }, 20000);
+      const [filas, eventos] = await Promise.all([
+        rpcPuerta("puerta_lista", { p_negocio: yo.negocio.id }, 20000),
+        rpcPuerta("puerta_evento", { p_negocio: yo.negocio.id }, 8000),
+      ]);
       if (puerta !== yo) return;
+      yo.evento = (eventos && eventos[0]) || null;
       const mapa = new Map();
       for (const f of filas) mapa.set(f.serie, { nombre: f.nombre, numero: f.numero_socio, caduca: f.caduca_en, entrada: f.entrada_hoy || null });
       yo.enLinea = true; yo.sinSesion = false; yo.pagoPendiente = false; yo.avisoLista = null;
       prepararLista(mapa);
       // Copia sin nombres por si el móvil recarga la página sin cobertura
       const copia = []; mapa.forEach((s, serie) => { copia.push([serie, s.numero, s.caduca]); });
-      guardarLocal(CLAVE_PUERTA_LISTA, { usuario: usuarioActual(), negocio: yo.negocio.id, dia: diaMadrid(), socios: copia });
-      textoPuerta(`Lista de ${mapa.size} socio${mapa.size === 1 ? "" : "s"} descargada. Apunta al QR del carnet.`);
+      guardarLocal(CLAVE_PUERTA_LISTA, { usuario: usuarioActual(), negocio: yo.negocio.id, dia: diaMadrid(), evento: yo.evento, socios: copia });
+      const ev = eventoActivo();
+      textoPuerta(`Lista de ${mapa.size} socio${mapa.size === 1 ? "" : "s"} descargada${ev ? ` para ${ev.nombre}` : ""}. Apunta al QR del carnet.`);
     } catch (e) {
       if (puerta !== yo) return;
       if (e.message === "red") yo.enLinea = false;
@@ -1104,6 +1501,7 @@
         const c = leerLocal(CLAVE_PUERTA_LISTA, null);
         if (c && c.usuario === usuarioActual() && c.negocio === yo.negocio.id && Array.isArray(c.socios)) {
           const mapa = new Map(); c.socios.forEach((x) => mapa.set(x[0], { nombre: "", numero: x[1], caduca: x[2], entrada: null }));
+          if (c.evento && c.evento.id && c.evento.desde && c.evento.hasta) yo.evento = c.evento;
           prepararLista(mapa);
           yo.avisoLista = `Sin conexión: se valida con la lista guardada (${mapa.size} socios, sin nombres).`;
         } else yo.avisoLista = "Sin conexión y sin lista de socios: los carnets no se pueden validar hasta que vuelva la red.";
@@ -1194,7 +1592,7 @@
     const nom = d.nombre || "";
     switch (d.resultado) {
       case "ok": return mostrarResultadoPuerta("ok", "Adelante", nom, datoSocio(d.numero_socio, d.modalidad) + (sinRed ? " · sin conexión, se subirá luego" : ""));
-      case "ya_entro": return mostrarResultadoPuerta("aviso", "Ya ha entrado hoy", nom || datoSocio(d.numero_socio), `Entró a las ${horaMadrid(d.entrada_en)}. Si es otra persona, puede ser una copia del carnet.`);
+      case "ya_entro": return mostrarResultadoPuerta("aviso", d.evento ? "Ya ha entrado en este evento" : "Ya ha entrado hoy", nom || datoSocio(d.numero_socio), `Entró a las ${horaMadrid(d.entrada_en)}. Si es otra persona, puede ser una copia del carnet.`);
       case "vencida": return mostrarResultadoPuerta("error", "Cuota vencida", nom || datoSocio(d.numero_socio), `Estaba al día hasta el ${fechaLargaES(d.caduca_en)}. Se renueva desde la ficha del socio.`);
       case "baja": return mostrarResultadoPuerta("error", "Carnet dado de baja", "", "Este carnet ya no es válido.");
       case "no_es_socio": return mostrarResultadoPuerta("error", "No es un carnet de socio", nom, "Es una tarjeta de sellos o de regalo.");
@@ -1211,7 +1609,7 @@
     if (!s) return { resultado: "no_encontrada" };
     const base = { nombre: s.nombre, numero_socio: s.numero, caduca_en: s.caduca }, hoy = diaMadrid();
     if (s.caduca && s.caduca < hoy) return Object.assign(base, { resultado: "vencida" });
-    if (s.entrada && diaMadrid(new Date(s.entrada)) === hoy) return Object.assign(base, { resultado: "ya_entro", entrada_en: s.entrada });
+    if (s.entrada && mismoPeriodo(s.entrada)) { const ev = eventoActivo(); return Object.assign(base, { resultado: "ya_entro", entrada_en: s.entrada, evento: ev ? ev.nombre : null }); }
     const cuando = new Date().toISOString();
     s.entrada = cuando; puerta.hoy++;
     const p = pendientesPuerta(); p.push({ serie, cuando, negocio: puerta.negocio.id, usuario: usuarioActual() }); guardarPendientes(p);
@@ -1223,7 +1621,7 @@
     yo.ocupado = true; textoPuerta("Comprobando el carnet…");
     try {
       let d = null, sinRed = false;
-      if (yo.diaLista && yo.diaLista !== diaMadrid()) prepararLista(yo.lista);   // pasó la medianoche
+      if (yo.diaLista && yo.diaLista !== clavePeriodo()) prepararLista(yo.lista);   // pasó la medianoche o empezó/acabó un evento
       try {
         const filas = await rpcPuerta("puerta_entrada", { p_negocio: yo.negocio.id, p_serie: serie });
         d = (filas && filas[0]) || { resultado: "no_encontrada" }; yo.enLinea = true;
@@ -1350,7 +1748,7 @@
   document.addEventListener("visibilitychange", () => {
     if (!puerta) return;
     if (document.hidden) apagarCamaraPuerta();
-    else { encenderCamaraPuerta(); if (puerta.negocio && puerta.diaLista && puerta.diaLista !== diaMadrid()) cargarListaPuerta(); }
+    else { encenderCamaraPuerta(); if (puerta.negocio && puerta.diaLista && puerta.diaLista !== clavePeriodo()) cargarListaPuerta(); }
   });
 
   let fichaSerie = null;
@@ -1365,7 +1763,7 @@
     const boton = (txt, fn, principal) => { const b = document.createElement("button"); b.className = principal ? "btn principal" : "btn"; b.textContent = txt; b.onclick = fn; bt.appendChild(b); };
     const otra = () => boton("Escanear otra", abrirEscaner);
     try {
-      const r = await leer(`tarjetas?select=serie,nombre_cliente,sellos,baja_en,negocio_id,clase,saldo_centimos,importe_centimos,caduca_en,dedicatoria,numero_socio,modalidad,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo)&serie=eq.${encodeURIComponent(serie)}`);
+      const r = await leer(`tarjetas?select=serie,nombre_cliente,sellos,baja_en,negocio_id,clase,saldo_centimos,importe_centimos,caduca_en,dedicatoria,numero_socio,modalidad,correo,correo_estado,correo_error,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo)&serie=eq.${encodeURIComponent(serie)}`);
       if (!r.length) { nom.textContent = "Tarjeta no encontrada"; det.textContent = "No es de tu negocio o se ha borrado."; otra(); return; }
       const t = r[0], total = t.negocio.visitas_para_premio;
       if (t.clase === "regalo") { fichaRegalo(t, boton, otra); return; }
@@ -1434,12 +1832,13 @@
     if (t.baja_en) { nom.textContent = "Socio dado de baja"; det.textContent = `Este carnet de ${t.negocio.nombre} se anuló el ${new Date(t.baja_en).toLocaleDateString("es-ES")} y ya no se puede usar.`; otra(); cargarHistorial(t.serie, t.negocio, "socio"); return; }
     const vencida = cuotaVencida(t);
     nom.textContent = t.nombre_cliente;
-    det.textContent = `${t.negocio.nombre} · socio nº ${numSocio(t.numero_socio)}${t.modalidad ? ` · ${t.modalidad}` : ""} · ${vencida ? `la cuota venció el ${fechaLargaES(t.caduca_en)}` : `al día hasta el ${fechaLargaES(t.caduca_en)}`}`;
+    det.textContent = `${t.negocio.nombre} · socio nº ${numSocio(t.numero_socio)}${t.modalidad ? ` · ${t.modalidad}` : ""} · ${vencida ? `la cuota venció el ${fechaLargaES(t.caduca_en)}` : `al día hasta el ${fechaLargaES(t.caduca_en)}`}${textoCorreoSocio(t)}`;
     cuenta.textContent = vencida ? "Vencida" : "Al día"; cuenta.className = `cuenta ${vencida ? "vencida" : "al-dia"}`;
     cuenta.title = vencida ? "La cuota está vencida" : "La cuota está pagada";
     if (!vencida) boton("Registrar entrada", (ev) => entradaSocio(t, ev.currentTarget), true);
     if (esDueno) boton("Renovar cuota", () => renovarSocio(t), vencida);
     boton("Enviar enlace", () => enviarEnlaceSocio(t));
+    if (esDueno) boton("Enviar por correo", () => enviarCarnetPorCorreo(t));
     otra();
     if (esDueno) {
       const b = document.createElement("button"); b.className = "btn peligro"; b.textContent = "Dar de baja";
