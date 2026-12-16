@@ -95,6 +95,16 @@
   .barra .negocio b{display:block;color:var(--texto);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .barra .negocio span{white-space:nowrap}
   /* Móvil: sin la etiqueta «Tu negocio» (el nombre basta) y, si es muy estrecho, sin nombre (ya sale en el selector) */
+  .barra .cambiar-negocio{display:flex;align-items:center;gap:6px;min-width:0;padding:8px 12px;border-radius:12px;font-size:13px;white-space:nowrap}
+  .barra .cn-nombre{display:none;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  /* Móvil con varios negocios: el botón es el nombre del negocio (con una flecha), sin repetirlo al lado */
+  @media (max-width:560px){
+    body.varios-negocios .barra .negocio,body.varios-negocios .barra .marca span{display:none}
+    .barra .cambiar-negocio{max-width:64vw}
+    .barra .cn-nombre{display:block;font-size:14px}
+    .barra .cn-texto{font-size:0}
+    .barra .cn-texto::after{content:"";display:block;width:7px;height:7px;margin:-3px 2px 0;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
+  }
   @media (max-width:430px){ .barra .negocio span{display:none} .barra .negocio b{max-width:34vw} }
   @media (max-width:360px){ .barra .negocio{display:none} }
 
@@ -158,12 +168,31 @@
   .tipos button[aria-pressed="true"]{border-color:var(--acento);box-shadow:0 0 0 3px rgba(85,123,107,.16);background:#fff}
 
   /* Vista «Tarjeta»: un apartado cada vez, elegido arriba (en vez de una página larguísima) */
-  .subnav{position:sticky;top:8px;z-index:20;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:5px;border-radius:18px;border:1px solid var(--filo);background:rgba(255,255,255,.94);box-shadow:var(--sombra);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .subnav{position:sticky;top:8px;z-index:20;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:5px;border-radius:18px;border:1px solid var(--filo);background:rgba(255,255,255,.94);box-shadow:var(--sombra);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
   .subnav button{display:grid;justify-items:center;gap:3px;min-height:52px;padding:7px 4px;border:0;border-radius:13px;background:none;font:inherit;font-size:12.5px;font-weight:600;line-height:1.15;color:var(--suave);cursor:pointer}
   .subnav button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .subnav button:hover{color:var(--tinta,#1b2e27)}
   .subnav button[aria-selected="true"]{background:var(--tinta,#1b2e27);color:#fff}
   .subnav button:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+  /* Elegir negocio (cuentas con varios negocios) */
+  .lista-negocios{display:grid;gap:8px}
+  .lista-negocios button{display:grid;gap:2px;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--linea);background:var(--campo);color:var(--texto);font:inherit;cursor:pointer}
+  .lista-negocios button b{font-size:16px}
+  .lista-negocios button span{font-size:12.5px;color:var(--suave)}
+  .lista-negocios button:hover,.lista-negocios button[aria-current="true"]{border-color:var(--acento);background:#fff}
+  body.eligiendo #secciones,body.eligiendo .vista,body.eligiendo #filaNegocio{display:none!important}
+  /* Funciones del panel (y primera configuración) */
+  .tipos-negocio{grid-template-columns:repeat(3,minmax(0,1fr))}
+  @media (max-width:560px){.tipos-negocio{grid-template-columns:1fr 1fr}}
+  .lista-funciones{display:grid;gap:8px;margin:0;padding:0;border:0}
+  .lista-funciones legend{padding:0;margin-bottom:6px;font-size:13px;font-weight:500;color:var(--suave)}
+  .funcion{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start;padding:12px 14px;border-radius:14px;border:1px solid var(--linea);background:var(--campo);cursor:pointer}
+  .funcion input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--acento);grid-row:span 2}
+  .funcion b{font-size:15px;color:var(--texto)}
+  .funcion span{font-size:12.5px;color:var(--suave)}
+  .funcion:has(input:checked){border-color:var(--acento);background:#fff}
+  .funcion:has(input:disabled){opacity:.55;cursor:not-allowed}
+  body.configurando #secciones,body.configurando #subTarjeta,body.configurando #filaNegocio{display:none!important}
   @media (min-width:560px){.subnav button{display:flex;justify-content:center;align-items:center;gap:8px;font-size:14.5px;min-height:46px}.subnav button svg{width:19px;height:19px}}
   .ver-todas{justify-self:start;padding:9px 14px;font-size:14px}
   /* Carnets de socio: alta, lista y eventos */
@@ -551,6 +580,7 @@
       <div class="marca"><svg aria-hidden="true"><use href="#logoMarca"/></svg><span>Once<b>More</b></span></div>
       <div class="derecha">
         <div class="negocio"><span id="rolBarra">Sellando en</span><b id="negocio"></b></div>
+        <button type="button" class="btn cambiar-negocio" id="cambiarNegocio" hidden><span class="cn-nombre" id="cambiarNegocioNombre"></span><span class="cn-texto">Cambiar</span></button>
         <button class="btn icono" id="salir" title="Salir" aria-label="Salir">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg>
         </button>
@@ -563,6 +593,12 @@
       <button type="button" data-vista="plan" data-dueno hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg><span>Plan y pagos</span></button>
       <button type="button" data-vista="cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Cuenta</span></button>
     </nav>
+
+    <section class="ajustes vidrio vista-estrecha" id="elegirNegocio" hidden aria-labelledby="tituloElegirNegocio">
+      <div class="cab"><h2 id="tituloElegirNegocio">¿Con qué negocio vas a trabajar?</h2></div>
+      <p class="ayuda">Tienes acceso a varios negocios. Solo verás los clientes y los datos del que elijas; puedes cambiar cuando quieras con el botón «Cambiar» de arriba.</p>
+      <div class="lista-negocios" id="listaElegirNegocio"></div>
+    </section>
 
     <label class="selector-negocio vidrio" id="filaNegocio" for="aNegocio" hidden><span>Negocio</span><select id="aNegocio"></select></label>
 
@@ -633,6 +669,7 @@
       <button type="button" role="tab" id="tabPromociones" data-panel="promociones" aria-controls="promociones" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg><span>Promociones</span></button>
       <button type="button" role="tab" id="tabRegalos" data-panel="regalos" aria-controls="regalos" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S9 8 12 8c3 0 6-.5 6-1.5S14 4 12 8z"/></svg><span>Regalos</span></button>
       <button type="button" role="tab" id="tabSocios" data-panel="socios" aria-controls="socios" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><circle cx="8.5" cy="11" r="2.3"/><path d="M5 16.5c.6-1.7 2-2.6 3.5-2.6s2.9.9 3.5 2.6M14.5 10h4M14.5 13.5h3"/></svg><span>Socios</span></button>
+      <button type="button" role="tab" id="tabFunciones" data-panel="funciones" aria-controls="funciones" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Funciones</span></button>
     </div>
     <section class="ajustes vidrio" id="ajustes" role="tabpanel" aria-labelledby="tituloAjustes">
       <div class="cab"><h2 id="tituloAjustes">Tu tarjeta de fidelización</h2></div>
@@ -757,6 +794,20 @@
       </div>
     </section>
 
+    <section class="ajustes vidrio" id="funciones" role="tabpanel" aria-labelledby="tituloFunciones" hidden>
+      <div class="cab"><h2 id="tituloFunciones">Funciones de tu panel</h2></div>
+      <p class="ayuda" id="ayudaFunciones">Elige qué usa tu negocio y el panel solo te enseñará eso. Puedes cambiarlo cuando quieras: lo que ocultes no se borra, y las tarjetas que ya tengan tus clientes siguen funcionando al escanearlas.</p>
+      <form id="formFunciones" novalidate>
+        <div class="campo ancho"><span id="etiquetaTipoNegocio">¿Qué tipo de negocio tienes?</span>
+          <div class="tipos tipos-negocio" id="tiposNegocio" role="group" aria-labelledby="etiquetaTipoNegocio"></div>
+        </div>
+        <fieldset class="lista-funciones ancho" id="listaFunciones">
+          <legend>Qué quieres ver en el panel</legend>
+        </fieldset>
+        <button class="btn principal ancho" type="submit" id="guardarFunciones">Guardar</button>
+        <p class="msg ancho" id="msgFunciones" role="status"></p>
+      </form>
+    </section>
     </div>
 
     <!-- Plan y pagos (solo dueños) -->
@@ -921,6 +972,6 @@
   </div>
 </div>
 
-<script src="panel.js?v=55"></script>
+<script src="panel.js?v=56"></script>
 </body>
 </html>

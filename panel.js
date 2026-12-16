@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "55";
+  const VERSION = "56";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -234,14 +234,20 @@
     $("login").hidden = true; $("app").hidden = false; document.documentElement.classList.add("con-app");
     comprobarBotonPuerta();   // también sin red: la puerta funciona sin conexión
     try {
+      // Con varios negocios se trabaja con uno cada vez: sus clientes, sus datos y su puerta
+      const negocios = await cargarNegocios();
+      if (!negocioListo(negocios)) return;
       if (!misNegocios.length) cargarAjustes();
-      const negocios = await leer("negocios?select=id,nombre");
-      if (!pagoComprobado) { pagoComprobado = true; comprobarPago(negocios); }
-      nombresNegocio = negocios.map((n) => n.nombre).join(" · ");
+      aplicarFuncionesClientes();
+      const activo = negocios.find((n) => n.id === negocioActivoId);
+      if (!pagoComprobado) { pagoComprobado = true; comprobarPago(activo ? [activo] : []); }
+      nombresNegocio = activo ? activo.nombre : "";
       $("negocio").textContent = nombresNegocio || "Sin negocio asignado";
+      $("cambiarNegocioNombre").textContent = nombresNegocio;
+      $("cambiarNegocio").setAttribute("aria-label", `Cambiar de negocio (ahora: ${nombresNegocio})`);
       if (modoLista === "regalos") { await pintarRegalosActivos(); return; }
       if (modoLista === "socios") { await pintarSociosLista(); return; }
-      const tarjetas = await leer(`tarjetas?select=serie,nombre_cliente,sellos,clase,saldo_centimos,caduca_en,numero_socio,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo)${filtroBusqueda()}&baja_en=is.null&order=actualizada_en.desc&limit=50`);
+      const tarjetas = await leer(`tarjetas?select=serie,nombre_cliente,sellos,clase,saldo_centimos,caduca_en,numero_socio,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo)${filtroBusqueda()}${filtroNegocio()}&baja_en=is.null&order=actualizada_en.desc&limit=50`);
       const ul = $("lista"); ul.textContent = "";
       if (!tarjetas.length) {
         const li = document.createElement("li"); li.className = "vacio";
@@ -465,12 +471,13 @@
   }
   document.querySelectorAll("#secciones button").forEach((b) => b.addEventListener("click", () => verVista(b.dataset.vista)));
   // Vista «Tarjeta»: un apartado cada vez (Reglas · Promociones · Regalos · Socios); solo se carga el que se ve
-  const APARTADOS = { ajustes: () => rellenarAjustes(), promociones: () => pintarPromo(), regalos: () => pintarRegalos(), socios: () => { verSubSocio(subSocioActual); comprobarEnvios(); } };
+  const APARTADOS = { ajustes: () => rellenarAjustes(), promociones: () => pintarPromo(), regalos: () => pintarRegalos(), socios: () => { verSubSocio(subSocioActual); comprobarEnvios(); }, funciones: () => pintarFunciones() };
   let apartadoActual = "ajustes";
   try { const a = sessionStorage.getItem("oncemore-apartado"); if (a && APARTADOS[a]) apartadoActual = a; } catch { /* sin almacenamiento */ }
   const pestanasApartado = () => Array.from(document.querySelectorAll("#subTarjeta [role=tab]"));
   function verApartado(a, foco) {
-    if (!APARTADOS[a]) a = "ajustes";
+    const visibles = pestanasApartado().filter((b) => !b.hidden).map((b) => b.dataset.panel);
+    if (!APARTADOS[a] || !visibles.includes(a)) a = visibles[0] || "funciones";
     apartadoActual = a;
     try { sessionStorage.setItem("oncemore-apartado", a); } catch { /* sin almacenamiento */ }
     for (const b of pestanasApartado()) {
@@ -481,9 +488,10 @@
     }
     APARTADOS[a]();
   }
-  pestanasApartado().forEach((b, i, todas) => {
+  pestanasApartado().forEach((b) => {
     b.addEventListener("click", () => { if (b.dataset.panel !== apartadoActual) { verApartado(b.dataset.panel, false); window.scrollTo({ top: 0 }); } });
     b.addEventListener("keydown", (ev) => {
+      const todas = pestanasApartado().filter((x) => !x.hidden), i = todas.indexOf(b);
       const paso = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0;
       const destino = paso ? todas[(i + paso + todas.length) % todas.length] : ev.key === "Home" ? todas[0] : ev.key === "End" ? todas[todas.length - 1] : null;
       if (destino) { ev.preventDefault(); verApartado(destino.dataset.panel, true); }
@@ -515,15 +523,20 @@
   }
 
   // ── Ajustes del programa (solo dueños) ──
-  let misNegocios = [], tipoElegido = "premio";
+  let misNegocios = [], misNegociosTodos = [], tipoElegido = "premio";
   const programa = (n) => n.tipo === "bono"
     ? `Bono de ${n.visitas_para_premio} ${n.unidad_plural}: cada visita descuenta una.`
     : `Tarjeta de premio: ${n.premio} al llegar a ${n.visitas_para_premio} ${n.unidad_plural}.`;
   async function cargarAjustes() {
     try {
-      const filas = await leer("miembros?select=rol,negocio:negocios(id,nombre,tipo,premio,visitas_para_premio,unidad_singular,unidad_plural,programa)&rol=eq.dueno");
-      misNegocios = filas.map((f) => f.negocio).filter(Boolean);
-    } catch { misNegocios = []; }
+      const filas = await leer("miembros?select=rol,negocio:negocios(id,nombre,tipo,premio,visitas_para_premio,unidad_singular,unidad_plural,programa,funciones,tipo_negocio)&rol=eq.dueno");
+      misNegociosTodos = filas.map((f) => f.negocio).filter(Boolean);
+    } catch { misNegociosTodos = []; }
+    aplicarAjustes();
+  }
+  // Lo que puede tocar como dueño: solo el negocio con el que está trabajando
+  function aplicarAjustes() {
+    misNegocios = misNegociosTodos.filter((n) => n.id === negocioActivoId);
     document.querySelectorAll("#secciones [data-dueno]").forEach((b) => { b.hidden = !misNegocios.length; });
     $("pestanasClientes").hidden = !misNegocios.length;
     if (!misNegocios.length && modoLista !== "clientes") { elegirModoLista("clientes"); pintar(); }
@@ -535,6 +548,10 @@
     actualizarSelector();
     $("resumenPrograma").textContent = misNegocios.length === 1 ? programa(misNegocios[0]) : misNegocios.map((n) => `${n.nombre}: ${programa(n)}`).join(" · ");
     rellenarAjustes();
+    aplicarFuncionesClientes(); aplicarFuncionesTarjeta();
+    // Negocio sin configurar: lo primero es elegir qué tipo de negocio es y qué funciones quiere ver
+    const sinConfigurar = misNegocios.find((n) => !Array.isArray(n.funciones) || !n.funciones.length);
+    if (sinConfigurar) { empezarConfiguracion(sinConfigurar); return; }
     const vuelta = pagoVuelta; atenderVueltaPago();
     if (vistaPendiente) { const v = vistaPendiente; vistaPendiente = null; verVista(v); if (vuelta === "ok") $("planActual").textContent = "Cargando…"; }
   }
@@ -649,6 +666,7 @@
     if (!pagoVuelta) return;
     const pago = pagoVuelta; pagoVuelta = null;
     let id = null; try { id = sessionStorage.getItem("oncemore-pago-negocio"); sessionStorage.removeItem("oncemore-pago-negocio"); } catch {}
+    if (id && id !== negocioActivoId && misNegociosTodos.some((n) => n.id === id)) { fijarActivo(id); aplicarAjustes(); }
     if (id && misNegocios.some((n) => n.id === id)) $("aNegocio").value = id;
     if (pago !== "ok") { aviso("Has cancelado el pago. No se ha cobrado nada."); return; }
     confirmarPago($("aNegocio").value || misNegocios[0].id);
@@ -680,7 +698,7 @@
   }
   function elegirTipo(t) {
     tipoElegido = t;
-    document.querySelectorAll(".tipos button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tipo === t)));
+    document.querySelectorAll("#formAjustes .tipos button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tipo === t)));
     $("filaPremio").hidden = t === "bono";
     $("aPasosTexto").textContent = t === "bono" ? "Sesiones del bono" : "Visitas para el premio";
   }
@@ -692,7 +710,7 @@
     $("aPasos").value = n.visitas_para_premio; $("aPremio").value = n.premio || "";
     $("aSingular").value = n.unidad_singular; $("aPlural").value = n.unidad_plural; $("aPrograma").value = n.programa || "";
   }
-  document.querySelectorAll(".tipos button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("#formAjustes .tipos button").forEach((b) => b.addEventListener("click", () => {
     const antes = tipoElegido; elegirTipo(b.dataset.tipo);
     // Sugerir nombres de paso al cambiar de tipo, si no se habían personalizado
     if (antes !== tipoElegido) {
@@ -701,7 +719,7 @@
       if (tipoElegido === "premio" && (s.value === "sesión" || !s.value)) { s.value = "visita"; p.value = "visitas"; }
     }
   }));
-  $("aNegocio").addEventListener("change", () => { rellenarAjustes(); if (vistaActual === "tarjeta" && apartadoActual !== "ajustes") APARTADOS[apartadoActual](); });
+  $("aNegocio").addEventListener("change", () => { rellenarAjustes(); aplicarFuncionesTarjeta(); if (vistaActual === "tarjeta") verApartado(apartadoActual, false); });
   $("formAjustes").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const m = $("msgAjustes"); m.className = "msg ancho";
@@ -723,6 +741,199 @@
       await cargarAjustes(); pintar();
     } catch (e) { m.className = "msg ancho error"; m.textContent = "Sin conexión: " + e.message; }
     finally { $("guardarAjustes").disabled = false; }
+  });
+
+  // ── Negocio con el que se trabaja (cuentas con varios negocios) ──
+  // Se elige al entrar y todo el panel enseña solo ese: clientes, regalos, socios, puerta, Tarjeta y Plan.
+  const CLAVE_NEGOCIO_ACTIVO = "oncemore-negocio-activo";
+  let negocioActivoId = null;
+  const filtroNegocio = () => (negocioActivoId ? `&negocio_id=eq.${negocioActivoId}` : "");
+  async function cargarNegocios() {
+    const filas = await leer("miembros?select=rol,negocio:negocios(id,nombre,funciones)");
+    const porId = new Map();
+    for (const f of filas) {
+      if (!f.negocio) continue;
+      const previo = porId.get(f.negocio.id);
+      porId.set(f.negocio.id, Object.assign({}, f.negocio, { rol: previo && previo.rol === "dueno" ? "dueno" : f.rol }));
+    }
+    todosNegocios = Array.from(porId.values()).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+    $("cambiarNegocio").hidden = todosNegocios.length < 2;
+    document.body.classList.toggle("varios-negocios", todosNegocios.length > 1);
+    return todosNegocios;
+  }
+  function fijarActivo(id) {
+    if (id !== negocioActivoId) haySocios = false;   // el botón de la puerta se vuelve a comprobar para este negocio
+    negocioActivoId = id;
+    guardarLocal(CLAVE_NEGOCIO_ACTIVO, id ? { usuario: usuarioActual(), id } : null);
+    misNegocios = misNegociosTodos.filter((n) => n.id === id);
+  }
+  // ¿Ya se sabe con qué negocio trabaja? Si no, se le pregunta (y no se carga nada hasta que elija)
+  function negocioListo(negocios) {
+    if (!negocios.length) { negocioActivoId = null; return true; }
+    if (negocios.length === 1) { if (negocioActivoId !== negocios[0].id) fijarActivo(negocios[0].id); return true; }
+    if (!negocioActivoId) {
+      const g = leerLocal(CLAVE_NEGOCIO_ACTIVO, null);
+      if (g && g.usuario === usuarioActual() && negocios.some((n) => n.id === g.id)) fijarActivo(g.id);
+    }
+    if (negocioActivoId && negocios.some((n) => n.id === negocioActivoId)) return true;
+    negocioActivoId = null; mostrarElegirNegocio(); return false;
+  }
+  function mostrarElegirNegocio() {
+    if (configurando) return;
+    cerrarPuerta();
+    const caja = $("listaElegirNegocio"); caja.textContent = "";
+    for (const n of todosNegocios) {
+      const b = document.createElement("button"); b.type = "button";
+      if (n.id === negocioActivoId) b.setAttribute("aria-current", "true");
+      b.append(Object.assign(document.createElement("b"), { textContent: n.nombre }),
+        Object.assign(document.createElement("span"), { textContent: (n.rol === "dueno" ? "Dueño" : "Trabajador") + (n.id === negocioActivoId ? " · estás aquí" : "") }));
+      b.addEventListener("click", () => cambiarNegocio(n.id));
+      caja.appendChild(b);
+    }
+    document.body.classList.add("eligiendo"); $("elegirNegocio").hidden = false;
+    $("negocio").textContent = negocioActivoId ? nombresNegocio : "Elige un negocio";
+    $("cambiarNegocioNombre").textContent = negocioActivoId ? nombresNegocio : "Elige un negocio";
+    window.scrollTo({ top: 0 });
+    const primero = caja.querySelector("[aria-current]") || caja.firstChild; if (primero) primero.focus();
+  }
+  function cambiarNegocio(id) {
+    const cambia = id !== negocioActivoId;
+    fijarActivo(id);
+    document.body.classList.remove("eligiendo"); $("elegirNegocio").hidden = true;
+    if (cambia) {
+      cerrarPuerta(); haySocios = false; pagoComprobado = false; $("avisoPago").hidden = true;
+      $("ficha").hidden = true; $("buscar").value = ""; elegirModoLista("clientes");
+    }
+    aplicarAjustes(); aplicarFuncionesClientes();
+    if (!configurando) verVista("clientes");
+    pintar(); abrirPendiente();
+  }
+  $("cambiarNegocio").addEventListener("click", mostrarElegirNegocio);
+
+  // ── Funciones del panel: cada negocio ve solo lo que usa ──
+  // Es orden, no permisos: lo que se oculta no se borra y lo que ya existe se sigue escaneando.
+  const FUNCIONES = [
+    ["fidelidad", "Tarjeta de fidelidad", "Sellos por cada visita con un premio al completarla, o bonos de sesiones."],
+    ["promociones", "Promociones", "Avisos al móvil de los clientes que tienen la tarjeta de fidelidad (2 al mes)."],
+    ["regalos", "Tarjetas regalo", "Tarjetas con saldo que vendes en tu caja y descuentas cuando las usan."],
+    ["socios", "Carnets de socio", "Carnet con número y cuota, modo puerta para controlar la entrada y partidos o eventos."],
+  ];
+  const FUNCIONES_TODAS = FUNCIONES.map((f) => f[0]);
+  const DE_SIEMPRE = ["fidelidad", "promociones", "regalos"];
+  const TIPOS_NEGOCIO = [
+    ["belleza", "Peluquería o estética", "Barbería, uñas, spa…", DE_SIEMPRE],
+    ["hosteleria", "Cafetería o restaurante", "Bar, panadería, heladería…", DE_SIEMPRE],
+    ["comercio", "Tienda", "Ropa, librería, floristería…", DE_SIEMPRE],
+    ["gimnasio", "Gimnasio o academia", "Yoga, pilates, clases…", ["fidelidad", "promociones", "socios"]],
+    ["club", "Club o asociación", "Equipo, peña, eventos…", ["socios"]],
+    ["otro", "Otro", "Eliges tú las funciones", DE_SIEMPRE],
+  ];
+  const funcionesDe = (n) => (n && Array.isArray(n.funciones) && n.funciones.length ? n.funciones : FUNCIONES_TODAS);
+  let todosNegocios = [], funcionesTodas = FUNCIONES_TODAS.slice(), configurando = false;
+  const negocioElegido = () => misNegocios.find((x) => x.id === $("aNegocio").value) || misNegocios[0];
+
+  // Clientes: pestañas, texto del escáner y modo puerta según las funciones de sus negocios
+  function aplicarFuncionesClientes() {
+    const activo = todosNegocios.find((n) => n.id === negocioActivoId) || misNegocios[0];
+    funcionesTodas = activo ? funcionesDe(activo).slice() : FUNCIONES_TODAS.slice();
+    const usa = (f) => funcionesTodas.includes(f);
+    const modos = { clientes: usa("fidelidad"), regalos: usa("regalos"), socios: usa("socios") };
+    const visibles = Object.keys(modos).filter((m) => modos[m]);
+    document.querySelectorAll("#pestanasClientes button").forEach((b) => { b.hidden = !modos[b.dataset.modo]; });
+    $("pestanasClientes").hidden = !misNegocios.length || visibles.length < 2;
+    if (misNegocios.length && !modos[modoLista] && visibles.length) { elegirModoLista(visibles[0]); pintar(); }
+    const p = document.querySelector(".escanear p");
+    p.textContent = !usa("fidelidad") && usa("socios") ? "Escanea el carnet del socio para ver si está al día y registrar su entrada."
+      : !usa("fidelidad") && usa("regalos") ? "Escanea la tarjeta regalo para ver su saldo y descontar lo que gasten."
+      : "Escanea el QR de la tarjeta del cliente para sellar su visita.";
+    if (!usa("socios")) $("btnPuerta").hidden = true; else comprobarBotonPuerta();
+  }
+  // Tarjeta: pestañas del negocio elegido (Funciones siempre)
+  const PESTANA_FUNCION = { ajustes: "fidelidad", promociones: "promociones", regalos: "regalos", socios: "socios" };
+  function aplicarFuncionesTarjeta() {
+    const f = funcionesDe(negocioElegido());
+    for (const b of pestanasApartado()) { const req = PESTANA_FUNCION[b.dataset.panel]; b.hidden = !!req && !f.includes(req); }
+  }
+
+  // Formulario de Funciones (también es la primera pantalla de un negocio nuevo)
+  let tipoNegocioElegido = null;
+  function marcarTipoNegocio(t) {
+    tipoNegocioElegido = t;
+    document.querySelectorAll("#tiposNegocio button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tipoNegocio === t)));
+  }
+  function ajustarPromociones() {
+    const fid = $("fn-fidelidad"), promo = $("fn-promociones");
+    promo.disabled = !fid.checked; if (!fid.checked) promo.checked = false;
+  }
+  function marcarFunciones(lista) {
+    for (const [id] of FUNCIONES) $("fn-" + id).checked = lista.includes(id);
+    ajustarPromociones();
+  }
+  (function montarFunciones() {
+    const tipos = $("tiposNegocio");
+    for (const [id, nombre, ejemplo, propuesta] of TIPOS_NEGOCIO) {
+      const b = document.createElement("button"); b.type = "button"; b.dataset.tipoNegocio = id; b.setAttribute("aria-pressed", "false");
+      b.append(Object.assign(document.createElement("b"), { textContent: nombre }), Object.assign(document.createElement("span"), { textContent: ejemplo }));
+      b.addEventListener("click", () => { marcarTipoNegocio(id); marcarFunciones(propuesta); $("msgFunciones").textContent = ""; });
+      tipos.appendChild(b);
+    }
+    const campo = $("listaFunciones");
+    for (const [id, nombre, texto] of FUNCIONES) {
+      const l = document.createElement("label"); l.className = "funcion"; l.htmlFor = "fn-" + id;
+      const c = document.createElement("input"); c.type = "checkbox"; c.id = "fn-" + id; c.value = id;
+      c.addEventListener("change", () => { ajustarPromociones(); $("msgFunciones").textContent = ""; });
+      l.append(c, Object.assign(document.createElement("b"), { textContent: nombre }), Object.assign(document.createElement("span"), { textContent: texto }));
+      campo.appendChild(l);
+    }
+  })();
+  function pintarFunciones() {
+    const n = negocioElegido(); if (!n) return;
+    $("msgFunciones").textContent = ""; $("msgFunciones").className = "msg ancho";
+    marcarTipoNegocio(n.tipo_negocio || null);
+    marcarFunciones(Array.isArray(n.funciones) && n.funciones.length ? n.funciones : []);
+  }
+  function empezarConfiguracion(n) {
+    configurando = true; document.body.classList.add("configurando");
+    $("aNegocio").value = n.id;
+    $("tituloFunciones").textContent = todosNegocios.length > 1 ? `Prepara el panel de ${n.nombre}` : "Prepara tu panel";
+    $("ayudaFunciones").textContent = "Dinos qué tipo de negocio tienes y te dejamos a mano solo lo que vas a usar. Podrás cambiarlo cuando quieras en Tarjeta › Funciones.";
+    $("guardarFunciones").textContent = "Guardar y empezar";
+    verVista("tarjeta"); verApartado("funciones", false);
+  }
+  function terminarConfiguracion() {
+    configurando = false; document.body.classList.remove("configurando");
+    $("tituloFunciones").textContent = "Funciones de tu panel";
+    $("ayudaFunciones").textContent = "Elige qué usa tu negocio y el panel solo te enseñará eso. Puedes cambiarlo cuando quieras: lo que ocultes no se borra, y las tarjetas que ya tengan tus clientes siguen funcionando al escanearlas.";
+    $("guardarFunciones").textContent = "Guardar";
+  }
+  $("formFunciones").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const m = $("msgFunciones"), n = negocioElegido(); m.className = "msg ancho";
+    const elegidas = FUNCIONES.map(([id]) => id).filter((id) => $("fn-" + id).checked);
+    if (!tipoNegocioElegido) { m.className = "msg ancho error"; m.textContent = "Elige qué tipo de negocio tienes."; return; }
+    if (!elegidas.length) { m.className = "msg ancho error"; m.textContent = "Elige al menos una función."; return; }
+    if (!n) return;
+    $("guardarFunciones").disabled = true; m.textContent = "Guardando…";
+    try {
+      await rpcDatos("elegir_funciones", { p_negocio: n.id, p_tipo: tipoNegocioElegido, p_funciones: elegidas });
+      n.tipo_negocio = tipoNegocioElegido; n.funciones = elegidas;
+      const otro = todosNegocios.find((x) => x.id === n.id); if (otro) otro.funciones = elegidas;
+      m.textContent = "";
+      const eraPrimeraVez = configurando;
+      aplicarFuncionesClientes(); aplicarFuncionesTarjeta();
+      const falta = misNegocios.find((x) => !Array.isArray(x.funciones) || !x.funciones.length);
+      if (falta) { empezarConfiguracion(falta); return; }
+      terminarConfiguracion();
+      if (eraPrimeraVez) {
+        // La próxima vez que abra «Tarjeta», que empiece por lo que usa (no por Funciones)
+        const primera = pestanasApartado().find((x) => !x.hidden && x.dataset.panel !== "funciones");
+        if (primera) { apartadoActual = primera.dataset.panel; try { sessionStorage.setItem("oncemore-apartado", apartadoActual); } catch { /* sin almacenamiento */ } }
+        verVista("clientes"); aviso("Listo. Tu panel ya muestra solo lo que vas a usar.", "ok"); }
+      else aviso("Guardado. El panel ya muestra solo las funciones que has elegido.", "ok");
+    } catch (e) {
+      m.className = "msg ancho error";
+      m.textContent = e.message === "no_autorizado" ? "Solo el dueño del negocio puede cambiar sus funciones." : e.message === "sin_sesion" ? "Tu sesión ha caducado. Vuelve a entrar." : "No se pudo guardar. Revisa la conexión e inténtalo de nuevo.";
+    } finally { $("guardarFunciones").disabled = false; }
   });
 
   // ── Promociones (solo dueños): como mucho 2 al mes; el límite lo pone la base de datos ──
@@ -1355,6 +1566,7 @@
   let pendiente = serieDeTexto(new URLSearchParams(location.search).get("t") || "");
   if (pendiente) history.replaceState(null, "", location.pathname);
   function abrirPendiente() {
+    if (document.body.classList.contains("eligiendo")) return;   // se abre al elegir el negocio
     if (pendiente && sesion && sesionOk) { const s = pendiente; pendiente = null; mostrarFicha(s); }
     else if (pendiente) $("loginMsg").textContent = "Entra para sellar la tarjeta que has escaneado.";
   }
@@ -1453,11 +1665,12 @@
   const misPendientes = () => { const u = usuarioActual(); return pendientesPuerta().filter((x) => x.usuario === u); };
 
   async function comprobarBotonPuerta() {
-    if (!haySocios) {
-      try { haySocios = (await leer("tarjetas?select=serie&clase=eq.socio&baja_en=is.null&limit=1")).length > 0; }
+    if (!haySocios && !negocioActivoId) haySocios = !!leerLocal(CLAVE_PUERTA_NEGOCIO, null);   // aún sin elegir negocio (o sin red)
+    else if (!haySocios) {
+      try { haySocios = (await leer(`tarjetas?select=serie&clase=eq.socio&baja_en=is.null${filtroNegocio()}&limit=1`)).length > 0; }
       catch { haySocios = !!leerLocal(CLAVE_PUERTA_NEGOCIO, null); }   // sin red: si ya se usó aquí, se puede abrir
     }
-    $("btnPuerta").hidden = !haySocios;
+    $("btnPuerta").hidden = !haySocios || !funcionesTodas.includes("socios");
   }
 
   // Llamada a la base de datos con tiempo máximo. "red": sin conexión o no contesta a tiempo.
@@ -1759,6 +1972,8 @@
     }
     if (!negocios.length) return textoPuerta("No tienes ningún negocio.");
     if (negocios.length === 1) return empezarPuerta(negocios[0]);
+    const activo = negocios.find((n) => n.id === negocioActivoId);
+    if (activo) return empezarPuerta(activo);
     // Trabajas en varios negocios: la puerta es de uno
     const caja = $("puertaElegirLista"); caja.textContent = "";
     negocios.forEach((n) => {
@@ -1803,6 +2018,13 @@
       const r = await leer(`tarjetas?select=serie,nombre_cliente,sellos,baja_en,negocio_id,clase,saldo_centimos,importe_centimos,caduca_en,dedicatoria,numero_socio,modalidad,correo,correo_estado,correo_error,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo)&serie=eq.${encodeURIComponent(serie)}`);
       if (!r.length) { nom.textContent = "Tarjeta no encontrada"; det.textContent = "No es de tu negocio o se ha borrado."; otra(); return; }
       const t = r[0], total = t.negocio.visitas_para_premio;
+      if (negocioActivoId && t.negocio_id !== negocioActivoId) {
+        const suyo = todosNegocios.find((n) => n.id === t.negocio_id);
+        nom.textContent = "Es de otro negocio";
+        det.textContent = `Esta tarjeta es de ${t.negocio.nombre} y ahora estás trabajando en ${nombresNegocio || "otro negocio"}.`;
+        if (suyo) boton(`Cambiar a ${suyo.nombre}`, () => { cambiarNegocio(suyo.id); mostrarFicha(t.serie); }, true);
+        otra(); return;
+      }
       if (t.clase === "regalo") { fichaRegalo(t, boton, otra); return; }
       if (t.clase === "socio") { fichaSocio(t, boton, otra); return; }
       if (t.baja_en) { nom.textContent = "Cliente dado de baja"; det.textContent = `Esta tarjeta de ${t.negocio.nombre} se anuló el ${new Date(t.baja_en).toLocaleDateString("es-ES")} y ya no se puede usar.`; otra(); return; }
@@ -2131,7 +2353,7 @@
   };
   $("pass").addEventListener("keydown", (ev) => { if (ev.key === "Enter") $("entrar").click(); });
   $("email").addEventListener("keydown", (ev) => { if (ev.key === "Enter") $("pass").focus(); });
-  function reiniciarPanel() { cerrarPuerta(); haySocios = false; $("btnPuerta").hidden = true; $("ficha").hidden = true; misNegocios = []; elegirModoLista("clientes"); $("pestanasClientes").hidden = true; pagoComprobado = false; $("avisoPago").hidden = true; document.querySelectorAll("#secciones [data-dueno]").forEach((b) => { b.hidden = true; }); verVista("clientes"); }
+  function reiniciarPanel() { cerrarPuerta(); haySocios = false; todosNegocios = []; negocioActivoId = null; misNegociosTodos = []; guardarLocal(CLAVE_NEGOCIO_ACTIVO, null); document.body.classList.remove("eligiendo"); $("elegirNegocio").hidden = true; $("cambiarNegocio").hidden = true; document.body.classList.remove("varios-negocios"); funcionesTodas = FUNCIONES_TODAS.slice(); terminarConfiguracion(); $("btnPuerta").hidden = true; $("ficha").hidden = true; misNegocios = []; elegirModoLista("clientes"); $("pestanasClientes").hidden = true; pagoComprobado = false; $("avisoPago").hidden = true; document.querySelectorAll("#secciones [data-dueno]").forEach((b) => { b.hidden = true; }); verVista("clientes"); }
   $("salir").onclick = async () => { await cerrarSesion(); reiniciarPanel(); pintar(); };
   $("salirCuenta").onclick = () => $("salir").click();
   $("verificar").onclick = verificar;
