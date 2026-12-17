@@ -349,6 +349,7 @@
       elegirTipo("prog", actual.tipo || "premio");
       $("gPasos").value = actual.visitas_para_premio; $("gPremio").value = actual.premio || "";
       $("gSingular").value = actual.unidad_singular; $("gPlural").value = actual.unidad_plural; $("gPrograma").value = actual.programa || ""; $("msgProg").textContent = "";
+      pintarTarjeta();
     }
   }
   $("formProg").addEventListener("submit", async (ev) => {
@@ -371,6 +372,65 @@
     } catch (e) { m.className = "msg error"; m.textContent = "Sin conexión: " + e.message; }
     finally { $("guardarProg").disabled = false; }
   });
+  // Negocio que solo da carnets de socio (sin tarjeta de sellos): la pestaña «Tarjeta» enseña sus opciones
+  const usaSocios = (n) => (n.funciones || []).includes("socios");
+  const soloSocios = (n) => usaSocios(n) && !(n.funciones || []).includes("fidelidad");
+  async function actualizarTarjetas(id) {
+    if (!(await asegurarSesion())) return null;
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/aplicar-diseno`, { method: "POST", headers: { apikey: SUPABASE_KEY, authorization: `Bearer ${sesion.access_token}`, "content-type": "application/json" }, body: JSON.stringify({ negocio_id: id }) });
+    const d = await r.json().catch(() => ({})); return r.ok ? d.tarjetas || 0 : null;
+  }
+  function pintarTarjeta() {
+    const socio = usaSocios(actual), solo = soloSocios(actual);
+    $("bloqueSocio").hidden = !socio; $("bloqueReglas").hidden = solo;
+    $("sPrograma").value = actual.programa || ""; $("msgSocio").textContent = "";
+    // Diseño: colores, nombre junto al logo e icono del sello (este no se usa en un carnet de socio)
+    const propio = actual.imagenes === "propio";
+    $("dFondo").value = rgbAHex(actual.color_fondo); $("dTexto").value = rgbAHex(actual.color_texto); $("dAcento").value = rgbAHex(actual.color_etiquetas);
+    $("dIcono").value = actual.icono_sello || "check"; $("filaIcono").hidden = solo;
+    $("dNombre").checked = actual.mostrar_nombre !== false; $("dNombre").disabled = !actual.diseno_logo;
+    $("dEstado").textContent = propio
+      ? `Diseño propio · versión ${actual.diseno_version || "—"} · ${actual.diseno_logo ? "con logo" : "sin logo"} · ${actual.diseno_fondo ? "con imagen central" : "sin imagen central"}.`
+      : "Este negocio usa un diseño de serie. Para cambiar sus colores, súbele primero un diseño propio (scripts/subir-diseno.sh).";
+    for (const el of $("formDiseno").querySelectorAll("input,select,button")) if (!propio) el.disabled = true; else if (el.id !== "dNombre") el.disabled = false;
+    $("msgDiseno").textContent = "";
+  }
+  $("formSocio").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const m = $("msgSocio"); m.className = "msg ancho";
+    if (!(await asegurarSesion())) { pintar(); return; }
+    $("guardarSocio").disabled = true; m.textContent = "Guardando y actualizando los carnets…";
+    try {
+      // Las reglas de sellos no cambian: se mandan las que ya tiene el negocio
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/ajustes`, {
+        method: "POST", headers: { apikey: SUPABASE_KEY, authorization: `Bearer ${sesion.access_token}`, "content-type": "application/json" },
+        body: JSON.stringify({ negocio_id: actual.id, tipo: actual.tipo || "premio", visitas: actual.visitas_para_premio, premio: actual.premio || "Carnet de socio", unidad_singular: actual.unidad_singular, unidad_plural: actual.unidad_plural, programa: $("sPrograma").value }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { m.className = "msg ancho error"; m.textContent = ERRORES[d.error] || "No se pudo guardar: " + (d.error || r.status); return; }
+      m.textContent = ""; aviso(`Guardado. ${d.tarjetas} ${d.tarjetas === 1 ? "carnet actualizado" : "carnets actualizados"}.`, "ok");
+      const id = actual.id; await cargarNegocios(); abrir(id, "tabProg");
+    } catch (e) { m.className = "msg ancho error"; m.textContent = "Sin conexión: " + e.message; }
+    finally { $("guardarSocio").disabled = false; }
+  });
+  $("formDiseno").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const m = $("msgDiseno"); m.className = "msg ancho";
+    if (actual.imagenes !== "propio") return;
+    $("guardarDiseno").disabled = true; m.textContent = "Guardando y actualizando las tarjetas…";
+    try {
+      await rpc("admin_guardar_diseno", {
+        p_negocio: actual.id, p_color_fondo: hexARgb($("dFondo").value), p_color_texto: hexARgb($("dTexto").value), p_color_etiquetas: hexARgb($("dAcento").value),
+        p_icono_sello: $("dIcono").value, p_mostrar_nombre: $("dNombre").checked,
+        p_version: actual.diseno_version, p_logo: !!actual.diseno_logo, p_fondo: !!actual.diseno_fondo,
+      });
+      const n = await actualizarTarjetas(actual.id);
+      m.textContent = "";
+      aviso(n == null ? "Diseño guardado, pero no se pudieron avisar las tarjetas. Vuelve a guardar." : `Diseño guardado. ${n} ${n === 1 ? "tarjeta actualizada" : "tarjetas actualizadas"}.`, n == null ? "error" : "ok");
+      const id = actual.id; await cargarNegocios(); abrir(id, "tabProg");
+    } catch (e) { m.className = "msg ancho error"; m.textContent = textoError(e); }
+    finally { $("guardarDiseno").disabled = false; }
+  });
   const PESTANAS = [["tabGeneral", "panGeneral"], ["tabPago", "panPago"], ["tabEquipo", "panEquipo"], ["tabProg", "panProg"], ["tabQR", "panQR"]];
   PESTANAS.forEach(([tab], i) => {
     $(tab).onclick = () => pestana(tab);
@@ -386,7 +446,8 @@
     verVista("ficha");
     const ep = estadoPagoTexto(actual); $("fichaEstado").className = "pill grande " + ep.clase; $("fichaEstado").textContent = `${NOMBRE_PLAN[actual.plan] || actual.plan} · ${ep.corto}`;
     $("tituloDetalle").textContent = actual.nombre;
-    $("detalleSub").textContent = (actual.tipo === "bono" ? `Bono de ${actual.visitas_para_premio} ${actual.unidad_plural}` : `${actual.premio} cada ${actual.visitas_para_premio} ${actual.unidad_plural}`) ;
+    $("detalleSub").textContent = soloSocios(actual) ? `Carnet de socio${actual.programa ? ` · ${actual.programa}` : ""}`
+      : actual.tipo === "bono" ? `Bono de ${actual.visitas_para_premio} ${actual.unidad_plural}` : `${actual.premio} cada ${actual.visitas_para_premio} ${actual.unidad_plural}`;
     pintarUso();
     $("enlaceInv").hidden = true; $("msgInvitar").textContent = ""; $("iEmail").value = "";
     pestana(tab);

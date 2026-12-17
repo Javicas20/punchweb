@@ -112,6 +112,9 @@
   .estilo{display:flex;align-items:center;gap:6px;padding:6px 10px 6px 6px;border-radius:999px;border:1px solid var(--linea);background:var(--campo);font-size:13px;cursor:pointer}
   .estilo i{width:18px;height:18px;border-radius:50%;display:block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
 
+  .check{display:flex;align-items:flex-start;gap:10px;font-size:14px;color:var(--texto)}
+  .check input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--acento)}
+  .check small{color:var(--suave)}
   .tipos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .tipos button{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--linea);background:var(--campo);color:var(--texto)}
   .tipos button b{font-size:15px} .tipos button span{font-size:12.5px;color:var(--suave)}
@@ -434,7 +437,17 @@
       </div>
 
       <div id="panProg" role="tabpanel" aria-labelledby="tabProg" hidden style="display:grid;gap:14px">
-        <h3>Reglas del programa</h3>
+      <section id="bloqueSocio" aria-labelledby="tSocio" hidden style="display:grid;gap:10px">
+        <h3 id="tSocio">Carnet de socio</h3>
+        <p class="sub" style="margin:0">Cada socio tiene su carnet con su número, su nombre y el próximo evento, que se cambia solo. Si el nombre del programa lleva la temporada (p. ej. «Abonos 26/27»), sale en el carnet.</p>
+        <form id="formSocio" class="rejilla" novalidate>
+          <label class="campo ancho" for="sPrograma">Nombre del programa<input id="sPrograma" maxlength="60" placeholder="Abonos 26/27"></label>
+          <button class="btn principal ancho" type="submit" id="guardarSocio">Guardar y actualizar los carnets</button>
+          <p class="msg ancho" id="msgSocio" role="status"></p>
+        </form>
+      </section>
+      <section id="bloqueReglas" aria-labelledby="tReglas" style="display:grid;gap:14px">
+        <h3 id="tReglas">Reglas del programa</h3>
       <form id="formProg" class="rejilla" novalidate>
         <div class="campo ancho"><span>Tipo de tarjeta</span>
           <div class="tipos" role="group" aria-label="Tipo de tarjeta" data-grupo="prog">
@@ -450,6 +463,25 @@
         <button class="btn principal ancho" type="submit" id="guardarProg" style="grid-column:1/-1">Guardar y actualizar las tarjetas</button>
         <p class="msg" id="msgProg" role="status" style="grid-column:1/-1"></p>
       </form>
+      </section>
+
+      <section id="bloqueDiseno" aria-labelledby="tDiseno" style="display:grid;gap:10px">
+        <h3 id="tDiseno">Diseño de la tarjeta</h3>
+        <p class="sub" id="dEstado" style="margin:0"></p>
+        <form id="formDiseno" class="rejilla" novalidate>
+          <div class="colores ancho">
+            <label class="color" for="dFondo"><input id="dFondo" type="color">Fondo</label>
+            <label class="color" for="dTexto"><input id="dTexto" type="color">Texto</label>
+            <label class="color" for="dAcento"><input id="dAcento" type="color">Etiquetas</label>
+          </div>
+          <label class="campo" for="dIcono" id="filaIcono">Icono del sello<select id="dIcono">
+            <option value="check">Check</option><option value="tijeras">Tijeras</option><option value="estrella">Estrella</option><option value="taza">Taza</option><option value="corazon">Corazón</option><option value="rayo">Rayo</option><option value="columna">Columna</option><option value="esmalte">Esmalte</option><option value="balon">Balón</option>
+          </select></label>
+          <label class="check ancho" for="dNombre"><input id="dNombre" type="checkbox"> <span>Nombre del negocio en texto junto al logo <small>(desmárcalo si el logo ya lleva el nombre; si no, Wallet lo puede cortar)</small></span></label>
+          <button class="btn principal ancho" type="submit" id="guardarDiseno">Guardar diseño y actualizar las tarjetas</button>
+          <p class="msg ancho" id="msgDiseno" role="status"></p>
+        </form>
+      </section>
 
       <div class="plan-fila ubicacion">
         <div><b>Ubicación del local</b> <span class="sub" style="margin:0;display:inline">· al acercarse, la tarjeta aparece en la pantalla de bloqueo</span></div>
@@ -500,6 +532,6 @@
   <p class="pie">OnceMore · administración · <a href="privacidad.html" style="color:inherit">Privacidad</a> · <a href="aviso-legal.html" style="color:inherit">Aviso legal</a></p>
 </div>
 <div class="toast vidrio" id="estado" role="status" aria-live="polite"></div>
-<script src="admin.js?v=6"></script>
+<script src="admin.js?v=7"></script>
 </body>
 </html>
