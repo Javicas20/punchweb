@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "57";
+  const VERSION = "58";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -609,6 +609,7 @@
   }
   // ── Pago con tarjeta (Stripe). Solo aparece cuando Stripe está activo en el servidor ──
   const PRECIO_PLAN = { semilla: 20, tallo: 49, brote: 70, raiz: 99 };
+  const EXTRA_PLAN = { gratis: "Para probar, sin modo puerta", semilla: "Sellos, regalos y carnets, sin modo puerta", tallo: "Con modo puerta y resumen de eventos", brote: "Con modo puerta y un cambio de diseño al año", raiz: "Con modo puerta y soporte prioritario" };
   const stripeActivo = {};
   async function llamarFuncion(nombre, cuerpo) {
     if (!(await asegurarSesion())) throw new Error("sin_sesion");
@@ -643,7 +644,8 @@
       const li = document.createElement("li"); if (k === u.plan) li.className = "actual";
       li.append(Object.assign(document.createElement("span"), { className: "nombre", textContent: NOMBRE_PLAN[k] }),
         Object.assign(document.createElement("span"), { className: "precio", textContent: PRECIO_PLAN[k] ? `${PRECIO_PLAN[k]} € al mes + IVA` : "0 €" }),
-        Object.assign(document.createElement("span"), { className: "limite", textContent: `Hasta ${fmtNum(LIMITE_PLAN[k])} tarjetas` }));
+        Object.assign(document.createElement("span"), { className: "limite", textContent: `Hasta ${fmtNum(LIMITE_PLAN[k])} tarjetas` }),
+        Object.assign(document.createElement("span"), { className: "extra-plan", textContent: EXTRA_PLAN[k] }));
       if (k === u.plan) li.append(Object.assign(document.createElement("span"), { className: "tuyo", textContent: "✓ Tu plan" }));
       else if (k !== "gratis" && conTarjeta && !suscrito) {
         const b = document.createElement("button"); b.className = "btn principal"; b.type = "button"; b.textContent = "Pagar";

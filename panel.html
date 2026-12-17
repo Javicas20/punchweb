@@ -490,7 +490,7 @@
   #planActual{display:grid;gap:12px}
   #msgPago:empty,#msgAjustes:empty,#msgSeguridad:empty{display:none}
   .planes li .btn{align-self:end}
-  .planes li{grid-template-rows:auto auto 1fr auto}
+  .planes li{grid-template-rows:auto auto auto 1fr auto}
   @media (min-width:700px){.vista-estrecha .ajustes{padding:24px;gap:16px}}
   .cifra{display:grid;gap:2px;align-content:start}
   .cifra span{display:block;font-size:13px;color:var(--suave)} .cifra b{display:block;font:600 19px/1.25 var(--display);color:var(--tinta,#1b2e27);overflow-wrap:break-word;hyphens:auto}
@@ -501,6 +501,7 @@
   .planes li.actual{border-color:var(--tinta,#1b2e27);box-shadow:0 0 0 3px rgba(27,46,39,.08)}
   .planes .nombre{font:600 18px/1.2 var(--display);color:var(--tinta,#1b2e27)}
   .planes .precio{font-size:15px;font-weight:600} .planes .limite{font-size:13px;color:var(--suave)}
+  .planes .extra-plan{font-size:13px;line-height:1.35;color:var(--texto,#2c3d35)}
   .planes .btn{margin-top:8px;padding:10px 12px;font-size:14px}
   .planes .tuyo{margin-top:8px;font-size:13px;font-weight:600;color:#2f5446}
   .acciones-plan{display:flex;gap:8px;flex-wrap:wrap}
@@ -1087,6 +1088,6 @@
   </div>
 </div>
 
-<script src="panel.js?v=57"></script>
+<script src="panel.js?v=58"></script>
 </body>
 </html>
