@@ -239,6 +239,69 @@
   .lista-eventos .ahora{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;background:var(--tinta,#1b2e27);color:#fff;font-size:11px;font-weight:600;vertical-align:1px}
   @media (max-width:430px){.lista-eventos li{grid-template-columns:auto minmax(0,1fr)}.lista-eventos .acc{grid-column:1/-1;grid-row:auto;justify-content:flex-end}}
   .pasados summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--suave);padding:6px 0}
+  /* Resumen de la puerta */
+  .aviso-plan{margin:0;padding:12px 14px;border-radius:14px;background:#f3f6f4;font-size:14px;color:var(--suave)}
+  .aviso-plan .enlace-texto{padding:0;font-size:14px}
+  .dia-puerta{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+  .dia-puerta .campo{flex:1 1 200px}
+  .resumen-puerta{position:relative;display:grid;gap:12px;scroll-margin-top:96px}
+  .resumen-puerta:focus{outline:none}
+  .res-cab{display:grid;gap:0}
+  .resumen-puerta .volver{justify-self:start;padding:2px 0;font-size:14px}
+  .eventos-inicio{display:grid;gap:14px}
+  .ver-mas{margin-top:8px;width:100%;padding:9px 14px;font-size:14px}
+  .pestanas.pestanas-res{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+  .pestanas.pestanas-res button{min-width:0;padding:8px 2px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pestanas-res button[hidden]{display:none}
+  .resumen-puerta > *,.res-cuerpo > *,.res-panel > *{min-width:0}
+  .res-panel{display:grid;gap:10px;min-height:230px;align-content:start}
+  .res-panel h4{margin:0;font-size:14px;font-weight:600}
+  .res-panel .grafica{margin-bottom:20px}
+  .res-cab h3{margin:0;font:400 22px/1.15 var(--display);overflow-wrap:anywhere}
+  .res-sub{margin:4px 0 0;font-size:13px;color:var(--suave)}
+  .resumen-puerta .msg{text-align:left}
+  .res-cuerpo{display:grid;gap:16px}
+  .res-cifras{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+  .res-cifras > div{padding:8px 11px;border-radius:14px;background:#f3f6f4;display:grid;gap:2px;align-content:start}
+  .res-cifras dt{font-size:12px;font-weight:600;color:var(--suave)}
+  .res-cifras dd{margin:0}
+  .res-cifras .n{font:500 22px/1.15 var(--display);color:var(--texto);font-variant-numeric:tabular-nums}
+  .res-cifras .d{font-size:12px;color:var(--suave);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .grafica{position:relative;display:flex;align-items:flex-end;gap:2px;height:140px;padding-top:18px;border-bottom:1px solid rgba(29,42,36,.22)}
+  .grafica .col{position:relative;flex:1 1 0;min-width:0;height:100%;display:flex;align-items:flex-end;cursor:default}
+  .grafica .col i{display:block;width:100%;min-height:2px;border-radius:4px 4px 0 0;background:var(--acento)}
+  .grafica .col.cero i{background:rgba(29,42,36,.12)}
+  .grafica .col.destaca i{background:var(--acento-osc)}
+  .grafica .col.activa i{background:var(--texto)}
+  .grafica .col b{position:absolute;left:50%;transform:translateX(-50%);font-size:11.5px;font-weight:600;color:var(--texto);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .grafica .col small{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:5px;font-size:11px;color:var(--suave);white-space:nowrap}
+  .grafica .col small.izq{left:0;transform:none}
+  .grafica .inicio{position:absolute;top:0;bottom:0;width:0;border-left:1.5px dashed rgba(29,42,36,.45);pointer-events:none}
+  .grafica .inicio span{position:absolute;top:-2px;left:4px;font-size:11px;color:var(--suave);white-space:nowrap}
+  .grafica .inicio.fin span{left:auto;right:4px}
+  .grafica.evo{gap:8px}
+  .grafica.evo .col{flex:0 1 44px}
+  .res-motivos,.res-barras{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .res-motivos li{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:baseline;font-size:14px}
+  .res-motivos li::before{content:"";width:9px;height:9px;border-radius:50%;background:#b3261e;align-self:center}
+  .res-motivos li.aviso::before{background:#b86e00}
+  .res-motivos li span{color:var(--suave);font-size:12.5px;grid-column:2/4}
+  .res-motivos li b{grid-column:3;grid-row:1;font-variant-numeric:tabular-nums}
+  .res-motivos li.vacio::before{display:none}
+  .res-motivos li.vacio{grid-template-columns:1fr;color:var(--suave)}
+  .res-barras li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:14px}
+  .res-barras li > span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .res-barras li b{font-variant-numeric:tabular-nums}
+  .res-barras .pista{grid-column:1/-1;height:8px;border-radius:4px;background:rgba(29,42,36,.07);overflow:hidden}
+  .res-barras .pista i{display:block;height:100%;border-radius:4px;background:var(--acento)}
+  .res-nota{margin:0;font-size:12.5px;color:var(--suave)}
+  .res-tabla summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--suave)}
+  .res-tabla table{width:100%;margin-top:12px;border-collapse:collapse;font-size:13.5px}
+  .res-tabla th,.res-tabla td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--linea)}
+  .res-tabla td:last-child,.res-tabla th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  .res-tip{position:absolute;z-index:5;max-width:220px;padding:7px 10px;border-radius:10px;background:var(--texto);color:#fff;font-size:12.5px;line-height:1.35;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+  .lista-eventos .acc .btn.res{white-space:nowrap}
+  @media (max-width:430px){.lista-eventos li.solo-resumen{grid-template-columns:auto minmax(0,1fr) auto}.lista-eventos li.solo-resumen .acc{grid-column:3;grid-row:1/span 2}}
   .pasados[open] summary{margin-bottom:8px}
   .pasados li{opacity:.75}
   .error-texto{color:var(--error);font-weight:600}
@@ -292,6 +355,7 @@
   .puerta-red{flex:none;padding:4px 10px;border-radius:999px;background:#d8f3e4;color:#0b5130;font-weight:700}
   .puerta-red.sin-red{background:#fde7c2;color:#6b4000}
   .puerta-msg{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));margin:0;padding:14px 16px;border-radius:18px;background:var(--vidrio-fuerte);text-align:center;font-weight:600}
+  .puerta.sin-plan .marco,.puerta.sin-plan #puertaRed,.puerta.sin-plan #puertaCuenta{display:none}
   .puerta-resultado{position:absolute;top:0;right:0;bottom:0;left:0;border:0;margin:0;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:#fff;font:inherit;cursor:pointer;background:#0f7a43}
   .puerta-resultado[data-tipo="aviso"]{background:#b86e00}
   .puerta-resultado[data-tipo="error"]{background:#b3261e}
@@ -777,9 +841,10 @@
       </div>
 
       <div class="sub-socio" id="subEventos" role="tabpanel" aria-labelledby="tabSocioEventos" hidden>
-        <p class="ayuda">Crea cada partido o evento (por ejemplo «Jornada 1 · contra el CD Mérida»). El carnet de todos los socios muestra el próximo y se actualiza solo cuando creas el siguiente. En la puerta, cada socio entra una vez por evento.</p>
+        <div class="eventos-inicio" id="eventosInicio">
+        <p class="ayuda">Crea cada partido o evento (por ejemplo «Jornada 1 · contra el Atlético Sur»). El carnet de todos los socios muestra el próximo y se actualiza solo cuando creas el siguiente. En la puerta, cada socio entra una vez por evento.</p>
         <form id="formEvento" novalidate>
-          <label class="campo ancho" for="eNombre">Nombre<input id="eNombre" maxlength="60" placeholder="Jornada 1 · contra el CD Mérida" autocomplete="off"></label>
+          <label class="campo ancho" for="eNombre">Nombre<input id="eNombre" maxlength="60" placeholder="Jornada 1 · contra el Atlético Sur" autocomplete="off"></label>
           <label class="campo" for="eDia">Día<input id="eDia" type="date"></label>
           <label class="campo" for="eHora">Hora<input id="eHora" type="time" value="18:00"></label>
           <label class="campo ancho" for="eLugar">Lugar (opcional)<input id="eLugar" maxlength="60" placeholder="Estadio municipal" autocomplete="off"></label>
@@ -789,8 +854,58 @@
         <div class="lista-regalos" id="eventosLista" hidden>
           <h3>Próximos</h3>
           <ul id="eventosUl" class="lista-eventos"></ul>
-          <details class="pasados" id="eventosPasados" hidden><summary>Pasados</summary><ul id="eventosPasadosUl" class="lista-eventos"></ul></details>
+          <button class="btn ver-mas" type="button" id="eventosMasProx" hidden>Ver más</button>
+          <details class="pasados" id="eventosPasados" hidden><summary>Pasados</summary><ul id="eventosPasadosUl" class="lista-eventos"></ul><button class="btn ver-mas" type="button" id="eventosMas" hidden>Ver más</button></details>
         </div>
+        <p class="aviso-plan" id="avisoPlanPuerta" hidden>El modo puerta y el resumen de cada evento (quién entró, a qué hora, quién no pasó) vienen en los planes Tallo, Brote y Raíz. <button class="enlace-texto" type="button" id="verPlanesPuerta">Ver los planes</button></p>
+        <form class="dia-puerta" id="formDiaPuerta" novalidate>
+          <label class="campo" for="diaPuerta">Resumen de la puerta de un día<input id="diaPuerta" type="date"></label>
+          <button class="btn" type="submit">Ver el día</button>
+        </form>
+        </div>
+        <section class="resumen-puerta" id="resumenPuerta" aria-labelledby="resTitulo" tabindex="-1" hidden>
+          <button class="enlace-texto volver" type="button" id="resCerrar">← Volver a los eventos</button>
+          <div class="res-cab"><h3 id="resTitulo">Resumen</h3><p class="res-sub" id="resSub"></p></div>
+          <p class="msg" id="resMsg" role="status"></p>
+          <div class="res-cuerpo" id="resCuerpo" hidden>
+            <dl class="res-cifras">
+              <div><dt>Entradas</dt><dd class="n" id="resEntradas"></dd><dd class="d" id="resEntradasSub"></dd></div>
+              <div><dt>Por primera vez</dt><dd class="n" id="resPrimera"></dd><dd class="d">nunca habían entrado</dd></div>
+              <div><dt>Hora punta</dt><dd class="n" id="resPunta"></dd><dd class="d" id="resPuntaSub"></dd></div>
+              <div><dt>No pasaron</dt><dd class="n" id="resNo"></dd><dd class="d">carnets distintos</dd></div>
+            </dl>
+            <div class="pestanas pestanas-res" id="pestanasRes" role="tablist" aria-label="Detalle del resumen">
+              <button type="button" role="tab" id="tabResLlegadas" data-res="llegadas" aria-controls="resPanLlegadas" aria-selected="true">Llegadas</button>
+              <button type="button" role="tab" id="tabResRechazos" data-res="rechazos" aria-controls="resPanRechazos" aria-selected="false" tabindex="-1">Rechazos</button>
+              <button type="button" role="tab" id="tabResModalidad" data-res="modalidad" aria-controls="resPanModalidad" aria-selected="false" tabindex="-1">Modalidad</button>
+              <button type="button" role="tab" id="tabResEvolucion" data-res="evolucion" aria-controls="resPanEvolucion" aria-selected="false" tabindex="-1">Evolución</button>
+            </div>
+            <div class="res-panel" id="resPanLlegadas" role="tabpanel" aria-labelledby="tabResLlegadas">
+              <h4>Llegadas cada 15 minutos</h4>
+              <div class="grafica" id="resFranjas"></div>
+              <details class="res-tabla"><summary>Ver en tabla</summary>
+                <table><thead><tr><th scope="col">Franja</th><th scope="col">Entradas</th></tr></thead><tbody id="resTablaFranjas"></tbody></table>
+              </details>
+            </div>
+            <div class="res-panel" id="resPanRechazos" role="tabpanel" aria-labelledby="tabResRechazos" hidden>
+              <h4>Por qué no pasaron</h4>
+              <ul class="res-motivos" id="resMotivos"></ul>
+              <p class="res-nota">Cuenta los carnets comprobados con conexión. Si la puerta se quedó sin red, esos no salen aquí.</p>
+            </div>
+            <div class="res-panel" id="resPanModalidad" role="tabpanel" aria-labelledby="tabResModalidad" hidden>
+              <h4>Entradas por modalidad</h4>
+              <ul class="res-barras" id="resModalidades"></ul>
+            </div>
+            <div class="res-panel" id="resPanEvolucion" role="tabpanel" aria-labelledby="tabResEvolucion" hidden>
+              <h4 id="resEvoTitulo">Este evento y los anteriores</h4>
+              <div class="grafica evo" id="resEvolucion"></div>
+              <details class="res-tabla"><summary>Ver en tabla</summary>
+                <table><thead><tr><th scope="col" id="resTablaEvoCol">Evento</th><th scope="col">Entradas</th></tr></thead><tbody id="resTablaEvo"></tbody></table>
+              </details>
+            </div>
+          </div>
+          <div class="res-tip" id="resTip" hidden></div>
+        </section>
       </div>
     </section>
 
@@ -972,6 +1087,6 @@
   </div>
 </div>
 
-<script src="panel.js?v=56"></script>
+<script src="panel.js?v=57"></script>
 </body>
 </html>

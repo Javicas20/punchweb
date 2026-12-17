@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "56";
+  const VERSION = "57";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -529,7 +529,7 @@
     : `Tarjeta de premio: ${n.premio} al llegar a ${n.visitas_para_premio} ${n.unidad_plural}.`;
   async function cargarAjustes() {
     try {
-      const filas = await leer("miembros?select=rol,negocio:negocios(id,nombre,tipo,premio,visitas_para_premio,unidad_singular,unidad_plural,programa,funciones,tipo_negocio)&rol=eq.dueno");
+      const filas = await leer("miembros?select=rol,negocio:negocios(id,nombre,tipo,premio,visitas_para_premio,unidad_singular,unidad_plural,programa,funciones,tipo_negocio,plan)&rol=eq.dueno");
       misNegociosTodos = filas.map((f) => f.negocio).filter(Boolean);
     } catch { misNegociosTodos = []; }
     aplicarAjustes();
@@ -556,6 +556,8 @@
     if (vistaPendiente) { const v = vistaPendiente; vistaPendiente = null; verVista(v); if (vuelta === "ok") $("planActual").textContent = "Cargando…"; }
   }
   const NOMBRE_PLAN = { gratis: "Gratis", semilla: "Semilla", tallo: "Tallo", brote: "Brote", raiz: "Raíz" };
+  // El modo puerta (y su resumen) es de Tallo para arriba; la base de datos lo exige también
+  const planConPuerta = (plan) => ["tallo", "brote", "raiz"].includes(plan);
   const LIMITE_PLAN = { gratis: 20, semilla: 300, tallo: 600, brote: 1500, raiz: 5000 };
   const ESTADO_PAGO = { gratis: ["Plan gratis", ""], activa: ["Al día", ""], gracia: ["Pago vencido", "ojo"], impagada: ["Pendiente de pago", "mal"], bloqueada: ["Bloqueada por impago", "mal"], pausada: ["En pausa", "ojo"] };
   const fmtFecha = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
@@ -1438,7 +1440,7 @@
   }
 
   // ── Partidos y eventos: el carnet enseña el próximo; en la puerta, una entrada por evento ──
-  let eventoEditando = null;
+  let eventoEditando = null, resumenAbierto = null, eventosConPuerta = true;
   const fmtDia = (d) => d.toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "");
   const fmtHora = (d) => d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
   const dosCifras = (x) => String(x).padStart(2, "0");
@@ -1452,31 +1454,55 @@
     const entradas = Number(e.entradas);
     const sub = Object.assign(document.createElement("span"), { className: "sub", textContent: `${fmtDia(d)} · ${fmtHora(d)}${e.lugar ? ` · ${e.lugar}` : ""}${entradas || pasado || e.en_curso ? ` · ${entradas} ${entradas === 1 ? "entrada" : "entradas"}` : ""}` });
     li.append(f, nom, sub);
+    const acc = document.createElement("span"); acc.className = "acc";
+    if ((pasado || e.en_curso) && eventosConPuerta) {
+      const rs = Object.assign(document.createElement("button"), { type: "button", className: "btn res", textContent: "Resumen" });
+      rs.setAttribute("aria-label", `Resumen de ${e.nombre}`); rs.onclick = () => abrirResumen({ evento: e.id });
+      acc.appendChild(rs);
+    }
     if (!pasado) {
-      const acc = document.createElement("span"); acc.className = "acc";
       const ed = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: "Cambiar" });
       ed.setAttribute("aria-label", `Cambiar ${e.nombre}`); ed.onclick = () => editarEvento(e);
       const an = Object.assign(document.createElement("button"), { type: "button", className: "btn peligro", textContent: "Anular" });
       an.setAttribute("aria-label", `Anular ${e.nombre}`); an.onclick = () => anularEvento(e, an);
-      acc.append(ed, an); li.appendChild(acc);
+      acc.append(ed, an);
     }
+    if (acc.childNodes.length === 1) li.classList.add("solo-resumen");
+    if (acc.childNodes.length) li.appendChild(acc);
     ul.appendChild(li);
   }
   async function pintarEventos() {
     const n = negocioPromo(); if (!n) return;
     $("eDia").min = fechaInput(new Date());
+    $("diaPuerta").max = fechaInput(new Date());
+    if (resumenAbierto && resumenAbierto.negocio !== n.id) cerrarResumen();
+    // Sin un plan con puerta no hay resumen: se dice en qué planes viene
+    eventosConPuerta = !n.plan || planConPuerta(n.plan);
+    $("formDiaPuerta").hidden = !eventosConPuerta; $("avisoPlanPuerta").hidden = eventosConPuerta;
+    if (!eventosConPuerta) cerrarResumen();
     try {
       const lista = await rpcDatos("eventos_negocio", { p_negocio: n.id });
       if ((negocioPromo() || {}).id !== n.id) return;
       const corte = Date.now() - 6 * 3600 * 1000;
       const proximos = lista.filter((e) => Date.parse(e.empieza_en) > corte || e.en_curso);
       const pasados = lista.filter((e) => !(Date.parse(e.empieza_en) > corte || e.en_curso)).reverse();
-      const ul = $("eventosUl"), up = $("eventosPasadosUl"); ul.textContent = ""; up.textContent = "";
-      proximos.forEach((e) => filaEvento(e, ul, false)); pasados.slice(0, 30).forEach((e) => filaEvento(e, up, true));
+      // De 5 en 5: en el móvil no hay que bajar sin fin
+      pintarPorTandas(proximos, $("eventosUl"), $("eventosMasProx"), false);
+      pintarPorTandas(pasados, $("eventosPasadosUl"), $("eventosMas"), true);
       $("eventosLista").hidden = !lista.length;
-      ul.previousElementSibling.hidden = !proximos.length;
+      $("eventosUl").previousElementSibling.hidden = !proximos.length;
       $("eventosPasados").hidden = !pasados.length;
     } catch { $("eventosLista").hidden = true; }
+  }
+  function pintarPorTandas(lista, ul, mas, pasado) {
+    let vistos = 0;
+    ul.textContent = "";
+    const otra = () => {
+      lista.slice(vistos, vistos + 5).forEach((e) => filaEvento(e, ul, pasado)); vistos += 5;
+      const quedan = lista.length - vistos;
+      mas.hidden = quedan <= 0; mas.textContent = `Ver ${Math.min(5, quedan)} más`;
+    };
+    mas.onclick = otra; otra();
   }
   function editarEvento(e) {
     const d = new Date(e.empieza_en);
@@ -1525,6 +1551,200 @@
       await pintarEventos();
     } catch (err) { btn.disabled = false; aviso(TEXTO_SOCIOS[err.message] || MENSAJES[err.message] || "No se pudo anular: " + err.message, "error"); }
   }
+
+  // ── Resumen de la puerta: un evento o un día (entradas, hora punta, rechazos, modalidades, evolución) ──
+  const MOTIVOS_PUERTA = [
+    ["ya_entro", "Ya había entrado", "Puede ser una copia o una captura del carnet.", "aviso"],
+    ["vencida", "Cuota vencida", "Socios que tienen que renovar.", ""],
+    ["baja", "Carnet dado de baja", "", ""],
+    ["no_es_socio", "No era un carnet de socio", "Una tarjeta de sellos o de regalo.", ""],
+    ["no_encontrada", "Carnet no encontrado", "De otro negocio, borrado o un QR que no es de OnceMore.", ""]
+  ];
+  const diaMadridLargo = (iso) => new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", weekday: "long", day: "numeric", month: "long" }).format(new Date(iso));
+  const diaCorto = (iso) => new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "short" }).format(new Date(iso)).replace(/\./g, "");
+  const diaNumero = (iso) => new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "numeric" }).format(new Date(iso));
+  const masUno = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  function cerrarResumen() {
+    const estaba = !$("resumenPuerta").hidden;
+    resumenAbierto = null; $("resumenPuerta").hidden = true; $("resTip").hidden = true; $("eventosInicio").hidden = false;
+    if (estaba) $("tabSocioEventos").scrollIntoView({ block: "start" });
+  }
+  // Pestañas del resumen: una cosa cada vez
+  const pestanasRes = () => Array.from(document.querySelectorAll("#pestanasRes [role=tab]")).filter((b) => !b.hidden);
+  function verPestanaRes(nombre, foco) {
+    $("resTip").hidden = true;
+    for (const b of document.querySelectorAll("#pestanasRes [role=tab]")) {
+      const si = b.dataset.res === nombre;
+      b.setAttribute("aria-selected", String(si)); b.tabIndex = si ? 0 : -1;
+      $(b.getAttribute("aria-controls")).hidden = !si;
+      if (si && foco) b.focus();
+    }
+  }
+  document.querySelectorAll("#pestanasRes [role=tab]").forEach((b) => {
+    b.addEventListener("click", () => verPestanaRes(b.dataset.res));
+    b.addEventListener("keydown", (ev) => {
+      const todas = pestanasRes(), i = todas.indexOf(b);
+      const paso = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0;
+      const destino = paso ? todas[(i + paso + todas.length) % todas.length] : ev.key === "Home" ? todas[0] : ev.key === "End" ? todas[todas.length - 1] : null;
+      if (destino) { ev.preventDefault(); verPestanaRes(destino.dataset.res, true); }
+    });
+  });
+  $("resCerrar").addEventListener("click", cerrarResumen);
+  $("verPlanesPuerta").addEventListener("click", () => verVista("plan"));
+  $("formDiaPuerta").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const d = $("diaPuerta").value || fechaInput(new Date());
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > fechaInput(new Date())) { aviso("Elige un día de hoy hacia atrás.", "error"); $("diaPuerta").focus(); return; }
+    abrirResumen({ dia: d });
+  });
+  async function abrirResumen(q) {
+    const n = negocioPromo(); if (!n) return;
+    const pedido = { negocio: n.id, evento: q.evento || null, dia: q.dia || null };
+    resumenAbierto = pedido;
+    const caja = $("resumenPuerta"), m = $("resMsg");
+    $("eventosInicio").hidden = true; caja.hidden = false; $("resCuerpo").hidden = true; $("resTip").hidden = true;
+    verPestanaRes("llegadas");
+    $("resTitulo").textContent = "Resumen"; $("resSub").textContent = "";
+    m.className = "msg"; m.textContent = "Cargando el resumen…"; m.hidden = false;
+    caja.scrollIntoView({ block: "start" }); caja.focus({ preventScroll: true });
+    try {
+      const d = await rpcDatos("resumen_puerta", { p_negocio: n.id, p_evento: pedido.evento, p_dia: pedido.dia });
+      if (resumenAbierto !== pedido) return;
+      pintarResumen(d);
+      m.textContent = ""; m.hidden = true;
+      caja.scrollIntoView({ block: "start" });
+    } catch (e) {
+      if (resumenAbierto !== pedido) return;
+      m.className = "msg error";
+      m.textContent = e.message === "evento_no_encontrado" ? TEXTO_SOCIOS.evento_no_encontrado
+        : e.message === "fecha_no_valida" ? "Elige un día de los últimos 400 días."
+        : MENSAJES[e.message] || "No se pudo cargar el resumen. Vuelve a intentarlo.";
+    }
+  }
+  function pintarResumen(d) {
+    const p = d.periodo || {}, entradas = Number(d.entradas) || 0, socios = Number(d.socios) || 0;
+    const esEvento = p.tipo === "evento";
+    if (esEvento) {
+      $("resTitulo").textContent = p.nombre;
+      $("resSub").textContent = `${masUno(diaMadridLargo(p.empieza_en))} · ${horaMadrid(p.empieza_en)}${p.lugar ? ` · ${p.lugar}` : ""}${p.anulado ? " · anulado" : ""}`;
+    } else {
+      $("resTitulo").textContent = masUno(diaMadridLargo(p.dia + "T12:00:00Z"));
+      $("resSub").textContent = "Todas las entradas de ese día, haya evento o no.";
+    }
+    // Cifras
+    $("resEntradas").textContent = fmtNum(entradas);
+    $("resEntradasSub").textContent = socios ? `${Math.round((entradas / socios) * 100)} % de ${fmtNum(socios)} socios` : "sin socios al día";
+    $("resEntradasSub").title = socios ? `De ${fmtNum(socios)} socios al día en esa fecha` : "";
+    $("resPrimera").textContent = fmtNum(d.primera_vez);
+    const franjas = (d.franjas || []).map((f) => ({ t: Date.parse(f.t), n: Number(f.n) }));
+    const punta = franjas.reduce((a, f) => (!a || f.n > a.n ? f : a), null);
+    $("resPunta").textContent = punta ? horaMadrid(punta.t) : "—";
+    $("resPuntaSub").textContent = punta ? `${fmtNum(punta.n)} en 15 min` : "nadie entró";
+    $("resPuntaSub").title = punta ? `${fmtNum(punta.n)} ${punta.n === 1 ? "entrada" : "entradas"} de ${horaMadrid(punta.t)} a ${horaMadrid(punta.t + 15 * 60000)}` : "";
+    const rech = d.rechazos || {};
+    const totalNo = MOTIVOS_PUERTA.reduce((s, [k]) => s + (Number(rech[k]) || 0), 0);
+    $("resNo").textContent = fmtNum(totalNo);
+    // Llegadas cada 15 minutos: de la primera a la última franja con un margen, sin huecos
+    const g = $("resFranjas"); g.textContent = "";
+    const tabla = $("resTablaFranjas"); tabla.textContent = "";
+    if (franjas.length) {
+      const Q = 15 * 60000, porT = new Map(franjas.map((f) => [f.t, f.n]));
+      let desde = franjas[0].t - Q, hasta = franjas[franjas.length - 1].t + Q;
+      const inicio = esEvento ? Math.floor(Date.parse(p.empieza_en) / Q) * Q : null;
+      if (inicio !== null) { desde = Math.min(desde, inicio - Q); hasta = Math.max(hasta, inicio); }
+      while ((hasta - desde) / Q > 95) desde += Q;
+      const cols = []; for (let t = desde; t <= hasta; t += Q) cols.push({ t, n: porT.get(t) || 0 });
+      const max = Math.max(1, ...cols.map((c) => c.n));
+      cols.forEach((c, i) => {
+        const fin = horaMadrid(c.t + Q), ini = horaMadrid(c.t);
+        const col = barra(g, c.n, max, `${ini}–${fin}: ${fmtNum(c.n)} ${c.n === 1 ? "entrada" : "entradas"}`);
+        if (!c.n) col.classList.add("cero");
+        if (punta && c.t === punta.t) { col.classList.add("destaca"); etiquetaValor(col, c.n, max); }
+        // Hora debajo de cada hora en punto (y en la primera columna)
+        const mins = Number(new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", minute: "2-digit" }).format(new Date(c.t)));
+        const cada = cols.length > 40 ? 2 : 1, hora = Number(ini.slice(0, 2));
+        if (mins === 0 && hora % cada === 0) col.appendChild(Object.assign(document.createElement("small"), { textContent: ini }));
+        if (c.n) tabla.appendChild(filaTabla(`${ini}–${fin}`, c.n));
+        if (inicio !== null && c.t === inicio) {
+          const marca = Object.assign(document.createElement("span"), { className: "inicio" });
+          marca.style.left = `${(i / cols.length) * 100}%`;
+          if (i / cols.length > 0.7) marca.classList.add("fin");
+          marca.appendChild(Object.assign(document.createElement("span"), { textContent: `empieza ${horaMadrid(p.empieza_en)}` }));
+          g.appendChild(marca);
+        }
+      });
+    } else {
+      g.appendChild(Object.assign(document.createElement("p"), { className: "res-nota", textContent: "Todavía no ha entrado nadie." }));
+    }
+    g.hidden = false;
+    // Motivos
+    const ul = $("resMotivos"); ul.textContent = "";
+    MOTIVOS_PUERTA.forEach(([k, titulo, expl, tipo]) => {
+      const v = Number(rech[k]) || 0; if (!v) return;
+      const li = document.createElement("li"); if (tipo) li.className = tipo;
+      li.append(Object.assign(document.createElement("strong"), { textContent: titulo }), Object.assign(document.createElement("b"), { textContent: fmtNum(v) }));
+      if (expl) li.appendChild(Object.assign(document.createElement("span"), { textContent: expl }));
+      ul.appendChild(li);
+    });
+    if (!totalNo) ul.appendChild(Object.assign(document.createElement("li"), { className: "vacio", textContent: "Ningún carnet rechazado." }));
+    // Modalidades (solo si hay más de una)
+    const mods = d.modalidades || [], um = $("resModalidades"); um.textContent = "";
+    $("tabResModalidad").hidden = mods.length < 2;
+    const maxM = Math.max(1, ...mods.map((x) => Number(x.n)));
+    mods.forEach((x) => {
+      const li = document.createElement("li"), pista = Object.assign(document.createElement("span"), { className: "pista" }), i = document.createElement("i");
+      i.style.width = `${(Number(x.n) / maxM) * 100}%`; pista.appendChild(i);
+      li.append(Object.assign(document.createElement("span"), { textContent: x.modalidad }), Object.assign(document.createElement("b"), { textContent: fmtNum(x.n) }), pista);
+      um.appendChild(li);
+    });
+    // Evolución: eventos anteriores o los últimos 14 días
+    const evo = d.evolucion || [], ge = $("resEvolucion"), te = $("resTablaEvo"); ge.textContent = ""; te.textContent = "";
+    $("resEvoTitulo").textContent = esEvento ? "Este evento y los anteriores" : "Los últimos 14 días";
+    $("resTablaEvoCol").textContent = esEvento ? "Evento" : "Día";
+    const maxE = Math.max(1, ...evo.map((x) => Number(x.n)));
+    evo.forEach((x, i) => {
+      const nombre = esEvento ? `${x.nombre} (${diaCorto(x.cuando)})` : masUno(diaMadridLargo(x.cuando + "T12:00:00Z"));
+      const col = barra(ge, Number(x.n), maxE, `${nombre}: ${fmtNum(x.n)} ${Number(x.n) === 1 ? "entrada" : "entradas"}`);
+      if (x.actual) col.classList.add("activa");
+      if (!Number(x.n)) col.classList.add("cero");
+      if (esEvento || x.actual || evo.length <= 7) etiquetaValor(col, Number(x.n), maxE);
+      const etiqueta = esEvento ? diaNumero(x.cuando) : String(Number(String(x.cuando).slice(8, 10)));
+      if (esEvento || i % 2 === evo.length % 2 || x.actual) col.appendChild(Object.assign(document.createElement("small"), { textContent: x.actual && esEvento ? "este" : etiqueta }));
+      te.appendChild(filaTabla(nombre, Number(x.n)));
+    });
+    $("resCuerpo").hidden = false;
+  }
+  function barra(g, n, max, texto) {
+    const col = Object.assign(document.createElement("div"), { className: "col" });
+    col.setAttribute("role", "img"); col.setAttribute("aria-label", texto); col.dataset.tip = texto;
+    const i = document.createElement("i"); i.style.height = `${(n / max) * 100}%`;
+    col.appendChild(i); g.appendChild(col);
+    return col;
+  }
+  function etiquetaValor(col, n, max) {
+    const b = Object.assign(document.createElement("b"), { textContent: fmtNum(n) });
+    b.setAttribute("aria-hidden", "true");
+    b.style.bottom = `calc(${(n / max) * 100}% + 3px)`;
+    col.appendChild(b);
+  }
+  function filaTabla(a, b) {
+    const tr = document.createElement("tr");
+    tr.append(Object.assign(document.createElement("td"), { textContent: a }), Object.assign(document.createElement("td"), { textContent: fmtNum(b) }));
+    return tr;
+  }
+  // Ventanita con el dato al pasar el dedo o el ratón por una barra
+  function verTip(ev) {
+    const col = ev.target.closest && ev.target.closest(".grafica .col"), tip = $("resTip");
+    if (!col) { tip.hidden = true; return; }
+    const caja = $("resumenPuerta").getBoundingClientRect(), r = col.getBoundingClientRect();
+    tip.textContent = col.dataset.tip; tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = `${Math.max(6, Math.min(caja.width - w - 6, r.left - caja.left + r.width / 2 - w / 2))}px`;
+    tip.style.top = `${Math.max(6, r.top - caja.top + r.height - (r.height * (parseFloat(col.firstChild.style.height) || 0)) / 100 - h - 8)}px`;
+  }
+  $("resumenPuerta").addEventListener("pointermove", verTip);
+  $("resumenPuerta").addEventListener("pointerdown", verTip);
+  $("resumenPuerta").addEventListener("pointerleave", () => { $("resTip").hidden = true; });
 
   // ── Bienvenida con sello ──
   function bienvenida() {
@@ -1697,6 +1917,7 @@
 
   function pintarPuertaEstado() {
     if (!puerta) return;
+    $("puerta").classList.toggle("sin-plan", !!puerta.sinPlan);
     const n = misPendientes().length, red = $("puertaRed");
     const aviso = puerta.sinSesion ? "Sesión caducada" : puerta.pagoPendiente ? "Pago pendiente" : "";
     red.classList.toggle("sin-red", !!aviso || !puerta.enLinea || n > 0);
@@ -1708,7 +1929,8 @@
   // Mensaje de reposo: los avisos importantes (sesión, pago, lista guardada) no se pisan con «Apunta al QR»
   const MSG_SESION = "Tu sesión ha caducado. Sal del modo puerta y vuelve a entrar con tu contraseña.";
   const MSG_PAGO = "Hay un pago de OnceMore pendiente: no se pueden registrar entradas. Revisa «Plan y pagos».";
-  const mensajeReposo = (yo) => yo.sinSesion ? MSG_SESION : yo.pagoPendiente ? MSG_PAGO : yo.avisoLista ? yo.avisoLista
+  const MSG_PLAN_PUERTA = "El modo puerta viene en los planes Tallo, Brote y Raíz. El dueño del negocio puede cambiar de plan en «Plan y pagos».";
+  const mensajeReposo = (yo) => yo.sinPlan ? MSG_PLAN_PUERTA : yo.sinSesion ? MSG_SESION : yo.pagoPendiente ? MSG_PAGO : yo.avisoLista ? yo.avisoLista
     : yo.lista.size ? "Apunta al QR del carnet" : "Descargando la lista de socios…";
 
   // Cuenta las entradas de hoy de la lista y añade las que están en la cola sin subir
@@ -1746,6 +1968,7 @@
       if (e.message === "red") yo.enLinea = false;
       else if (e.message === "sin_sesion" || e.message === "no_autorizado") { yo.sinSesion = true; textoPuerta(MSG_SESION); }
       else if (e.message === "pago_pendiente") { yo.pagoPendiente = true; textoPuerta(MSG_PAGO); }
+      else if (e.message === "plan_sin_puerta") { yo.sinPlan = true; apagarCamaraPuerta(); pintarPuertaEstado(); textoPuerta(MSG_PLAN_PUERTA); return; }
       if (!yo.lista.size && e.message === "red") {
         // Sin red: se usa la copia guardada (sin nombres) si es de este usuario, este negocio y de hoy o ayer
         const c = leerLocal(CLAVE_PUERTA_LISTA, null);
@@ -1847,6 +2070,7 @@
       case "baja": return mostrarResultadoPuerta("error", "Carnet dado de baja", "", "Este carnet ya no es válido.");
       case "no_es_socio": return mostrarResultadoPuerta("error", "No es un carnet de socio", nom, "Es una tarjeta de sellos o de regalo.");
       case "pago_pendiente": return mostrarResultadoPuerta("error", "Pago de OnceMore pendiente", "", "No se pueden registrar entradas hasta resolverlo en «Plan y pagos».");
+      case "plan_sin_puerta": return mostrarResultadoPuerta("error", "Tu plan no incluye la puerta", "", MSG_PLAN_PUERTA);
       case "sin_lista": return mostrarResultadoPuerta("error", "Sin conexión", "", "No hay lista de socios para comprobar el carnet. Espera a que vuelva la red.");
       default: return mostrarResultadoPuerta("error", "Carnet no encontrado", "", sinRed ? `No está en la lista de socios de ${puerta.negocio.nombre}.` : `No es de ${puerta.negocio.nombre} o ya no existe.`);
     }
@@ -1947,6 +2171,7 @@
     const yo = puerta; if (!yo) return;
     yo.negocio = negocio; guardarLocal(CLAVE_PUERTA_NEGOCIO, negocio);
     $("puertaElegir").hidden = true; $("puertaNegocio").textContent = negocio.nombre;
+    if (negocio.plan && !planConPuerta(negocio.plan)) { yo.sinPlan = true; pintarPuertaEstado(); return textoPuerta(MSG_PLAN_PUERTA); }
     pintarPuertaEstado(); textoPuerta("Abriendo la cámara…");
     encenderCamaraPuerta();
     await sincronizarPuerta();
@@ -1963,7 +2188,7 @@
     $("puerta").hidden = false; pintarPuertaEstado(); textoPuerta("Preparando la puerta…");
     $("puertaSalir").focus();
     let negocios = null;
-    try { negocios = await Promise.race([leer("negocios?select=id,nombre&order=nombre"), new Promise((ok, ko) => setTimeout(() => ko(new Error("red")), 6000))]); } catch {}
+    try { negocios = await Promise.race([leer("negocios?select=id,nombre,plan&order=nombre"), new Promise((ok, ko) => setTimeout(() => ko(new Error("red")), 6000))]); } catch {}
     if (puerta !== yo) return;
     if (!negocios) {
       const guardado = leerLocal(CLAVE_PUERTA_NEGOCIO, null);
