@@ -108,9 +108,6 @@
   .colores{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
   .color{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;border:1px solid var(--linea);background:var(--campo);font-size:13px;color:var(--suave);cursor:pointer}
   .color input{width:34px;height:34px;border:0;padding:0;border-radius:10px;background:none;cursor:pointer;flex:none}
-  .estilos{display:flex;gap:8px;flex-wrap:wrap}
-  .estilo{display:flex;align-items:center;gap:6px;padding:6px 10px 6px 6px;border-radius:999px;border:1px solid var(--linea);background:var(--campo);font-size:13px;cursor:pointer}
-  .estilo i{width:18px;height:18px;border-radius:50%;display:block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
 
   .check{display:flex;align-items:flex-start;gap:10px;font-size:14px;color:var(--texto)}
   .check input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--acento)}
@@ -348,8 +345,7 @@
         <label class="campo" for="nSingular">Cada paso se llama<input id="nSingular" maxlength="20" placeholder="visita, sesión, corte…" value="visita"></label>
         <label class="campo" for="nPlural">En plural<input id="nPlural" maxlength="20" placeholder="cortes" value="visitas"></label>
         <label class="campo ancho" for="nPrograma">Nombre del programa <small>(opcional; si no, «Club» o «Bono» + nombre)</small><input id="nPrograma" maxlength="60"></label>
-        <div class="campo ancho"><span>Estilo de la tarjeta</span>
-          <div class="estilos" id="estilos"></div>
+        <div class="campo ancho"><span>Colores de la tarjeta <small>(luego se ajustan en «Tarjeta» → «Diseño de la tarjeta»)</small></span>
           <div class="colores">
             <label class="color" for="cFondo"><input id="cFondo" type="color" value="#1f2a26">Fondo</label>
             <label class="color" for="cTexto"><input id="cTexto" type="color" value="#ffffff">Texto</label>
@@ -532,6 +528,6 @@
   <p class="pie">OnceMore · administración · <a href="privacidad.html" style="color:inherit">Privacidad</a> · <a href="aviso-legal.html" style="color:inherit">Aviso legal</a></p>
 </div>
 <div class="toast vidrio" id="estado" role="status" aria-live="polite"></div>
-<script src="admin.js?v=7"></script>
+<script src="admin.js?v=8"></script>
 </body>
 </html>

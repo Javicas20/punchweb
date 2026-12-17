@@ -69,10 +69,6 @@
   const hexARgb = (h) => { const n = parseInt(h.slice(1), 16); return `rgb(${n >> 16},${(n >> 8) & 255},${n & 255})`; };
   const rgbAHex = (r) => { const m = String(r).match(/(\d+)\D+(\d+)\D+(\d+)/); return m ? "#" + m.slice(1).map((x) => (+x).toString(16).padStart(2, "0")).join("") : "#777777"; };
   const claro = (h) => { const n = parseInt(h.slice(1), 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 160; };
-  const ESTILOS = [
-    ["Bosque", "#1f2a26", "#ffffff", "#9fd3b5"], ["Noche", "#15161c", "#f3efe8", "#cdb38a"], ["Ciruela", "#2b2140", "#fbeee6", "#f2a7c3"],
-    ["Océano", "#14324a", "#ffffff", "#7fd1e8"], ["Arena", "#efe7da", "#3a2c1e", "#a0632d"], ["Perla", "#f2f1f6", "#221e30", "#6f5ea8"],
-  ];
 
   // ── Pantallas ──
   let negocios = [], actual = null;
@@ -282,12 +278,6 @@
   document.querySelectorAll(".tipos button").forEach((b) => b.addEventListener("click", () => elegirTipo(b.closest(".tipos").dataset.grupo, b.dataset.tipo, true)));
 
   // ── Nuevo negocio ──
-  for (const [nombre, f, t, a] of ESTILOS) {
-    const b = document.createElement("button"); b.type = "button"; b.className = "estilo";
-    const i = document.createElement("i"); i.style.background = `linear-gradient(135deg,${f} 55%,${a} 55%)`;
-    b.append(i, nombre); b.onclick = () => { $("cFondo").value = f; $("cTexto").value = t; $("cAcento").value = a; previa(); };
-    $("estilos").appendChild(b);
-  }
   function previa() {
     const f = $("cFondo").value, t = $("cTexto").value, a = $("cAcento").value, total = Math.max(1, Math.min(50, +$("nVisitas").value || 1));
     const bono = tipos.nuevo === "bono", usados = Math.min(3, total);
@@ -385,14 +375,13 @@
     $("bloqueSocio").hidden = !socio; $("bloqueReglas").hidden = solo;
     $("sPrograma").value = actual.programa || ""; $("msgSocio").textContent = "";
     // Diseño: colores, nombre junto al logo e icono del sello (este no se usa en un carnet de socio)
-    const propio = actual.imagenes === "propio";
+    const propio = actual.imagenes === "propio" && !!actual.diseno_version;
     $("dFondo").value = rgbAHex(actual.color_fondo); $("dTexto").value = rgbAHex(actual.color_texto); $("dAcento").value = rgbAHex(actual.color_etiquetas);
     $("dIcono").value = actual.icono_sello || "check"; $("filaIcono").hidden = solo;
     $("dNombre").checked = actual.mostrar_nombre !== false; $("dNombre").disabled = !actual.diseno_logo;
     $("dEstado").textContent = propio
-      ? `Diseño propio · versión ${actual.diseno_version || "—"} · ${actual.diseno_logo ? "con logo" : "sin logo"} · ${actual.diseno_fondo ? "con imagen central" : "sin imagen central"}.`
-      : "Este negocio usa un diseño de serie. Para cambiar sus colores, súbele primero un diseño propio (scripts/subir-diseno.sh).";
-    for (const el of $("formDiseno").querySelectorAll("input,select,button")) if (!propio) el.disabled = true; else if (el.id !== "dNombre") el.disabled = false;
+      ? `Versión ${actual.diseno_version || "—"} · ${actual.diseno_logo ? "con logo" : "sin logo"} · ${actual.diseno_fondo ? "con imagen central" : "sin imagen central"}.`
+      : "Aún sin imágenes propias: lleva las genéricas de OnceMore hasta que subas su logo, iconos e imagen (scripts/subir-diseno.sh).";
     $("msgDiseno").textContent = "";
   }
   $("formSocio").addEventListener("submit", async (ev) => {
@@ -416,13 +405,14 @@
   $("formDiseno").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const m = $("msgDiseno"); m.className = "msg ancho";
-    if (actual.imagenes !== "propio") return;
     $("guardarDiseno").disabled = true; m.textContent = "Guardando y actualizando las tarjetas…";
+    const propio = actual.imagenes === "propio" && !!actual.diseno_version;
     try {
       await rpc("admin_guardar_diseno", {
         p_negocio: actual.id, p_color_fondo: hexARgb($("dFondo").value), p_color_texto: hexARgb($("dTexto").value), p_color_etiquetas: hexARgb($("dAcento").value),
         p_icono_sello: $("dIcono").value, p_mostrar_nombre: $("dNombre").checked,
-        p_version: actual.diseno_version, p_logo: !!actual.diseno_logo, p_fondo: !!actual.diseno_fondo,
+        // Sin imágenes propias, la versión va vacía: se guardan los colores y el negocio conserva las genéricas
+        p_version: propio ? actual.diseno_version : null, p_logo: !!actual.diseno_logo, p_fondo: !!actual.diseno_fondo,
       });
       const n = await actualizarTarjetas(actual.id);
       m.textContent = "";
