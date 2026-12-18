@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "59";
+  const VERSION = "60";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -1620,7 +1620,11 @@
     finally { $("guardarEvento").disabled = false; }
   });
   async function anularEvento(e, btn) {
-    if (!confirm(`¿Anular «${e.nombre}»?\n\nDeja de salir en los carnets. Las entradas que ya se hayan registrado se guardan.`)) return;
+    const n = Number(e.entradas) || 0;
+    const entradas = n
+      ? `\n\nYa ${n === 1 ? "ha entrado 1 socio" : `han entrado ${n} socios`}: sus entradas se quedan en el historial, pero no contarán en la puerta (podrán volver a entrar).`
+      : "";
+    if (!confirm(`¿Anular «${e.nombre}»?\n\nDeja de salir en los carnets.${entradas}`)) return;
     btn.disabled = true;
     try {
       await llamarFuncion("socio", { accion: "evento", op: "anular", id: e.id });
@@ -1952,7 +1956,20 @@
   // en ese evento; sin evento, una vez al día. «Periodo» es eso: el evento en curso o el día.
   const eventoActivo = () => { const e = puerta && puerta.evento, t = Date.now(); return e && Date.parse(e.desde) <= t && t <= Date.parse(e.hasta) ? e : null; };
   const clavePeriodo = () => { const e = eventoActivo(); return e ? `e${e.id}` : diaMadrid(); };
-  const mismoPeriodo = (iso) => { const e = eventoActivo(), t = Date.parse(iso); return e ? Date.parse(e.desde) <= t && t <= Date.parse(e.hasta) : diaMadrid(new Date(iso)) === diaMadrid(); };
+  // ¿Cuenta esta entrada en el periodo actual? Las de un evento solo cuentan en ese evento; la entrada
+  // del día solo cuenta las que no eran de ningún evento (así un evento anulado no bloquea el resto del día).
+  // «ev» es el evento de la entrada: un número, null (sin evento) o undefined (entradas antiguas: se mira la hora).
+  const mismoPeriodo = (iso, ev) => {
+    const e = eventoActivo(), t = Date.parse(iso);
+    if (e) return ev !== undefined ? ev === e.id : Date.parse(e.desde) <= t && t <= Date.parse(e.hasta);
+    return !ev && diaMadrid(new Date(iso)) === diaMadrid();
+  };
+  // «sáb 19 dic, 21:00» (hora de Madrid)
+  const cuandoEvento = (iso) => {
+    const d = new Date(iso);
+    const dia = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", weekday: "short", day: "numeric", month: "short" }).format(d).replace(/[.,]/g, "");
+    return `${dia}, ${new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" }).format(d)}`;
+  };
   const horaMadrid = (iso) => new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
   const usuarioActual = () => { try { return JSON.parse(atob(sesion.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub || null; } catch { return null; } };
   const leerLocal = (clave, defecto) => { try { const v = JSON.parse(localStorage.getItem(clave) || "null"); return v == null ? defecto : v; } catch { return defecto; } };
@@ -2001,7 +2018,26 @@
     red.classList.toggle("sin-red", !!aviso || !puerta.enLinea || n > 0);
     red.textContent = aviso || (puerta.enLinea ? (n ? `Subiendo ${n} entrada${n === 1 ? "" : "s"}…` : "En línea") : `Sin conexión${n ? ` · ${n} pendiente${n === 1 ? "" : "s"}` : ""}`);
     const ev = eventoActivo();
-    $("puertaCuenta").textContent = `${puerta.hoy} entrada${puerta.hoy === 1 ? "" : "s"} ${ev ? `· ${ev.nombre}` : "hoy"}`;
+    $("puertaCuenta").textContent = `${puerta.hoy} entrada${puerta.hoy === 1 ? "" : "s"} ${ev ? "en este evento" : "hoy"}`;
+    pintarModoPuerta();
+  }
+  // Franja con la regla que se aplica ahora: una entrada por evento o una por día (y cuándo abre el próximo)
+  function pintarModoPuerta() {
+    const m = $("puertaModo"); if (!puerta) return;
+    const ev = eventoActivo(); m.textContent = ""; m.classList.toggle("evento", !!ev);
+    if (puerta.sinPlan || !puerta.negocio || !puerta.lista || !puerta.lista.size) { m.hidden = true; return; }
+    m.hidden = false;
+    if (ev) {
+      m.append(Object.assign(document.createElement("b"), { textContent: `Evento: ${ev.nombre}` }),
+        Object.assign(document.createElement("small"), { textContent: `${cuandoEvento(ev.empieza_en)} · una entrada por socio en este evento` }));
+      return;
+    }
+    m.append(Object.assign(document.createElement("b"), { textContent: "Sin evento ahora: una entrada por socio y día" }));
+    const px = puerta.proximo && Date.parse(puerta.proximo.empieza_en) > Date.now() ? puerta.proximo : null;
+    if (px) {
+      const abre = new Date(Date.parse(px.empieza_en) - 6 * 3600 * 1000).toISOString();
+      m.append(Object.assign(document.createElement("small"), { textContent: `Próximo: ${px.nombre} · la puerta lo cuenta desde el ${cuandoEvento(abre)}` }));
+    }
   }
   const textoPuerta = (t) => { if (puerta && !puerta.resultadoVisible) $("puertaMsg").textContent = t; };
   // Mensaje de reposo: los avisos importantes (sesión, pago, lista guardada) no se pisan con «Apunta al QR»
@@ -2015,10 +2051,10 @@
   function prepararLista(mapa) {
     for (const p of misPendientes()) {
       const s = p.negocio === puerta.negocio.id && mapa.get(p.serie);
-      if (s && !s.entrada && mismoPeriodo(p.cuando)) s.entrada = p.cuando;
+      if (s && !s.entrada && mismoPeriodo(p.cuando, p.evento)) { s.entrada = p.cuando; s.ev = p.evento; }
     }
     let entradas = 0;
-    mapa.forEach((s) => { if (s.entrada && mismoPeriodo(s.entrada)) entradas++; else s.entrada = null; });
+    mapa.forEach((s) => { if (s.entrada && mismoPeriodo(s.entrada, s.ev)) entradas++; else { s.entrada = null; s.ev = undefined; } });
     puerta.lista = mapa; puerta.hoy = entradas; puerta.diaLista = clavePeriodo();
   }
 
@@ -2026,19 +2062,23 @@
   async function cargarListaPuerta() {
     const yo = puerta; if (!yo) return;
     try {
-      const [filas, eventos] = await Promise.all([
+      const [filas, eventos, proximos] = await Promise.all([
         rpcPuerta("puerta_lista", { p_negocio: yo.negocio.id }, 20000),
         rpcPuerta("puerta_evento", { p_negocio: yo.negocio.id }, 8000),
+        // Solo para la franja («Próximo: …»): si falla, la puerta funciona igual
+        rpcPuerta("eventos_negocio", { p_negocio: yo.negocio.id }, 8000).catch(() => null),
       ]);
       if (puerta !== yo) return;
       yo.evento = (eventos && eventos[0]) || null;
+      if (proximos) yo.proximo = proximos.find((e) => !e.en_curso && Date.parse(e.empieza_en) > Date.now()) || null;
       const mapa = new Map();
-      for (const f of filas) mapa.set(f.serie, { nombre: f.nombre, numero: f.numero_socio, caduca: f.caduca_en, entrada: f.entrada_hoy || null });
+      // La lista ya trae solo las entradas del periodo actual (del evento en curso o del día sin evento)
+      for (const f of filas) mapa.set(f.serie, { nombre: f.nombre, numero: f.numero_socio, caduca: f.caduca_en, entrada: f.entrada_hoy || null, ev: f.entrada_hoy ? (yo.evento ? yo.evento.id : null) : undefined });
       yo.enLinea = true; yo.sinSesion = false; yo.pagoPendiente = false; yo.avisoLista = null;
       prepararLista(mapa);
       // Copia sin nombres por si el móvil recarga la página sin cobertura
       const copia = []; mapa.forEach((s, serie) => { copia.push([serie, s.numero, s.caduca]); });
-      guardarLocal(CLAVE_PUERTA_LISTA, { usuario: usuarioActual(), negocio: yo.negocio.id, dia: diaMadrid(), evento: yo.evento, socios: copia });
+      guardarLocal(CLAVE_PUERTA_LISTA, { usuario: usuarioActual(), negocio: yo.negocio.id, dia: diaMadrid(), evento: yo.evento, proximo: yo.proximo || null, socios: copia });
       const ev = eventoActivo();
       textoPuerta(`Lista de ${mapa.size} socio${mapa.size === 1 ? "" : "s"} descargada${ev ? ` para ${ev.nombre}` : ""}. Apunta al QR del carnet.`);
     } catch (e) {
@@ -2053,6 +2093,7 @@
         if (c && c.usuario === usuarioActual() && c.negocio === yo.negocio.id && Array.isArray(c.socios)) {
           const mapa = new Map(); c.socios.forEach((x) => mapa.set(x[0], { nombre: "", numero: x[1], caduca: x[2], entrada: null }));
           if (c.evento && c.evento.id && c.evento.desde && c.evento.hasta) yo.evento = c.evento;
+          if (c.proximo && c.proximo.empieza_en) yo.proximo = c.proximo;
           prepararLista(mapa);
           yo.avisoLista = `Sin conexión: se valida con la lista guardada (${mapa.size} socios, sin nombres).`;
         } else yo.avisoLista = "Sin conexión y sin lista de socios: los carnets no se pueden validar hasta que vuelva la red.";
@@ -2161,10 +2202,11 @@
     if (!s) return { resultado: "no_encontrada" };
     const base = { nombre: s.nombre, numero_socio: s.numero, caduca_en: s.caduca }, hoy = diaMadrid();
     if (s.caduca && s.caduca < hoy) return Object.assign(base, { resultado: "vencida" });
-    if (s.entrada && mismoPeriodo(s.entrada)) { const ev = eventoActivo(); return Object.assign(base, { resultado: "ya_entro", entrada_en: s.entrada, evento: ev ? ev.nombre : null }); }
+    if (s.entrada && mismoPeriodo(s.entrada, s.ev)) { const ev = eventoActivo(); return Object.assign(base, { resultado: "ya_entro", entrada_en: s.entrada, evento: ev ? ev.nombre : null }); }
     const cuando = new Date().toISOString();
-    s.entrada = cuando; puerta.hoy++;
-    const p = pendientesPuerta(); p.push({ serie, cuando, negocio: puerta.negocio.id, usuario: usuarioActual() }); guardarPendientes(p);
+    const evAhora = eventoActivo();
+    s.entrada = cuando; s.ev = evAhora ? evAhora.id : null; puerta.hoy++;
+    const p = pendientesPuerta(); p.push({ serie, cuando, negocio: puerta.negocio.id, usuario: usuarioActual(), evento: s.ev }); guardarPendientes(p);
     return Object.assign(base, { resultado: "ok" });
   }
 
@@ -2173,7 +2215,8 @@
     yo.ocupado = true; textoPuerta("Comprobando el carnet…");
     try {
       let d = null, sinRed = false;
-      if (yo.diaLista && yo.diaLista !== clavePeriodo()) prepararLista(yo.lista);   // pasó la medianoche o empezó/acabó un evento
+      // Pasó la medianoche o empezó/acabó un evento: se recuentan las entradas y, con red, se recarga la lista
+      if (yo.diaLista && yo.diaLista !== clavePeriodo()) { prepararLista(yo.lista); pintarPuertaEstado(); if (yo.enLinea) cargarListaPuerta(); }
       try {
         const filas = await rpcPuerta("puerta_entrada", { p_negocio: yo.negocio.id, p_serie: serie });
         d = (filas && filas[0]) || { resultado: "no_encontrada" }; yo.enLinea = true;

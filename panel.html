@@ -359,8 +359,14 @@
   .puerta-barra>div{flex:1;min-width:0;display:grid}
   .puerta-barra b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .puerta-barra span{font-size:.9rem}
+  .puerta-barra>div>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .puerta-red{flex:none;padding:4px 10px;border-radius:999px;background:#d8f3e4;color:#0b5130;font-weight:700}
   .puerta-red.sin-red{background:#fde7c2;color:#6b4000}
+  .puerta-modo{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 72px);left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));margin:0;padding:9px 13px;border-radius:14px;background:var(--vidrio-fuerte);font-size:.9rem;line-height:1.35;display:grid;gap:1px}
+  .puerta-modo b{font-weight:700}
+  .puerta-modo small{font-size:.82rem;opacity:.8}
+  .puerta-modo.evento{box-shadow:inset 4px 0 0 #2f7d57}
+  .puerta.sin-plan .puerta-modo{display:none}
   .puerta-msg{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));margin:0;padding:14px 16px;border-radius:18px;background:var(--vidrio-fuerte);text-align:center;font-weight:600}
   .puerta.sin-plan .marco,.puerta.sin-plan #puertaRed,.puerta.sin-plan #puertaCuenta{display:none}
   .puerta-resultado{position:absolute;top:0;right:0;bottom:0;left:0;border:0;margin:0;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:#fff;font:inherit;cursor:pointer;background:#0f7a43}
@@ -1064,6 +1070,7 @@
     <span class="puerta-red" id="puertaRed" role="status">En línea</span>
     <button class="btn" id="puertaSalir">Salir</button>
   </div>
+  <p class="puerta-modo vidrio" id="puertaModo" hidden></p>
   <p class="puerta-msg vidrio" id="puertaMsg" role="status"></p>
   <div class="puerta-elegir vidrio" id="puertaElegir" hidden><p>¿De qué negocio es esta puerta?</p><div id="puertaElegirLista"></div></div>
   <button class="puerta-resultado" id="puertaResultado" type="button" hidden aria-live="assertive">
@@ -1123,6 +1130,6 @@
   </div>
 </div>
 
-<script src="panel.js?v=59"></script>
+<script src="panel.js?v=60"></script>
 </body>
 </html>
