@@ -161,7 +161,14 @@
   @media (max-width:480px){.ajustes form{grid-template-columns:minmax(0,1fr)}}
   .ajustes .ancho{grid-column:1/-1}
   .ajustes select{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--linea);background:var(--campo);font-size:16px;color:var(--texto)}
-  .tipos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tipos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  @media (max-width:560px){#formAjustes .tipos{grid-template-columns:1fr}}
+  .catalogo ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .catalogo li{display:grid;grid-template-columns:minmax(0,1fr) 7.5em auto;gap:8px;align-items:center}
+  .catalogo li input{min-width:0}
+  .catalogo li .quitar{padding:8px 11px}
+  .catalogo .vacio{color:var(--suave);font-size:14px;display:block}
+  .catalogo > .btn{justify-self:start}
   .tipos button{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--linea);background:var(--campo);color:var(--texto)}
   .tipos button b{font-size:15px}
   .tipos button span{font-size:12.5px;color:var(--suave)}
@@ -589,6 +596,17 @@
   .lista-regalos .gastada .estado-socio{color:var(--error)}
   li.cliente .saldo-lista{font:600 17px/1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
   .historial .que .autor{display:block;font-size:12px;color:var(--tenue);overflow-wrap:anywhere}
+  .vista-puntos{margin:0;font-size:14px;color:var(--suave);min-height:1.3em}
+  .vista-puntos strong{color:var(--texto);font-weight:600}
+  .premios-puntos h4{margin:4px 0 6px}
+  .premios-puntos ul{list-style:none;margin:0;padding:0}
+  .premios-puntos li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:9px 2px;border-bottom:1px dashed var(--filo)}
+  .premios-puntos li:last-child{border-bottom:0}
+  .premios-puntos .nom-premio{font-weight:600;overflow-wrap:anywhere}
+  .premios-puntos .coste{font-size:13px;color:var(--suave);font-variant-numeric:tabular-nums}
+  .premios-puntos li .btn{grid-row:1/span 2;grid-column:2;padding:8px 14px}
+  .premios-puntos .vacio{color:var(--suave);font-size:14px;display:block}
+  .historial li.puntos .que{color:#3f6355} .historial li.canje_puntos .que{color:#7a5a1f} .historial li.devolucion_puntos .que{color:#a0442f}
   .historial li .devolver{padding:4px 9px;font-size:12px;border-radius:9px;margin-left:6px}
 </style>
 <link rel="stylesheet" href="tema-app.css">
@@ -694,6 +712,16 @@
         <div class="fila"><input id="cobroImporte" inputmode="decimal" autocomplete="off" placeholder="0,00"><span class="eur" aria-hidden="true">€</span><button class="btn principal" type="submit" id="cobroBoton">Cobrar</button></div>
         <p class="msg" id="cobroMsg" role="status"></p>
       </form>
+      <form class="cobrar" id="fichaSumar" hidden novalidate>
+        <label for="sumarImporte">Importe del ticket</label>
+        <div class="fila"><input id="sumarImporte" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-describedby="sumarVista"><span class="eur" aria-hidden="true">€</span><button class="btn principal" type="submit" id="sumarBoton">Sumar puntos</button></div>
+        <p class="vista-puntos" id="sumarVista" aria-live="polite"></p>
+        <p class="msg" id="sumarMsg" role="status"></p>
+      </form>
+      <div class="premios-puntos" id="fichaPremios" hidden>
+        <h4>Premios</h4>
+        <ul id="fichaPremiosLista"></ul>
+      </div>
       <div class="btns" id="fichaBotones"></div>
       <div class="historial" id="fichaHistorial" hidden>
         <h4 id="fichaTituloHist">Visitas</h4>
@@ -745,12 +773,19 @@
           <div class="tipos" role="group" aria-label="Tipo de tarjeta">
             <button type="button" data-tipo="premio" aria-pressed="true"><b>Tarjeta de premio</b><span>Cada visita suma; al completarla hay premio</span></button>
             <button type="button" data-tipo="bono" aria-pressed="false"><b>Bono de sesiones</b><span>Cada visita gasta una sesión; sin premio</span></button>
+            <button type="button" data-tipo="puntos" aria-pressed="false"><b>Puntos</b><span>Suma puntos por lo que gasta y los cambia por premios</span></button>
           </div>
         </div>
-        <label class="campo" for="aPasos"><span id="aPasosTexto">Visitas para el premio</span><input id="aPasos" type="number" min="1" max="50" inputmode="numeric"></label>
+        <label class="campo" for="aPPE" id="filaPPE" hidden><span>Puntos por cada euro</span><input id="aPPE" type="number" min="1" max="100" inputmode="numeric" aria-describedby="ayudaPPE"></label>
+        <p class="ayuda ancho" id="ayudaPPE" hidden>En la ficha del cliente escribes el importe del ticket y se suman los puntos solos. Los céntimos sueltos no suman (23,50 € con 1 punto por euro = 23 puntos). Los puntos no caducan.</p>
+        <div class="campo ancho catalogo" id="filaCatalogo" hidden><span>Premios (hasta 8)</span>
+          <ul id="aCatalogo" aria-label="Premios del catálogo"></ul>
+          <button type="button" class="btn" id="aAnadirPremio">Añadir premio</button>
+        </div>
+        <label class="campo" for="aPasos" id="filaPasos"><span id="aPasosTexto">Visitas para el premio</span><input id="aPasos" type="number" min="1" max="50" inputmode="numeric"></label>
         <label class="campo" for="aPremio" id="filaPremio">Premio<input id="aPremio" maxlength="40" placeholder="Corte gratis"></label>
-        <label class="campo" for="aSingular">Cada paso se llama<input id="aSingular" maxlength="20" placeholder="visita, sesión, corte…"></label>
-        <label class="campo" for="aPlural">En plural<input id="aPlural" maxlength="20" placeholder="visitas, sesiones, cortes…"></label>
+        <label class="campo" for="aSingular" id="filaSingular">Cada paso se llama<input id="aSingular" maxlength="20" placeholder="visita, sesión, corte…"></label>
+        <label class="campo" for="aPlural" id="filaPlural">En plural<input id="aPlural" maxlength="20" placeholder="visitas, sesiones, cortes…"></label>
         <label class="campo ancho" for="aPrograma">Nombre del programa<input id="aPrograma" maxlength="60"></label>
         <button class="btn principal ancho" type="submit" id="guardarAjustes">Guardar y actualizar las tarjetas</button>
         <p class="msg ancho" id="msgAjustes" role="status"></p>
@@ -1088,6 +1123,6 @@
   </div>
 </div>
 
-<script src="panel.js?v=58"></script>
+<script src="panel.js?v=59"></script>
 </body>
 </html>

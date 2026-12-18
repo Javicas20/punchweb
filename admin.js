@@ -267,7 +267,11 @@
     const antes = tipos[grupo]; tipos[grupo] = t;
     document.querySelectorAll(`.tipos[data-grupo="${grupo}"] button`).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tipo === t)));
     const [fila, texto, s, p] = grupo === "nuevo" ? ["filaNPremio", "nVisitasTexto", "nSingular", "nPlural"] : ["filaGPremio", "gPasosTexto", "gSingular", "gPlural"];
-    $(fila).hidden = t === "bono";
+    $(fila).hidden = t !== "premio";
+    if (grupo === "prog") {
+      ["filaGPasos", "filaGSingular", "filaGPlural"].forEach((id) => { if ($(id)) $(id).hidden = t === "puntos"; });
+      $("notaPuntos").hidden = t !== "puntos";
+    }
     $(texto).textContent = t === "bono" ? "Sesiones del bono" : "Visitas para el premio";
     if (sugerir && antes !== t) {
       if (t === "bono" && ($(s).value === "visita" || !$(s).value)) { $(s).value = "sesión"; $(p).value = "sesiones"; }
@@ -345,7 +349,7 @@
   $("formProg").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const m = $("msgProg"); m.className = "msg";
-    const pasos = Number($("gPasos").value);
+    const pasos = tipos.prog === "puntos" ? (Number($("gPasos").value) || 10) : Number($("gPasos").value);
     if (!Number.isInteger(pasos) || pasos < 1 || pasos > 50) { m.className = "msg error"; m.textContent = ERRORES.visitas_no_validas; return; }
     if (tipos.prog === "premio" && !$("gPremio").value.trim()) { m.className = "msg error"; m.textContent = ERRORES.falta_premio; return; }
     if (!(await asegurarSesion())) { pintar(); return; }
@@ -437,6 +441,7 @@
     const ep = estadoPagoTexto(actual); $("fichaEstado").className = "pill grande " + ep.clase; $("fichaEstado").textContent = `${NOMBRE_PLAN[actual.plan] || actual.plan} · ${ep.corto}`;
     $("tituloDetalle").textContent = actual.nombre;
     $("detalleSub").textContent = soloSocios(actual) ? `Carnet de socio${actual.programa ? ` · ${actual.programa}` : ""}`
+      : actual.tipo === "puntos" ? `Programa de puntos${actual.programa ? ` · ${actual.programa}` : ""}`
       : actual.tipo === "bono" ? `Bono de ${actual.visitas_para_premio} ${actual.unidad_plural}` : `${actual.premio} cada ${actual.visitas_para_premio} ${actual.unidad_plural}`;
     pintarUso();
     $("enlaceInv").hidden = true; $("msgInvitar").textContent = ""; $("iEmail").value = "";

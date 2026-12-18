@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "58";
+  const VERSION = "59";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -24,6 +24,11 @@
     no_autorizado: "Solo el dueño del negocio puede cambiar los ajustes.",
     visitas_no_validas: "El número de pasos debe estar entre 1 y 50.",
     falta_premio: "Escribe el premio.",
+    puntos_por_euro_no_validos: "Los puntos por cada euro deben estar entre 1 y 100.",
+    demasiados_premios: "El catálogo puede tener como mucho 8 premios.",
+    premio_sin_nombre: "Escribe el nombre de cada premio.",
+    premio_puntos_no_validos: "Cada premio necesita un número de puntos entre 1 y 1.000.000.",
+    programa_de_puntos: "Este negocio usa puntos: abre la ficha del cliente para sumar puntos por su compra.",
     es_tarjeta_regalo: "Es una tarjeta regalo: no lleva sellos. Ábrela para cobrar con su saldo.",
     no_es_regalo: "Esta tarjeta no es una tarjeta regalo.",
     saldo_insuficiente: "No tiene saldo suficiente para ese importe.",
@@ -214,8 +219,14 @@
     for (let i = 0; i < total; i++) { const p = document.createElement("i"); if (bono ? i >= sellos : i < sellos) p.className = "on"; cont.appendChild(p); }
   }
   const unidad = (n, q) => (q === 1 ? n.unidad_singular : n.unidad_plural);
+  // Programa de puntos
+  const textoPuntos = (x) => (x === 1 ? "1 punto" : `${Number(x).toLocaleString("es-ES")} puntos`);
+  const catalogo = (n) => [...(Array.isArray(n.premios_puntos) ? n.premios_puntos : [])].sort((a, b) => a.puntos - b.puntos);
+  // 2350 céntimos y 1 punto por euro → 23 puntos (los céntimos sueltos no suman)
+  const puntosDe = (centimos, ppe) => Math.floor((centimos * (ppe || 1)) / 100);
   // Resumen de una tarjeta según el tipo de programa
   function resumen(t) {
+    if (t.negocio.tipo === "puntos") return textoPuntos(t.puntos || 0);
     const n = t.negocio, total = n.visitas_para_premio, quedan = Math.max(0, total - t.sellos);
     if (n.tipo === "bono") return quedan === 0 ? "bono terminado" : `le quedan ${quedan} ${unidad(n, quedan)} de ${total}`;
     return t.sellos >= total ? "premio listo" : `${t.sellos}/${total} · le quedan ${quedan}`;
@@ -247,7 +258,7 @@
       $("cambiarNegocio").setAttribute("aria-label", `Cambiar de negocio (ahora: ${nombresNegocio})`);
       if (modoLista === "regalos") { await pintarRegalosActivos(); return; }
       if (modoLista === "socios") { await pintarSociosLista(); return; }
-      const tarjetas = await leer(`tarjetas?select=serie,nombre_cliente,sellos,clase,saldo_centimos,caduca_en,numero_socio,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo)${filtroBusqueda()}${filtroNegocio()}&baja_en=is.null&order=actualizada_en.desc&limit=50`);
+      const tarjetas = await leer(`tarjetas?select=serie,nombre_cliente,sellos,puntos,clase,saldo_centimos,caduca_en,numero_socio,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo)${filtroBusqueda()}${filtroNegocio()}&baja_en=is.null&order=actualizada_en.desc&limit=50`);
       const ul = $("lista"); ul.textContent = "";
       if (!tarjetas.length) {
         const li = document.createElement("li"); li.className = "vacio";
@@ -277,6 +288,12 @@
           sub.textContent = `Socio nº ${numSocio(t.numero_socio)} · ${cuotaVencida(t) ? "cuota vencida" : `al día hasta ${fechaCortaES(t.caduca_en)}`}`;
           const acc = document.createElement("div"); acc.className = "acciones";
           const b = document.createElement("button"); b.className = "btn principal"; b.textContent = "Abrir"; b.onclick = () => mostrarFicha(t.serie);
+          acc.append(b); li.append(info, acc); ul.appendChild(li); continue;
+        }
+        if (t.negocio.tipo === "puntos") {
+          // Para sumar hace falta el importe del ticket: se hace desde la ficha
+          const acc = document.createElement("div"); acc.className = "acciones";
+          const b = document.createElement("button"); b.className = "btn principal"; b.textContent = "Sumar puntos"; b.onclick = () => mostrarFicha(t.serie, { foco: "importe" });
           acc.append(b); li.append(info, acc); ul.appendChild(li); continue;
         }
         const acc = document.createElement("div"); acc.className = "acciones";
@@ -524,12 +541,14 @@
 
   // ── Ajustes del programa (solo dueños) ──
   let misNegocios = [], misNegociosTodos = [], tipoElegido = "premio";
-  const programa = (n) => n.tipo === "bono"
+  const programa = (n) => n.tipo === "puntos"
+    ? `Puntos: ${n.puntos_por_euro || 1} por cada euro, ${(n.premios_puntos || []).length} ${(n.premios_puntos || []).length === 1 ? "premio" : "premios"} en el catálogo.`
+    : n.tipo === "bono"
     ? `Bono de ${n.visitas_para_premio} ${n.unidad_plural}: cada visita descuenta una.`
     : `Tarjeta de premio: ${n.premio} al llegar a ${n.visitas_para_premio} ${n.unidad_plural}.`;
   async function cargarAjustes() {
     try {
-      const filas = await leer("miembros?select=rol,negocio:negocios(id,nombre,tipo,premio,visitas_para_premio,unidad_singular,unidad_plural,programa,funciones,tipo_negocio,plan)&rol=eq.dueno");
+      const filas = await leer("miembros?select=rol,negocio:negocios(id,nombre,tipo,premio,visitas_para_premio,unidad_singular,unidad_plural,programa,funciones,tipo_negocio,plan,puntos_por_euro,premios_puntos)&rol=eq.dueno");
       misNegociosTodos = filas.map((f) => f.negocio).filter(Boolean);
     } catch { misNegociosTodos = []; }
     aplicarAjustes();
@@ -703,7 +722,10 @@
   function elegirTipo(t) {
     tipoElegido = t;
     document.querySelectorAll("#formAjustes .tipos button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tipo === t)));
-    $("filaPremio").hidden = t === "bono";
+    const pts = t === "puntos";
+    $("filaPremio").hidden = t !== "premio";
+    ["filaPasos", "filaSingular", "filaPlural"].forEach((id) => { $(id).hidden = pts; });
+    ["filaPPE", "ayudaPPE", "filaCatalogo"].forEach((id) => { $(id).hidden = !pts; });
     $("aPasosTexto").textContent = t === "bono" ? "Sesiones del bono" : "Visitas para el premio";
   }
   function rellenarAjustes() {
@@ -713,6 +735,44 @@
     if (vistaActual === "plan") pintarUso(n.id);
     $("aPasos").value = n.visitas_para_premio; $("aPremio").value = n.premio || "";
     $("aSingular").value = n.unidad_singular; $("aPlural").value = n.unidad_plural; $("aPrograma").value = n.programa || "";
+    $("aPPE").value = n.puntos_por_euro || 1;
+    pintarCatalogoForm(catalogo(n));
+  }
+  // Editor del catálogo de premios (programa de puntos)
+  function filaPremioForm(p = {}) {
+    const li = document.createElement("li"); if (p.id) li.dataset.id = p.id;
+    const k = $("aCatalogo").children.length + 1;
+    const nomI = Object.assign(document.createElement("input"), { maxLength: 40, placeholder: "Corte gratis", value: p.nombre || "", className: "premio-nombre" });
+    nomI.setAttribute("aria-label", `Premio ${k}: nombre`);
+    const ptsI = Object.assign(document.createElement("input"), { type: "number", min: 1, max: 1000000, inputMode: "numeric", placeholder: "Puntos", value: p.puntos || "", className: "premio-puntos" });
+    ptsI.setAttribute("aria-label", `Premio ${k}: puntos necesarios`);
+    const q = Object.assign(document.createElement("button"), { type: "button", className: "btn quitar", textContent: "Quitar" });
+    q.setAttribute("aria-label", `Quitar el premio ${k}`);
+    q.onclick = () => { li.remove(); comprobarCatalogoForm(); $("aAnadirPremio").focus(); };
+    li.append(nomI, ptsI, q);
+    return li;
+  }
+  function pintarCatalogoForm(lista) {
+    const ul = $("aCatalogo"); ul.textContent = "";
+    for (const p of lista) ul.appendChild(filaPremioForm(p));
+    comprobarCatalogoForm();
+  }
+  function comprobarCatalogoForm() { $("aAnadirPremio").hidden = $("aCatalogo").children.length >= 8; }
+  $("aAnadirPremio").addEventListener("click", () => {
+    if ($("aCatalogo").children.length >= 8) return;
+    const li = filaPremioForm(); $("aCatalogo").appendChild(li); comprobarCatalogoForm(); li.querySelector("input").focus();
+  });
+  function leerCatalogoForm() {
+    const lista = [];
+    for (const li of $("aCatalogo").children) {
+      const nombre = li.querySelector(".premio-nombre").value.trim(), pts = li.querySelector(".premio-puntos").value.trim();
+      if (!nombre && !pts) continue;
+      if (!nombre) return { error: "Escribe el nombre de cada premio." };
+      const n = Number(pts);
+      if (!Number.isInteger(n) || n < 1 || n > 1000000) return { error: `Escribe cuántos puntos cuesta «${nombre}» (un número entero, de 1 a 1.000.000).` };
+      lista.push({ ...(li.dataset.id ? { id: li.dataset.id } : {}), nombre, puntos: n });
+    }
+    return { lista };
   }
   document.querySelectorAll("#formAjustes .tipos button").forEach((b) => b.addEventListener("click", () => {
     const antes = tipoElegido; elegirTipo(b.dataset.tipo);
@@ -727,16 +787,32 @@
   $("formAjustes").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const m = $("msgAjustes"); m.className = "msg ancho";
-    const pasos = Number($("aPasos").value);
+    const pasos = tipoElegido === "puntos" ? (Number($("aPasos").value) || 10) : Number($("aPasos").value);
+    let extra = {};
+    if (tipoElegido === "puntos") {
+      const ppe = Number($("aPPE").value);
+      if (!Number.isInteger(ppe) || ppe < 1 || ppe > 100) { m.className = "msg ancho error"; m.textContent = MENSAJES.puntos_por_euro_no_validos; $("aPPE").focus(); return; }
+      const cat = leerCatalogoForm();
+      if (cat.error) { m.className = "msg ancho error"; m.textContent = cat.error; return; }
+      if (!cat.lista.length) { m.className = "msg ancho error"; m.textContent = "Añade al menos un premio al catálogo."; $("aAnadirPremio").focus(); return; }
+      extra = { puntos_por_euro: ppe, premios: cat.lista };
+    }
     if (!Number.isInteger(pasos) || pasos < 1 || pasos > 50) { m.className = "msg ancho error"; m.textContent = MENSAJES.visitas_no_validas; return; }
     if (tipoElegido === "premio" && !$("aPremio").value.trim()) { m.className = "msg ancho error"; m.textContent = MENSAJES.falta_premio; return; }
+    const actual = misNegocios.find((x) => x.id === $("aNegocio").value);
+    if (actual && (actual.tipo || "premio") !== tipoElegido && (actual.tipo === "puntos" || tipoElegido === "puntos")) {
+      const aviso = tipoElegido === "puntos"
+        ? "Las tarjetas de todos tus clientes pasarán a mostrar puntos y empezarán en 0. Los sellos que tenían se guardan por si vuelves a la tarjeta de sellos.\n\n¿Cambiar a puntos?"
+        : "Las tarjetas de tus clientes volverán a mostrar sellos. Los puntos que tienen se guardan por si vuelves a usar puntos.\n\n¿Cambiar el tipo de tarjeta?";
+      if (!confirm(aviso)) return;
+    }
     if (!(await asegurarSesion())) { pintar(); return; }
     $("guardarAjustes").disabled = true; m.textContent = "Guardando y actualizando las tarjetas…";
     try {
       const r = await fetch(`${SUPABASE_URL}/functions/v1/ajustes`, {
         method: "POST", headers: { ...cabeceras(), "content-type": "application/json" },
         body: JSON.stringify({ negocio_id: $("aNegocio").value, tipo: tipoElegido, visitas: pasos, premio: $("aPremio").value,
-          unidad_singular: $("aSingular").value, unidad_plural: $("aPlural").value, programa: $("aPrograma").value }),
+          unidad_singular: $("aSingular").value, unidad_plural: $("aPlural").value, programa: $("aPrograma").value, ...extra }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { m.className = "msg ancho error"; m.textContent = MENSAJES[d.error] || "No se pudo guardar: " + (d.error || r.status); return; }
@@ -817,7 +893,7 @@
   // ── Funciones del panel: cada negocio ve solo lo que usa ──
   // Es orden, no permisos: lo que se oculta no se borra y lo que ya existe se sigue escaneando.
   const FUNCIONES = [
-    ["fidelidad", "Tarjeta de fidelidad", "Sellos por cada visita con un premio al completarla, o bonos de sesiones."],
+    ["fidelidad", "Tarjeta de fidelidad", "Sellos por cada visita con un premio al completarla, bonos de sesiones o puntos por lo que gastan."],
     ["promociones", "Promociones", "Avisos al móvil de los clientes que tienen la tarjeta de fidelidad (2 al mes)."],
     ["regalos", "Tarjetas regalo", "Tarjetas con saldo que vendes en tu caja y descuentas cuando las usan."],
     ["socios", "Carnets de socio", "Carnet con número y cuota, modo puerta para controlar la entrada y partidos o eventos."],
@@ -2232,17 +2308,17 @@
 
   let fichaSerie = null;
   const pantallaGrande = () => matchMedia("(min-width:1280px)").matches;
-  async function mostrarFicha(serie) {
+  async function mostrarFicha(serie, opciones = {}) {
     if (vistaActual !== "clientes") verVista("clientes");
     const f = $("ficha"), nom = $("fichaNombre"), det = $("fichaDetalle"), bt = $("fichaBotones");
     f.hidden = false; nom.textContent = "Buscando la tarjeta…"; det.textContent = ""; bt.textContent = ""; $("fichaCuenta").textContent = ""; $("fichaPuntos").textContent = "";
     fichaSerie = serie; document.querySelectorAll("li.cliente").forEach((li) => li.classList.toggle("activo", li.dataset.serie === serie));
-    $("fichaHistorial").hidden = true; $("fichaCobro").hidden = true; $("fichaCuenta").title = ""; $("fichaCuenta").className = "cuenta"; $("fichaPuntos").hidden = false; $("fichaTituloHist").textContent = "Visitas";
+    $("fichaHistorial").hidden = true; $("fichaCobro").hidden = true; $("fichaSumar").hidden = true; $("fichaPremios").hidden = true; puntosAbierta = null; $("fichaCuenta").title = ""; $("fichaCuenta").className = "cuenta"; $("fichaPuntos").hidden = false; $("fichaTituloHist").textContent = "Visitas";
     if (!pantallaGrande()) f.scrollIntoView({ behavior: "smooth", block: "center" });
     const boton = (txt, fn, principal) => { const b = document.createElement("button"); b.className = principal ? "btn principal" : "btn"; b.textContent = txt; b.onclick = fn; bt.appendChild(b); };
     const otra = () => boton("Escanear otra", abrirEscaner);
     try {
-      const r = await leer(`tarjetas?select=serie,nombre_cliente,sellos,baja_en,negocio_id,clase,saldo_centimos,importe_centimos,caduca_en,dedicatoria,numero_socio,modalidad,correo,correo_estado,correo_error,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo)&serie=eq.${encodeURIComponent(serie)}`);
+      const r = await leer(`tarjetas?select=serie,nombre_cliente,sellos,puntos,baja_en,negocio_id,clase,saldo_centimos,importe_centimos,caduca_en,dedicatoria,numero_socio,modalidad,correo,correo_estado,correo_error,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo,puntos_por_euro,premios_puntos)&serie=eq.${encodeURIComponent(serie)}`);
       if (!r.length) { nom.textContent = "Tarjeta no encontrada"; det.textContent = "No es de tu negocio o se ha borrado."; otra(); return; }
       const t = r[0], total = t.negocio.visitas_para_premio;
       if (negocioActivoId && t.negocio_id !== negocioActivoId) {
@@ -2255,6 +2331,7 @@
       if (t.clase === "regalo") { fichaRegalo(t, boton, otra); return; }
       if (t.clase === "socio") { fichaSocio(t, boton, otra); return; }
       if (t.baja_en) { nom.textContent = "Cliente dado de baja"; det.textContent = `Esta tarjeta de ${t.negocio.nombre} se anuló el ${new Date(t.baja_en).toLocaleDateString("es-ES")} y ya no se puede usar.`; otra(); return; }
+      if (t.negocio.tipo === "puntos") { fichaPuntosCliente(t, boton, otra, opciones); return; }
       colores[t.serie] = t.negocio;
       nom.textContent = t.nombre_cliente;
       const bono = t.negocio.tipo === "bono", quedan = Math.max(0, total - t.sellos);
@@ -2278,6 +2355,151 @@
       cargarHistorial(t.serie, t.negocio);
     } catch (e) {
       nom.textContent = "No se pudo leer la tarjeta"; det.textContent = MENSAJES[e.message] || e.message; otra();
+    }
+  }
+
+  // ── Ficha de una tarjeta de puntos: sumar por el importe del ticket, canjear premios y deshacer ──
+  let puntosAbierta = null;
+  const MENSAJES_PUNTOS = {
+    importe_no_valido: "Escribe el importe del ticket, por ejemplo 23,50 (como mucho 10.000 €).",
+    importe_sin_puntos: "Ese importe no llega a 1 punto.",
+    cobro_repetido: "Acabas de sumar ese mismo importe. Si de verdad es otro ticket, espera unos segundos.",
+    canje_repetido: "Acabas de canjear ese premio. Si de verdad es otro, espera unos segundos.",
+    puntos_maximos: "La tarjeta ha llegado al máximo de puntos.",
+    puntos_insuficientes: "No tiene puntos suficientes para ese premio.",
+    premio_no_encontrado: "Ese premio ya no está en el catálogo. Vuelve a abrir la ficha.",
+    puntos_ya_gastados: "No se puede deshacer: ya ha gastado esos puntos en un premio. Deshaz primero el canje.",
+    ya_devuelto: "Ese movimiento ya se había deshecho.",
+    devolucion_solo_dueno: "Han pasado más de 30 minutos: solo el dueño puede deshacerlo.",
+    movimiento_no_encontrado: "No se encontró ese movimiento.",
+    programa_sin_puntos: "El negocio ya no tiene programa de puntos.",
+    no_es_de_puntos: "Esta tarjeta no es de puntos.",
+    pago_pendiente: "No se pueden sumar puntos: la suscripción tiene un pago pendiente. Escríbenos a javier@marwanai.com para renovarla.",
+  };
+  const msgPuntos = (e) => MENSAJES_PUNTOS[e.message] || MENSAJES[e.message] || e.message;
+  async function accionPuntos(cuerpo) {
+    const d = await llamarFuncion("puntos", cuerpo);
+    const partes = [];
+    if (d.dispositivos > 0) partes.push(d.avisos && d.avisos.enviados ? "iPhone actualizado." : "No se pudo avisar al iPhone.");
+    if (d.google && d.google.estado === 200) partes.push("Android actualizado.");
+    else if (d.google && d.google.estado !== 404) partes.push("No se pudo actualizar Google Wallet.");
+    return { d, partes: partes.join(" ") };
+  }
+  function fichaPuntosCliente(t, boton, otra, opciones) {
+    const n = t.negocio, saldo = t.puntos || 0, esDueno = misNegocios.some((x) => x.id === t.negocio_id);
+    puntosAbierta = t; colores[t.serie] = n;
+    $("fichaNombre").textContent = t.nombre_cliente;
+    $("fichaPuntos").hidden = true; $("fichaTituloHist").textContent = "Movimientos";
+    const ppe = n.puntos_por_euro || 1;
+    $("fichaDetalle").textContent = `${n.nombre} · ${ppe === 1 ? "1 punto" : `${ppe} puntos`} por cada euro`;
+    const cuenta = $("fichaCuenta"); cuenta.textContent = "";
+    cuenta.append(saldo.toLocaleString("es-ES"), Object.assign(document.createElement("small"), { textContent: saldo === 1 ? " punto" : " puntos" }));
+    cuenta.title = "Puntos disponibles";
+    $("fichaSumar").hidden = false; $("sumarImporte").value = ""; $("sumarMsg").textContent = ""; $("sumarMsg").className = "msg"; $("sumarVista").textContent = "";
+    if (pantallaGrande() || opciones.foco === "importe") $("sumarImporte").focus();
+    // Catálogo: se puede canjear lo que le llega con sus puntos
+    const caja = $("fichaPremios"), ul = $("fichaPremiosLista"); ul.textContent = ""; caja.hidden = false;
+    const cat = catalogo(n);
+    if (!cat.length) {
+      ul.append(Object.assign(document.createElement("li"), { className: "vacio", textContent: esDueno ? "Todavía no hay premios. Añádelos en «Programa»." : "Todavía no hay premios en el catálogo." }));
+    }
+    for (const p of cat) {
+      const li = document.createElement("li");
+      const nomP = Object.assign(document.createElement("span"), { className: "nom-premio", textContent: p.nombre });
+      const faltan = p.puntos - saldo;
+      const coste = Object.assign(document.createElement("span"), { className: "coste", textContent: textoPuntos(p.puntos) + (faltan > 0 ? ` · le faltan ${faltan.toLocaleString("es-ES")}` : "") });
+      const b = document.createElement("button"); b.type = "button"; b.className = faltan > 0 ? "btn" : "btn principal"; b.textContent = "Canjear";
+      b.disabled = faltan > 0;
+      b.setAttribute("aria-label", `Canjear ${p.nombre} por ${textoPuntos(p.puntos)}`);
+      b.onclick = () => canjearPremioPuntos(t, p, b);
+      li.append(nomP, b, coste); ul.appendChild(li);
+    }
+    boton("Pasar a otro móvil", () => pasarAOtroMovil(t.serie, t.nombre_cliente));
+    otra();
+    if (esDueno) {
+      const b = document.createElement("button"); b.className = "btn peligro"; b.textContent = "Dar de baja";
+      b.onclick = () => darDeBaja(t.serie, t.nombre_cliente); $("fichaBotones").appendChild(b);
+    }
+    cargarHistorial(t.serie, n, "puntos");
+  }
+  $("sumarImporte").addEventListener("input", () => {
+    const t = puntosAbierta; $("sumarMsg").textContent = ""; if (!t) return;
+    const c = centimos($("sumarImporte").value), v = $("sumarVista"); v.textContent = "";
+    if (!c) return;
+    const p = puntosDe(c, t.negocio.puntos_por_euro);
+    if (p < 1) { v.textContent = "No llega a 1 punto."; return; }
+    v.append("Sumará ", Object.assign(document.createElement("strong"), { textContent: textoPuntos(p) }), ` · tendrá ${textoPuntos((t.puntos || 0) + p)}`);
+  });
+  $("fichaSumar").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const t = puntosAbierta, m = $("sumarMsg"); if (!t) return;
+    const c = centimos($("sumarImporte").value);
+    m.className = "msg error";
+    if (!c || c <= 0 || c > 1000000) { m.textContent = MENSAJES_PUNTOS.importe_no_valido; $("sumarImporte").focus(); return; }
+    if (puntosDe(c, t.negocio.puntos_por_euro) < 1) { m.textContent = MENSAJES_PUNTOS.importe_sin_puntos; return; }
+    const b = $("sumarBoton"); b.disabled = true; m.className = "msg"; m.textContent = "Sumando…";
+    try {
+      const { d, partes } = await accionPuntos({ accion: "sumar", serie: t.serie, centimos: c });
+      m.className = "msg ok"; m.textContent = "";
+      aviso(`+${textoPuntos(d.cantidad)} por ${euros(c)}. Ahora tiene ${textoPuntos(d.puntos)}. ${partes}`.trim(), "ok");
+      if (navigator.vibrate) navigator.vibrate(35);
+      mostrarFicha(t.serie);
+      if (vistaActual === "clientes") pintar();
+    } catch (e) { m.className = "msg error"; m.textContent = msgPuntos(e); }
+    finally { b.disabled = false; }
+  });
+  async function canjearPremioPuntos(t, p, b) {
+    const saldo = t.puntos || 0;
+    if (!confirm(`¿Canjear «${p.nombre}» por ${textoPuntos(p.puntos)}?\n\nPuntos ahora: ${saldo.toLocaleString("es-ES")}\nQuedarán: ${(saldo - p.puntos).toLocaleString("es-ES")}`)) return;
+    b.disabled = true;
+    try {
+      const { d, partes } = await accionPuntos({ accion: "canjear", serie: t.serie, premio: p.id });
+      aviso(`Canjeado: ${d.premio}. Le quedan ${textoPuntos(d.puntos)}. ${partes}`.trim(), "ok");
+      if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
+    } catch (e) { aviso(msgPuntos(e), "error"); }
+    mostrarFicha(t.serie);
+    if (vistaActual === "clientes") pintar();
+  }
+  async function deshacerPuntos(f, serie) {
+    const que = f.tipo === "canje_puntos" ? `el canje de «${f.concepto || "premio"}» (se le devuelven ${textoPuntos(f.puntos)})` : `la suma de ${textoPuntos(f.puntos)}`;
+    if (!confirm(`¿Deshacer ${que}?`)) return;
+    try {
+      const { d, partes } = await accionPuntos({ accion: "deshacer", serie, movimiento: f.id });
+      aviso(`Deshecho. Ahora tiene ${textoPuntos(d.puntos)}. ${partes}`.trim(), "ok");
+    } catch (e) { aviso(msgPuntos(e), "error"); }
+    mostrarFicha(serie);
+    if (vistaActual === "clientes") pintar();
+  }
+  // Movimientos de una tarjeta de puntos: sumas, canjes y correcciones
+  function pintarMovimientosPuntos(filas, serie) {
+    const ol = $("fichaLista");
+    const fmt = (d) => d.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }) + ", " + d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+    const sumas = filas.filter((f) => f.tipo === "puntos" && !f.devuelto);
+    const canjes = filas.filter((f) => f.tipo === "canje_puntos" && !f.devuelto);
+    const gastado = sumas.reduce((a, f) => a + (f.importe_centimos || 0), 0);
+    $("fichaResumen").textContent = sumas.length
+      ? `${sumas.length} ${sumas.length === 1 ? "compra" : "compras"} · ${euros(gastado)} en total` + (canjes.length ? ` · ${canjes.length} ${canjes.length === 1 ? "premio canjeado" : "premios canjeados"}` : "")
+      : "Todavía no ha sumado puntos.";
+    for (const f of filas) {
+      let texto;
+      if (f.tipo === "puntos") texto = `+${textoPuntos(f.puntos)}` + (f.importe_centimos ? ` · ticket de ${euros(f.importe_centimos)}` : "");
+      else if (f.tipo === "canje_puntos") texto = `${f.concepto || "Premio"} · −${textoPuntos(f.puntos)}`;
+      else if (f.tipo === "devolucion_puntos") texto = `Deshecho${f.concepto ? ` (${f.concepto})` : ""}`;
+      else if (f.tipo === "alta") texto = "Se dio de alta";
+      else continue;
+      const li = document.createElement("li"); li.className = `${f.tipo} regalo`;
+      const dia = document.createElement("span"); dia.className = "dia"; dia.textContent = fmt(new Date(f.fecha));
+      const que = document.createElement("span"); que.className = "que"; que.textContent = texto + (f.devuelto ? " · deshecho" : "");
+      if (f.tipo !== "alta") que.append(Object.assign(document.createElement("small"), { className: "autor", textContent: f.autor || f.quien || "" }));
+      const num = document.createElement("span"); num.className = "n"; num.textContent = f.saldo_tras != null ? textoPuntos(f.saldo_tras) : "";
+      li.append(dia, que, num);
+      if ((f.tipo === "puntos" || f.tipo === "canje_puntos") && !f.devuelto) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "btn devolver"; b.textContent = "Deshacer";
+        b.setAttribute("aria-label", f.tipo === "puntos" ? `Deshacer la suma de ${textoPuntos(f.puntos)}` : `Deshacer el canje de ${f.concepto || "premio"}`);
+        b.onclick = () => deshacerPuntos(f, serie);
+        num.append(b);
+      }
+      ol.appendChild(li);
     }
   }
 
@@ -2433,6 +2655,7 @@
     try {
       const filas = await rpc("historial_tarjeta", { p_serie: serie });
       if (regalo === "socio") { pintarMovimientosSocio(filas); return; }
+      if (regalo === "puntos") { pintarMovimientosPuntos(filas, serie); return; }
       if (regalo) { pintarMovimientos(filas, serie); return; }
       const bono = n.tipo === "bono";
       const nombreTipo = { sello: bono ? "Sesión usada" : "Sello", canje: bono ? "Bono renovado" : "Premio canjeado", anulacion: bono ? "Sesión devuelta" : "Sello quitado", alta: "Se dio de alta" };

@@ -211,17 +211,21 @@
       $("nombreNegocio").textContent = n.nombre;
       ponerNombre(marca, "");
     }
-    const bono = n.tipo === "bono";
-    $("titulo").textContent = bono ? `Tu bono de ${n.unidad_plural}` : "Tu tarjeta de sellos";
-    $("subtitulo").textContent = bono
+    const bono = n.tipo === "bono", pts = n.tipo === "puntos";
+    const cat = (Array.isArray(n.premios_puntos) ? n.premios_puntos : []).slice().sort((a, b) => a.puntos - b.puntos);
+    const ppe = n.puntos_por_euro || 1, reglaPts = `${ppe === 1 ? "1 punto" : `${ppe} puntos`} por cada euro`;
+    $("titulo").textContent = pts ? "Tu tarjeta de puntos" : bono ? `Tu bono de ${n.unidad_plural}` : "Tu tarjeta de sellos";
+    $("subtitulo").textContent = pts
+      ? `Sumas ${reglaPts} que gastes y los cambias por premios${cat.length ? `, como ${cat[0].nombre.toLocaleLowerCase("es")} por ${cat[0].puntos} puntos` : ""}. Los puntos no caducan.`
+      : bono
       ? `Lleva en el móvil tu bono de ${n.visitas_para_premio} ${n.unidad_plural}. En cada visita te descontamos una y verás cuántas te quedan.`
       : `Cada ${n.visitas_para_premio} ${n.unidad_plural}, ${String(n.premio).toLocaleLowerCase("es")}. Guárdala en la cartera del móvil y te la sellamos en cada visita.`;
     $("franja").src = n.franja;
-    $("contador").textContent = bono ? `Te quedan ${n.visitas_para_premio}` : `Sellos 0/${n.visitas_para_premio}`;
-    $("kPremio").textContent = bono ? "Bono" : "Premio";
+    $("contador").textContent = pts ? "Puntos 0" : bono ? `Te quedan ${n.visitas_para_premio}` : `Sellos 0/${n.visitas_para_premio}`;
+    $("kPremio").textContent = pts ? "Puntos" : bono ? "Bono" : "Premio";
     $("programa").textContent = n.programa;
-    $("premio").textContent = bono ? `${n.visitas_para_premio} ${n.unidad_plural}` : n.premio;
-    $("textoPrivacidad").textContent = `Acepto que ${n.nombre} guarde mi nombre y apellidos solo para gestionar mi ${n.tipo === "bono" ? "bono" : "tarjeta de sellos"}. No se usan para publicidad y puedo pedir que se borren en el local. ${n.nombre} puede enviarme como mucho 2 promociones al mes a través de la tarjeta; puedo desactivar esos avisos en los ajustes de la tarjeta en la cartera del móvil. `;
+    $("premio").textContent = pts ? reglaPts : bono ? `${n.visitas_para_premio} ${n.unidad_plural}` : n.premio;
+    $("textoPrivacidad").textContent = `Acepto que ${n.nombre} guarde mi nombre y apellidos${pts ? " y el importe de las compras con las que sumo puntos" : ""} solo para gestionar mi ${pts ? "tarjeta de puntos" : n.tipo === "bono" ? "bono" : "tarjeta de sellos"}. No se usan para publicidad y puedo pedir que se borren en el local. ${n.nombre} puede enviarme como mucho 2 promociones al mes a través de la tarjeta; puedo desactivar esos avisos en los ajustes de la tarjeta en la cartera del móvil. `;
     const enlace = document.createElement("a"); enlace.href = "privacidad.html"; enlace.target = "_blank"; enlace.rel = "noopener"; enlace.textContent = "Política de privacidad"; enlace.style.color = "inherit";
     $("textoPrivacidad").appendChild(enlace);
 
