@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "61";
+  const VERSION = "62";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -500,6 +500,7 @@
     for (const b of pestanasApartado()) {
       const si = b.dataset.panel === a;
       b.setAttribute("aria-selected", String(si)); b.tabIndex = si ? 0 : -1;
+      if (si && b.parentElement.scrollWidth > b.parentElement.clientWidth) b.scrollIntoView({ block: "nearest", inline: "nearest" });   // barra deslizable: que se vea la elegida
       $(b.dataset.panel).hidden = !si;
       if (si && foco) b.focus();
     }
