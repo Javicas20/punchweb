@@ -390,3 +390,5 @@ p{margin:0}
 .semaforo .verde{background:#0f7a43}.semaforo .ambar{background:#9a5c00}.semaforo .rojo{background:#b3261e}
 @media (max-width:860px){.semaforo{grid-template-columns:1fr}.semaforo li{min-height:0}}
 .elegir-precios .titular-precios{margin-bottom:0}
+/* Móvil: menos hueco entre la cabecera y el título */
+@media (max-width:720px){.heroe{padding-top:32px}.portada-pagina{padding:40px 0 44px}.heroe .linea-producto{margin-bottom:14px}}
