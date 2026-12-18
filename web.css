@@ -360,15 +360,29 @@ p{margin:0}
 /* OnceMore Socios: carnet + pantalla de la puerta y el semáforo */
 .linea-producto{margin-bottom:18px;font:600 15px/1 var(--display);color:var(--salvia-osc);display:flex;align-items:center;gap:10px}
 .linea-producto::before{content:"";width:22px;height:2px;background:var(--salvia)}
-.escena-puerta{position:relative;height:540px}
-.escena-puerta .pase{position:absolute;--w:330px;width:var(--w);left:0;top:40px;transform:rotate(-5deg);box-shadow:0 1px 1px rgba(0,0,0,.08),0 24px 48px -20px rgba(19,38,29,.55)}
-.movil-puerta{position:absolute;right:0;top:150px;width:210px;aspect-ratio:9/18.5;padding:9px;border-radius:36px;background:#0c1712;box-shadow:0 30px 60px -24px rgba(19,38,29,.7),inset 0 0 0 1px rgba(255,255,255,.08)}
-.movil-puerta .pantalla{height:100%;border-radius:28px;background:#0f7a43;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:18px}
-.movil-puerta strong{font:800 36px/1 var(--display);letter-spacing:-.03em}
-.movil-puerta b{font-size:17px;font-weight:600}
-.movil-puerta span{font-size:13px;opacity:.85}
-@media (max-width:960px){.escena-puerta{height:470px;max-width:520px;width:100%;margin:16px auto 0}.escena-puerta .pase{--w:290px;top:20px}.movil-puerta{width:180px;top:130px}.movil-puerta strong{font-size:30px}}
-@media (max-width:440px){.escena-puerta{height:400px}.escena-puerta .pase{--w:235px;top:10px}.movil-puerta{width:150px;top:110px}.movil-puerta strong{font-size:25px}.movil-puerta b{font-size:14.5px}.movil-puerta span{font-size:12px}}
+.cola-puerta{position:relative;height:590px;--w:320px;--paso:calc(var(--w)*.565)}
+.cola-puerta .en-cola{position:absolute;width:var(--w)}
+.cola-puerta .en-cola:nth-child(1){left:0;top:0}
+.cola-puerta .en-cola:nth-child(2){left:calc(var(--w)*.14);top:var(--paso)}
+.cola-puerta .en-cola:nth-child(3){left:calc(var(--w)*.28);top:calc(var(--paso)*2)}
+.cola-puerta .pase{--w:inherit;width:100%;box-shadow:0 1px 1px rgba(0,0,0,.08),0 24px 48px -22px rgba(19,38,29,.6)}
+.cola-puerta .en-cola:nth-child(1) .pase,.cola-puerta .en-cola:nth-child(2) .pase{filter:saturate(.7) brightness(.92)}
+.veredicto{position:absolute;right:calc(var(--w)*-.1);top:calc(var(--w)*.235);display:inline-flex;align-items:center;gap:7px;margin:0;padding:8px 14px 8px 11px;border-radius:999px;color:#fff;font-size:13.5px;white-space:nowrap;box-shadow:0 10px 24px -10px rgba(0,0,0,.5)}
+.veredicto b{font:700 14.5px/1 var(--display)}
+.veredicto::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.28)}
+.en-cola.verde .veredicto{background:#0f7a43}.en-cola.ambar .veredicto{background:#9a5c00}.en-cola.rojo .veredicto{background:#b3261e}
+.en-cola.verde .veredicto{padding:10px 18px 10px 14px}.en-cola.verde .veredicto b{font-size:17px}
+@media (prefers-reduced-motion:no-preference){
+  .js .cola-puerta .en-cola{animation:dejar .8s cubic-bezier(.2,.7,.2,1) both}
+  .js .cola-puerta .en-cola:nth-child(2){animation-delay:.1s}.js .cola-puerta .en-cola:nth-child(3){animation-delay:.2s}
+  .js .cola-puerta .veredicto{animation:sellar .45s cubic-bezier(.3,1.5,.5,1) both}
+  .js .cola-puerta .en-cola:nth-child(1) .veredicto{animation-delay:.9s}
+  .js .cola-puerta .en-cola:nth-child(2) .veredicto{animation-delay:1.5s}
+  .js .cola-puerta .en-cola:nth-child(3) .veredicto{animation-delay:2.1s}
+}
+@keyframes sellar{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
+@media (max-width:960px){.cola-puerta{height:560px;max-width:460px;width:100%;margin:24px auto 0;--w:300px}}
+@media (max-width:440px){.cola-puerta{height:450px;--w:240px}.veredicto{font-size:12px;right:-4px}.veredicto b{font-size:13px}.en-cola.verde .veredicto b{font-size:15px}}
 .semaforo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0;padding:0;list-style:none}
 .semaforo li{display:flex;flex-direction:column;gap:14px;min-height:260px;padding:28px;border-radius:18px;color:#fff;justify-content:flex-end}
 .semaforo strong{font:800 clamp(30px,3.4vw,42px)/1 var(--display);letter-spacing:-.03em}
