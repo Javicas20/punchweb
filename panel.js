@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "62";
+  const VERSION = "63";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -859,7 +859,7 @@
   let negocioActivoId = null;
   const filtroNegocio = () => (negocioActivoId ? `&negocio_id=eq.${negocioActivoId}` : "");
   async function cargarNegocios() {
-    const filas = await leer("miembros?select=rol,negocio:negocios(id,nombre,funciones)");
+    const filas = await leer("miembros?select=rol,negocio:negocios(id,nombre,funciones,linea)");
     const porId = new Map();
     for (const f of filas) {
       if (!f.negocio) continue;
@@ -956,7 +956,7 @@
     p.textContent = !usa("fidelidad") && usa("socios") ? "Escanea el carnet del socio para ver si está al día y registrar su entrada."
       : !usa("fidelidad") && usa("regalos") ? "Escanea la tarjeta regalo para ver su saldo y descontar lo que gasten."
       : "Escanea el QR de la tarjeta del cliente para sellar su visita.";
-    if (!usa("socios")) $("btnPuerta").hidden = true; else comprobarBotonPuerta();
+    if (!usa("socios")) { $("btnPuerta").hidden = true; unBotonSocios(); } else comprobarBotonPuerta();
   }
   // Tarjeta: pestañas del negocio elegido (Funciones siempre)
   const PESTANA_FUNCION = { ajustes: "fidelidad", promociones: "promociones", regalos: "regalos", socios: "socios" };
@@ -2017,6 +2017,16 @@
       catch { haySocios = !!leerLocal(CLAVE_PUERTA_NEGOCIO, null); }   // sin red: si ya se usó aquí, se puede abrir
     }
     $("btnPuerta").hidden = !haySocios || !funcionesTodas.includes("socios");
+    unBotonSocios();
+  }
+  // Solo carnets de socio y con la puerta en su plan: «Escanear tarjeta» sobra (la ficha se abre desde la lista),
+  // así que queda un único botón principal, el de la puerta. Con sellos o regalos se necesitan los dos.
+  function unBotonSocios() {
+    const activo = todosNegocios.find((n) => n.id === negocioActivoId);
+    const solo = !$("btnPuerta").hidden && funcionesTodas.every((f) => f === "socios") && (!activo || planConPuerta(activo));
+    $("btnEscanear").hidden = solo;
+    $("btnPuerta").classList.toggle("principal", solo);
+    if (solo) document.querySelector(".escanear p").textContent = "Abre el modo puerta y escanea el carnet de cada socio al entrar. Para ver o renovar a un socio, búscalo en la lista.";
   }
 
   // Llamada a la base de datos con tiempo máximo. "red": sin conexión o no contesta a tiempo.
@@ -2877,7 +2887,7 @@
   };
   $("pass").addEventListener("keydown", (ev) => { if (ev.key === "Enter") $("entrar").click(); });
   $("email").addEventListener("keydown", (ev) => { if (ev.key === "Enter") $("pass").focus(); });
-  function reiniciarPanel() { cerrarPuerta(); haySocios = false; todosNegocios = []; negocioActivoId = null; misNegociosTodos = []; guardarLocal(CLAVE_NEGOCIO_ACTIVO, null); document.body.classList.remove("eligiendo"); $("elegirNegocio").hidden = true; $("cambiarNegocio").hidden = true; document.body.classList.remove("varios-negocios"); funcionesTodas = FUNCIONES_TODAS.slice(); terminarConfiguracion(); $("btnPuerta").hidden = true; $("ficha").hidden = true; misNegocios = []; elegirModoLista("clientes"); $("pestanasClientes").hidden = true; pagoComprobado = false; $("avisoPago").hidden = true; document.querySelectorAll("#secciones [data-dueno]").forEach((b) => { b.hidden = true; }); verVista("clientes"); }
+  function reiniciarPanel() { cerrarPuerta(); haySocios = false; todosNegocios = []; negocioActivoId = null; misNegociosTodos = []; guardarLocal(CLAVE_NEGOCIO_ACTIVO, null); document.body.classList.remove("eligiendo"); $("elegirNegocio").hidden = true; $("cambiarNegocio").hidden = true; document.body.classList.remove("varios-negocios"); funcionesTodas = FUNCIONES_TODAS.slice(); terminarConfiguracion(); $("btnPuerta").hidden = true; $("btnPuerta").classList.remove("principal"); $("btnEscanear").hidden = false; $("ficha").hidden = true; misNegocios = []; elegirModoLista("clientes"); $("pestanasClientes").hidden = true; pagoComprobado = false; $("avisoPago").hidden = true; document.querySelectorAll("#secciones [data-dueno]").forEach((b) => { b.hidden = true; }); verVista("clientes"); }
   $("salir").onclick = async () => { await cerrarSesion(); reiniciarPanel(); pintar(); };
   $("salirCuenta").onclick = () => $("salir").click();
   $("verificar").onclick = verificar;
