@@ -69,4 +69,33 @@
     }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", listo); else listo();
+  // Precios: Fidelización o Socios (pestañas) y mensual o anual. Sin JavaScript se ven las dos líneas, en mensual.
+  function precios() {
+    var lineas = Array.prototype.slice.call(document.querySelectorAll("[data-linea]"));
+    var paneles = Array.prototype.slice.call(document.querySelectorAll("[data-panel-linea]"));
+    if (lineas.length && paneles.length) {
+      var mostrar = function (l) {
+        paneles.forEach(function (p) { p.hidden = p.getAttribute("data-panel-linea") !== l; });
+        lineas.forEach(function (a) { if (a.getAttribute("data-linea") === l) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+      };
+      lineas.forEach(function (a) {
+        a.addEventListener("click", function (e) { e.preventDefault(); var l = a.getAttribute("data-linea"); mostrar(l); try { history.replaceState(null, "", "#" + l); } catch (x) {} });
+      });
+      mostrar(location.hash === "#socios" ? "socios" : "fidelizacion");
+    }
+    var periodo = document.querySelector(".periodo-web");
+    if (periodo) {
+      periodo.hidden = false;
+      var botones = Array.prototype.slice.call(periodo.querySelectorAll("button"));
+      botones.forEach(function (b) {
+        b.addEventListener("click", function () {
+          var p = b.getAttribute("data-periodo");
+          botones.forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+          Array.prototype.forEach.call(document.querySelectorAll("[data-mensual][data-anual]"), function (el) { el.textContent = el.getAttribute("data-" + p); });
+        });
+      });
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", precios); else precios();
+
 })();

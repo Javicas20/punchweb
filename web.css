@@ -250,8 +250,8 @@ p{margin:0}
 .plan .extra{margin-top:6px;color:var(--gris);font-size:15px;flex:1}
 .plan .btn{margin-top:28px}
 .plan.destacado{background:var(--noche);color:rgba(255,255,255,.8)}
-.plan.destacado h2,.plan.destacado .cuota,.plan.destacado .limite{color:#fff}
-.plan.destacado .desc,.plan.destacado .extra,.plan.destacado .cuota small{color:rgba(255,255,255,.7)}
+.plan.destacado h2,.plan.destacado h3,.plan.destacado .cuota,.plan.destacado .limite{color:#fff}
+.plan.destacado .desc,.plan.destacado .extra,.plan.destacado .cuota small,.plan.destacado .equivale{color:rgba(255,255,255,.7)}
 .plan.destacado .limite{border-top-color:var(--linea-clara)}
 .plan .sello-mas{position:absolute;top:12px;left:28px;font-size:13.5px;font-weight:600;color:var(--menta)}
 @media (max-width:1000px){.planes{grid-template-columns:1fr 1fr}.plan:nth-child(3){border-left:0}.plan:nth-child(n+3){border-top:1px solid var(--linea)}}
@@ -337,3 +337,23 @@ p{margin:0}
   .tabla-planes tbody th span{font-size:12.5px}
   .tabla-planes td{width:15%}
 }
+
+/* Precios: dos líneas (Fidelización y Socios) y mensual o anual */
+.elegir-precios{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-bottom:40px}
+.lineas{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1 1 520px;max-width:640px}
+.lineas a{display:grid;gap:3px;padding:16px 20px;border:1px solid var(--linea-fuerte);border-radius:14px;background:var(--blanco);color:var(--tinta);text-decoration:none}
+.lineas a b{font:700 17px/1.2 var(--display)}
+.lineas a span{font-size:14px;color:var(--gris)}
+.lineas a[aria-current]{background:var(--noche);border-color:var(--noche);color:#fff}
+.lineas a[aria-current] span{color:rgba(255,255,255,.72)}
+.lineas a:focus-visible,.periodo-web button:focus-visible{outline:3px solid var(--salvia);outline-offset:2px}
+.periodo-web{display:inline-flex;gap:2px;padding:4px;border-radius:999px;border:1px solid var(--linea-fuerte);background:var(--blanco)}
+.periodo-web button{border:0;background:none;padding:9px 16px;border-radius:999px;font:600 14.5px/1 var(--cuerpo);color:var(--gris);cursor:pointer}
+.periodo-web button[aria-pressed="true"]{background:var(--tinta);color:#fff}
+.linea-precios + .linea-precios{margin-top:72px}
+.titulo-linea{font-size:28px;margin-bottom:24px}
+.titulo-linea span{display:block;margin-top:8px;font:400 16.5px/1.5 var(--cuerpo);color:var(--gris);max-width:62ch}
+.plan h3{font-size:20px}
+.comparar h3{font-size:24px}
+@media (max-width:560px){.lineas{grid-template-columns:1fr}}
+.plan .equivale{margin-top:8px;min-height:1.4em;font-size:14px;color:var(--gris)}

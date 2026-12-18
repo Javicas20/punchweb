@@ -518,6 +518,10 @@
   .planes .btn{margin-top:8px;padding:10px 12px;font-size:14px}
   .planes .tuyo{margin-top:8px;font-size:13px;font-weight:600;color:#2f5446}
   .acciones-plan{display:flex;gap:8px;flex-wrap:wrap}
+  .periodo{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:rgba(27,46,39,.07)}
+  .periodo button{border:0;background:none;padding:7px 12px;border-radius:999px;font:600 13px/1 inherit;color:var(--suave);cursor:pointer}
+  .periodo button[aria-pressed="true"]{background:#fff;color:var(--tinta,#1b2e27);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .periodo button:focus-visible{outline:2px solid var(--tinta,#1b2e27);outline-offset:1px}
   @media (min-width:1000px){
     .secciones{position:static;justify-content:flex-start;gap:6px;padding:6px;border:1px solid var(--filo);border-radius:16px;box-shadow:var(--sombra);background:#fff}
     .secciones button{flex:none;max-width:none;display:flex;align-items:center;gap:8px;padding:10px 16px;font-size:15px}
@@ -899,7 +903,7 @@
           <button class="btn ver-mas" type="button" id="eventosMasProx" hidden>Ver más</button>
           <details class="pasados" id="eventosPasados" hidden><summary>Pasados</summary><ul id="eventosPasadosUl" class="lista-eventos"></ul><button class="btn ver-mas" type="button" id="eventosMas" hidden>Ver más</button></details>
         </div>
-        <p class="aviso-plan" id="avisoPlanPuerta" hidden>El modo puerta y el resumen de cada evento (quién entró, a qué hora, quién no pasó) vienen en los planes Tallo, Brote y Raíz. <button class="enlace-texto" type="button" id="verPlanesPuerta">Ver los planes</button></p>
+        <p class="aviso-plan" id="avisoPlanPuerta" hidden>El modo puerta y el resumen de cada evento (quién entró, a qué hora, quién no pasó) vienen en los planes de OnceMore Socios. <button class="enlace-texto" type="button" id="verPlanesPuerta">Ver los planes</button></p>
         <form class="dia-puerta" id="formDiaPuerta" novalidate>
           <label class="campo" for="diaPuerta">Resumen de la puerta de un día<input id="diaPuerta" type="date"></label>
           <button class="btn" type="submit">Ver el día</button>
@@ -974,8 +978,9 @@
         <div id="planActual"><p class="resumen">Cargando…</p></div>
       </section>
       <section class="ajustes vidrio" aria-labelledby="tituloPlanes">
-        <div class="cab"><h3 id="tituloPlanes">Planes</h3></div>
-        <p class="ayuda">Pagas según las tarjetas activas: las de los clientes que han venido en los últimos 6 meses (o se han dado de alta en ese tiempo). Los que no vuelven dejan de contar, y si vuelven, cuentan otra vez. Sin permanencia. Precios sin IVA (21 %). Todos los planes incluyen tu diseño a medida, un dueño y un trabajador.</p>
+        <div class="cab"><h3 id="tituloPlanes">Planes</h3>
+          <div class="periodo" id="periodoPlanes" role="group" aria-label="Cómo quieres pagar" hidden><button type="button" data-periodo="mensual" aria-pressed="true">Mensual</button><button type="button" data-periodo="anual" aria-pressed="false">Anual · 2 meses gratis</button></div></div>
+        <p class="ayuda" id="ayudaPlanes"></p>
         <ul class="planes" id="listaPlanes"></ul>
         <p class="msg" id="msgPago" role="status"></p>
       </section>
@@ -1130,6 +1135,6 @@
   </div>
 </div>
 
-<script src="panel.js?v=60"></script>
+<script src="panel.js?v=61"></script>
 </body>
 </html>

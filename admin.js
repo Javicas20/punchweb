@@ -47,8 +47,13 @@
     return d;
   }
   const textoError = (e) => ERRORES[e.message] || "No se pudo completar: " + e.message;
-  const NOMBRE_PLAN = { gratis: "Gratis", semilla: "Semilla", tallo: "Tallo", brote: "Brote", raiz: "Raíz" };
-  const PRECIO_PLAN = { gratis: 0, semilla: 20, tallo: 49, brote: 70, raiz: 99 };
+  const NOMBRE_PLAN = { gratis: "Gratis", semilla: "Semilla", tallo: "Tallo", brote: "Brote", raiz: "Raíz",
+    socios_base: "Socios Base", socios_medio: "Socios", socios_plus: "Socios Plus", socios_pro: "Socios Pro" };
+  const PRECIO_PLAN = { gratis: 0, semilla: 20, tallo: 49, brote: 70, raiz: 99, socios_base: 32, socios_medio: 55, socios_plus: 75, socios_pro: 99 };
+  // El selector de plan lleva la línea en el gratis («gratis:socios»); en los de pago la fija el plan
+  const valorPlan = (n) => (n.plan === "gratis" ? `gratis:${n.linea || "fidelizacion"}` : n.plan);
+  const leerPlan = (v) => { const [plan, linea] = v.split(":"); return { p_plan: plan, p_linea: linea || null }; };
+  const nombreConLinea = (n) => (NOMBRE_PLAN[n.plan] || n.plan) + (n.plan === "gratis" && n.linea === "socios" ? " (Socios)" : "");
   const fechaES = (d) => d ? new Date(d + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }) : "";
   // Estado del pago para mostrar (la regla real está en la base de datos: estado_suscripcion)
   function estadoPagoTexto(n) {
@@ -167,7 +172,7 @@
       const info = document.createElement("div"); info.style.minWidth = "0";
       const nom = document.createElement("div"); nom.className = "nom"; nom.textContent = n.nombre;
       const d = document.createElement("div"); d.className = "datos";
-      const pl = document.createElement("span"); pl.className = "pill plan"; pl.textContent = NOMBRE_PLAN[n.plan] || n.plan;
+      const pl = document.createElement("span"); pl.className = "pill plan"; pl.textContent = nombreConLinea(n);
       const ep = estadoPagoTexto(n); if (ep.aviso) { const a = document.createElement("span"); a.className = "pill " + ep.clase; a.textContent = ep.corto; d.append(a); }
       d.append(pl, `${limiteTexto(n.tarjetas, n.limite_tarjetas)} tarjetas · ${limiteTexto(n.personal, n.limite_equipo)} en el equipo` + (n.invitaciones_pendientes > 0 ? ` · ${n.invitaciones_pendientes} invitación pendiente` : ""));
       info.append(nom, d);
@@ -238,7 +243,7 @@
       const ep = estadoPagoTexto(n), tr = document.createElement("tr");
       const td = (txt, k) => { const c = document.createElement("td"); if (k) c.dataset.k = k; if (txt instanceof Node) c.append(txt); else c.textContent = txt; tr.appendChild(c); return c; };
       td(n.nombre);
-      td(`${NOMBRE_PLAN[n.plan] || n.plan}${PRECIO_PLAN[n.plan] ? ` · ${PRECIO_PLAN[n.plan]} €` : ""}`, "Plan");
+      td(`${nombreConLinea(n)}${PRECIO_PLAN[n.plan] ? ` · ${PRECIO_PLAN[n.plan]} €` : ""}`, "Plan");
       td(Object.assign(document.createElement("span"), { className: "pill " + ep.clase, textContent: ep.corto }), "Estado");
       td(n.plan === "gratis" ? "—" : n.pagado_hasta ? fechaES(n.pagado_hasta) : "sin pagos", "Pagado hasta");
       td(n.plan === "gratis" ? "—" : n.metodo_pago === "stripe" ? "Tarjeta" : "Transferencia", "Forma");
@@ -324,7 +329,7 @@
         p_color_fondo: hexARgb($("cFondo").value), p_color_texto: hexARgb($("cTexto").value), p_color_etiquetas: hexARgb($("cAcento").value),
         p_telefono: $("nTelefono").value, p_direccion: $("nDireccion").value,
       });
-      if ($("nPlan").value !== "gratis") await rpc("admin_cambiar_plan", { p_negocio: n.id, p_plan: $("nPlan").value });
+      if ($("nPlan").value !== "gratis:fidelizacion") await rpc("admin_cambiar_plan", { p_negocio: n.id, ...leerPlan($("nPlan").value) });
       m.textContent = ""; $("formNegocio").reset(); elegirTipo("nuevo", "premio");
       aviso(`Negocio creado. Ahora invita a su dueño.`, "ok");
       await cargarNegocios(); abrir(n.id, "tabEquipo");
@@ -438,7 +443,7 @@
   function abrir(id, tab = "tabGeneral") {
     actual = negocios.find((n) => n.id === id); if (!actual) return;
     verVista("ficha");
-    const ep = estadoPagoTexto(actual); $("fichaEstado").className = "pill grande " + ep.clase; $("fichaEstado").textContent = `${NOMBRE_PLAN[actual.plan] || actual.plan} · ${ep.corto}`;
+    const ep = estadoPagoTexto(actual); $("fichaEstado").className = "pill grande " + ep.clase; $("fichaEstado").textContent = `${nombreConLinea(actual)} · ${ep.corto}`;
     $("tituloDetalle").textContent = actual.nombre;
     $("detalleSub").textContent = soloSocios(actual) ? `Carnet de socio${actual.programa ? ` · ${actual.programa}` : ""}`
       : actual.tipo === "puntos" ? `Programa de puntos${actual.programa ? ` · ${actual.programa}` : ""}`
@@ -450,11 +455,11 @@
 
   function pintarUso() {
     pintarUbic(); pintarPago();
-    $("dPlan").value = actual.plan;
+    $("dPlan").value = valorPlan(actual);
     const c = $("usoPlan"); c.textContent = "";
     for (const [titulo, usado, limite] of [["Tarjetas activas", actual.tarjetas, actual.limite_tarjetas], ["Equipo", actual.personal, actual.limite_equipo]]) {
       const d = document.createElement("div");
-      const b = document.createElement("b"); b.textContent = `${titulo} · plan ${NOMBRE_PLAN[actual.plan]}`;
+      const b = document.createElement("b"); b.textContent = `${titulo} · plan ${nombreConLinea(actual)}`;
       const t = document.createElement("span"); t.textContent = limiteTexto(usado, limite);
       const barra = document.createElement("span"); barra.className = "barra-uso" + (limite != null && usado >= limite ? " lleno" : "");
       const i = document.createElement("i"); i.style.width = limite == null ? "6%" : `${Math.min(100, Math.max(3, (usado / limite) * 100))}%`; barra.appendChild(i);
@@ -463,13 +468,13 @@
   }
   $("formPlan").addEventListener("submit", async (ev) => {
     ev.preventDefault();
-    if ($("dPlan").value === actual.plan) return;
+    if ($("dPlan").value === valorPlan(actual)) return;
     $("guardarPlan").disabled = true;
     try {
-      await rpc("admin_cambiar_plan", { p_negocio: actual.id, p_plan: $("dPlan").value });
-      aviso(`Plan cambiado a ${NOMBRE_PLAN[$("dPlan").value]}.`, "ok");
+      await rpc("admin_cambiar_plan", { p_negocio: actual.id, ...leerPlan($("dPlan").value) });
+      aviso(`Plan cambiado a ${$("dPlan").selectedOptions[0].textContent.split(" · ")[0]}.`, "ok");
       const id = actual.id; await cargarNegocios(); abrir(id);
-    } catch (e) { aviso(textoError(e), "error"); $("dPlan").value = actual.plan; }
+    } catch (e) { aviso(textoError(e), "error"); $("dPlan").value = valorPlan(actual); }
     finally { $("guardarPlan").disabled = false; }
   });
 

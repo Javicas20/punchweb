@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "60";
+  const VERSION = "61";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -548,7 +548,7 @@
     : `Tarjeta de premio: ${n.premio} al llegar a ${n.visitas_para_premio} ${n.unidad_plural}.`;
   async function cargarAjustes() {
     try {
-      const filas = await leer("miembros?select=rol,negocio:negocios(id,nombre,tipo,premio,visitas_para_premio,unidad_singular,unidad_plural,programa,funciones,tipo_negocio,plan,puntos_por_euro,premios_puntos)&rol=eq.dueno");
+      const filas = await leer("miembros?select=rol,negocio:negocios(id,nombre,tipo,premio,visitas_para_premio,unidad_singular,unidad_plural,programa,funciones,tipo_negocio,plan,linea,puntos_por_euro,premios_puntos)&rol=eq.dueno");
       misNegociosTodos = filas.map((f) => f.negocio).filter(Boolean);
     } catch { misNegociosTodos = []; }
     aplicarAjustes();
@@ -574,10 +574,16 @@
     const vuelta = pagoVuelta; atenderVueltaPago();
     if (vistaPendiente) { const v = vistaPendiente; vistaPendiente = null; verVista(v); if (vuelta === "ok") $("planActual").textContent = "Cargando…"; }
   }
-  const NOMBRE_PLAN = { gratis: "Gratis", semilla: "Semilla", tallo: "Tallo", brote: "Brote", raiz: "Raíz" };
-  // El modo puerta (y su resumen) es de Tallo para arriba; la base de datos lo exige también
-  const planConPuerta = (plan) => ["tallo", "brote", "raiz"].includes(plan);
-  const LIMITE_PLAN = { gratis: 20, semilla: 300, tallo: 600, brote: 1500, raiz: 5000 };
+  // Dos líneas de producto: OnceMore Fidelización (negocios) y OnceMore Socios (gimnasios, clubes, asociaciones)
+  const NOMBRE_PLAN = { gratis: "Gratis", semilla: "Semilla", tallo: "Tallo", brote: "Brote", raiz: "Raíz",
+    socios_base: "Socios Base", socios_medio: "Socios", socios_plus: "Socios Plus", socios_pro: "Socios Pro" };
+  const PLANES_LINEA = { fidelizacion: ["semilla", "tallo", "brote", "raiz"], socios: ["socios_base", "socios_medio", "socios_plus", "socios_pro"] };
+  const NOMBRE_LINEA = { fidelizacion: "OnceMore Fidelización", socios: "OnceMore Socios" };
+  const lineaDe = (n) => (n && n.linea) || (PLANES_LINEA.socios.includes(n && n.plan) ? "socios" : "fidelizacion");
+  // El modo puerta (y su resumen) es de OnceMore Socios, también en su prueba gratis; la base de datos lo exige también
+  // (un negocio guardado sin la línea, de antes del cambio, lo decide el servidor)
+  const planConPuerta = (n) => !n || n.linea === undefined || lineaDe(n) === "socios";
+  const LIMITE_PLAN = { gratis: 20, semilla: 300, tallo: 600, brote: 1500, raiz: 5000, socios_base: 300, socios_medio: 750, socios_plus: 2000, socios_pro: 5000 };
   const ESTADO_PAGO = { gratis: ["Plan gratis", ""], activa: ["Al día", ""], gracia: ["Pago vencido", "ojo"], impagada: ["Pendiente de pago", "mal"], bloqueada: ["Bloqueada por impago", "mal"], pausada: ["En pausa", "ojo"] };
   const fmtFecha = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
   const fmtNum = (x) => String(Math.round(Number(x))).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -603,8 +609,9 @@
     const cifras = document.createElement("div"); cifras.className = "cifras";
     const cifra = (k, v, nota) => { const d = document.createElement("div"); d.className = "cifra"; d.append(Object.assign(document.createElement("span"), { textContent: k }), Object.assign(document.createElement("b"), { textContent: v })); if (nota) d.append(Object.assign(document.createElement("small"), { textContent: nota })); cifras.appendChild(d); };
     const fechaCorta = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }).replace(".", "");
-    cifra("Plan", NOMBRE_PLAN[u.plan] || u.plan, PRECIO_PLAN[u.plan] ? `${PRECIO_PLAN[u.plan]} € al mes + IVA` : "sin coste");
-    cifra("Tarjetas activas", `${fmtNum(u.tarjetas)} de ${fmtNum(u.limite_tarjetas)}`, "clientes de los últimos 6 meses");
+    const socios = lineaDe(u) === "socios";
+    cifra(NOMBRE_LINEA[lineaDe(u)], NOMBRE_PLAN[u.plan] || u.plan, PRECIO_PLAN[u.plan] ? `${PRECIO_PLAN[u.plan]} € al mes + IVA` : socios ? "prueba sin coste, con puerta" : "sin coste");
+    cifra(socios ? "Carnets y tarjetas activos" : "Tarjetas activas", `${fmtNum(u.tarjetas)} de ${fmtNum(u.limite_tarjetas)}`, socios ? "socios y clientes de los últimos 6 meses" : "clientes de los últimos 6 meses");
     if (u.plan !== "gratis") cifra(u.metodo_pago === "stripe" ? "Próximo cobro" : "Pagado hasta", u.pagado_hasta ? fechaCorta(u.pagado_hasta) : "—");
     if (u.plan !== "gratis") cifra("Forma de pago", u.metodo_pago === "stripe" ? "Tarjeta" : "Transferencia");
     c.appendChild(cifras);
@@ -627,17 +634,30 @@
     await pintarPlanes(u, id);
   }
   // ── Pago con tarjeta (Stripe). Solo aparece cuando Stripe está activo en el servidor ──
-  const PRECIO_PLAN = { semilla: 20, tallo: 49, brote: 70, raiz: 99 };
-  const EXTRA_PLAN = { gratis: "Para probar, sin modo puerta", semilla: "Sellos, regalos y carnets, sin modo puerta", tallo: "Con modo puerta y resumen de eventos", brote: "Con modo puerta y un cambio de diseño al año", raiz: "Con modo puerta y soporte prioritario" };
-  const stripeActivo = {};
+  const PRECIO_PLAN = { semilla: 20, tallo: 49, brote: 70, raiz: 99, socios_base: 32, socios_medio: 55, socios_plus: 75, socios_pro: 99 };
+  // Pago anual: 12 meses por el precio de 10
+  const PRECIO_ANUAL = (k) => PRECIO_PLAN[k] * 10;
+  const EXTRA_PLAN = { semilla: "Sellos, bonos, puntos, regalos y promociones", tallo: "Más clientes, lo mismo incluido", brote: "Con un cambio de diseño al año", raiz: "Con soporte prioritario",
+    socios_base: "Carnets, cuotas, puerta y eventos", socios_medio: "Lo mismo, para más socios", socios_plus: "Con un cambio de diseño al año", socios_pro: "Con soporte prioritario" };
+  const EXTRA_GRATIS = { fidelizacion: "Para probar, sin modo puerta", socios: "Para probar, con modo puerta" };
+  const stripeActivo = {}, stripePlanes = {};
+  let periodoPago = "mensual";
+  const precioTexto = (k, periodo) => !PRECIO_PLAN[k] ? "0 €" : periodo === "anual" ? `${fmtNum(PRECIO_ANUAL(k))} € al año + IVA` : `${PRECIO_PLAN[k]} € al mes + IVA`;
   async function llamarFuncion(nombre, cuerpo) {
     if (!(await asegurarSesion())) throw new Error("sin_sesion");
     const r = await fetch(`${SUPABASE_URL}/functions/v1/${nombre}`, { method: "POST", headers: { ...cabeceras(), "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
     const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`); return d;
   }
-  const TEXTO_PAGO = { pagos_no_activos: "El pago con tarjeta todavía no está disponible.", ya_suscrito: "Ya tienes una suscripción con tarjeta: gestiónala desde «Gestionar mi suscripción».", stripe_no_disponible: "No se pudo conectar con el sistema de pago. Inténtalo en un momento.", no_autorizado: "Solo el dueño del negocio puede gestionar el pago." };
+  const TEXTO_PAGO = { pagos_no_activos: "El pago con tarjeta todavía no está disponible.", plan_no_disponible: "Ese plan todavía no se puede pagar con tarjeta. Escríbenos y te lo activamos.", plan_de_otra_linea: "Ese plan es de otra línea de OnceMore. Escríbenos y te cambiamos.", ya_suscrito: "Ya tienes una suscripción con tarjeta: gestiónala desde «Gestionar mi suscripción».", stripe_no_disponible: "No se pudo conectar con el sistema de pago. Inténtalo en un momento.", no_autorizado: "Solo el dueño del negocio puede gestionar el pago." };
   async function pintarPlanes(u, id) {
-    if (!(id in stripeActivo)) { try { stripeActivo[id] = !!(await llamarFuncion("stripe-checkout", { accion: "estado", negocio_id: id })).activo; } catch { stripeActivo[id] = false; } }
+    if (!(id in stripeActivo)) {
+      try { const d = await llamarFuncion("stripe-checkout", { accion: "estado", negocio_id: id }); stripeActivo[id] = !!d.activo; stripePlanes[id] = Array.isArray(d.planes) ? d.planes : []; }
+      catch { stripeActivo[id] = false; stripePlanes[id] = []; }
+    }
+    const linea = lineaDe(u), planesLinea = PLANES_LINEA[linea];
+    const sePaga = (k, periodo) => stripeActivo[id] && (stripePlanes[id] || []).includes(periodo === "anual" ? k + "_anual" : k);
+    const hayAnual = planesLinea.some((k) => sePaga(k, "anual"));
+    if (!hayAnual) periodoPago = "mensual";
     const conTarjeta = stripeActivo[id], suscrito = u.con_stripe && u.metodo_pago === "stripe";
     const msg = $("msgPago"); msg.className = "msg"; msg.textContent = "";
     const ir = async (boton, nombre, cuerpo) => {
@@ -645,7 +665,7 @@
       msg.className = "msg"; msg.textContent = "";
       const portal = nombre === "stripe-portal";
       dialogoPago("ir", portal ? "Abriendo tu suscripción" : "Preparando tu pago seguro",
-        portal ? "Te llevamos a Stripe para cambiar de plan o de tarjeta, o ver tus facturas." : `Plan ${NOMBRE_PLAN[cuerpo.plan]} · ${PRECIO_PLAN[cuerpo.plan]} € al mes + IVA. Te llevamos a Stripe, la plataforma de pago.`);
+        portal ? "Te llevamos a Stripe para cambiar de plan o de tarjeta, o ver tus facturas." : `Plan ${NOMBRE_PLAN[cuerpo.plan]} · ${precioTexto(cuerpo.plan, cuerpo.periodo)}. Te llevamos a Stripe, la plataforma de pago.`);
       try { try { sessionStorage.setItem("oncemore-pago-negocio", id); } catch {} const d = await llamarFuncion(nombre, cuerpo); setTimeout(() => { location.href = d.url; }, 900); }
       catch (e) { cerrarDialogoPago(); msg.className = "msg error"; msg.textContent = TEXTO_PAGO[e.message] || "No se pudo abrir el pago: " + e.message; document.querySelectorAll("#vistaPlan .btn").forEach((b) => { b.disabled = false; }); }
     };
@@ -657,24 +677,33 @@
       fila.append(b);
       $("planActual").append(Object.assign(document.createElement("p"), { className: "ayuda", textContent: "Pagas con tarjeta: desde aquí puedes cambiar de plan o de tarjeta, descargar tus facturas o darte de baja." }), fila);
     }
+    $("tituloPlanes").textContent = `Planes de ${NOMBRE_LINEA[linea]}`;
+    $("ayudaPlanes").textContent = linea === "socios"
+      ? "Pagas según los carnets activos: los socios dados de alta o que han entrado en los últimos 6 meses (y las tarjetas de fidelidad, si las usas). Todos los planes incluyen carnets con cuota, importar tu lista, modo puerta (también sin conexión), eventos con su resumen y tarjetas de sellos, bonos o puntos. Sin permanencia. Precios sin IVA (21 %). Diseño a medida, un dueño y un trabajador."
+      : "Pagas según las tarjetas activas: las de los clientes que han venido en los últimos 6 meses (o se han dado de alta en ese tiempo). Los que no vuelven dejan de contar, y si vuelven, cuentan otra vez. Sin permanencia. Precios sin IVA (21 %). Todos los planes incluyen tu diseño a medida, un dueño y un trabajador. El modo puerta para controlar la entrada viene en OnceMore Socios.";
+    // Mensual o anual (12 meses por el precio de 10): solo si hay precio anual en Stripe
+    const sel = $("periodoPlanes"); sel.hidden = !hayAnual || suscrito;
+    sel.querySelectorAll("button").forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.periodo === periodoPago)); b.onclick = () => { periodoPago = b.dataset.periodo; pintarPlanes(u, id); }; });
     const ul = $("listaPlanes"); ul.textContent = "";
     // El plan Gratis es interno: solo se muestra si el negocio está en él
-    for (const k of [...(u.plan === "gratis" ? ["gratis"] : []), "semilla", "tallo", "brote", "raiz"]) {
+    for (const k of [...(u.plan === "gratis" ? ["gratis"] : []), ...planesLinea]) {
       const li = document.createElement("li"); if (k === u.plan) li.className = "actual";
+      const periodo = k !== u.plan && sePaga(k, periodoPago) ? periodoPago : "mensual";
       li.append(Object.assign(document.createElement("span"), { className: "nombre", textContent: NOMBRE_PLAN[k] }),
-        Object.assign(document.createElement("span"), { className: "precio", textContent: PRECIO_PLAN[k] ? `${PRECIO_PLAN[k]} € al mes + IVA` : "0 €" }),
-        Object.assign(document.createElement("span"), { className: "limite", textContent: `Hasta ${fmtNum(LIMITE_PLAN[k])} tarjetas` }),
-        Object.assign(document.createElement("span"), { className: "extra-plan", textContent: EXTRA_PLAN[k] }));
+        Object.assign(document.createElement("span"), { className: "precio", textContent: precioTexto(k, periodo) }),
+        Object.assign(document.createElement("span"), { className: "limite", textContent: `Hasta ${fmtNum(LIMITE_PLAN[k])} ${linea === "socios" ? "socios" : "tarjetas"}` }),
+        Object.assign(document.createElement("span"), { className: "extra-plan", textContent: k === "gratis" ? EXTRA_GRATIS[linea] : EXTRA_PLAN[k] }));
+      if (periodo === "anual") li.append(Object.assign(document.createElement("span"), { className: "limite", textContent: `Sale a ${(PRECIO_ANUAL(k) / 12).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € al mes` }));
       if (k === u.plan) li.append(Object.assign(document.createElement("span"), { className: "tuyo", textContent: "✓ Tu plan" }));
-      else if (k !== "gratis" && conTarjeta && !suscrito) {
+      else if (k !== "gratis" && sePaga(k, periodo) && !suscrito) {
         const b = document.createElement("button"); b.className = "btn principal"; b.type = "button"; b.textContent = "Pagar";
-        b.setAttribute("aria-label", `Pagar el plan ${NOMBRE_PLAN[k]} con tarjeta`);
-        b.onclick = () => ir(b, "stripe-checkout", { negocio_id: id, plan: k });
+        b.setAttribute("aria-label", `Pagar el plan ${NOMBRE_PLAN[k]} con tarjeta, ${periodo === "anual" ? "un año" : "cada mes"}`);
+        b.onclick = () => ir(b, "stripe-checkout", { negocio_id: id, plan: k, periodo });
         li.append(b);
       }
       ul.appendChild(li);
     }
-    if (!conTarjeta) {
+    if (!conTarjeta || !planesLinea.some((k) => sePaga(k, "mensual"))) {
       const p = document.createElement("p"); p.className = "ayuda"; p.style.margin = "0";
       const a = document.createElement("a"); a.href = "mailto:javier@marwanai.com?subject=Cambiar%20de%20plan%20en%20OnceMore"; a.textContent = "javier@marwanai.com";
       p.append("¿Quieres cambiar de plan? Escríbenos a ", a, " y lo cambiamos al momento.");
@@ -997,6 +1026,7 @@
     try {
       await rpcDatos("elegir_funciones", { p_negocio: n.id, p_tipo: tipoNegocioElegido, p_funciones: elegidas });
       n.tipo_negocio = tipoNegocioElegido; n.funciones = elegidas;
+      if (n.plan === "gratis") n.linea = elegidas.includes("socios") ? "socios" : "fidelizacion";   // la prueba sigue a lo que usa (igual que la base de datos)
       const otro = todosNegocios.find((x) => x.id === n.id); if (otro) otro.funciones = elegidas;
       m.textContent = "";
       const eraPrimeraVez = configurando;
@@ -1555,7 +1585,7 @@
     $("diaPuerta").max = fechaInput(new Date());
     if (resumenAbierto && resumenAbierto.negocio !== n.id) cerrarResumen();
     // Sin un plan con puerta no hay resumen: se dice en qué planes viene
-    eventosConPuerta = !n.plan || planConPuerta(n.plan);
+    eventosConPuerta = !n.plan || planConPuerta(n);
     $("formDiaPuerta").hidden = !eventosConPuerta; $("avisoPlanPuerta").hidden = eventosConPuerta;
     if (!eventosConPuerta) cerrarResumen();
     try {
@@ -2043,7 +2073,7 @@
   // Mensaje de reposo: los avisos importantes (sesión, pago, lista guardada) no se pisan con «Apunta al QR»
   const MSG_SESION = "Tu sesión ha caducado. Sal del modo puerta y vuelve a entrar con tu contraseña.";
   const MSG_PAGO = "Hay un pago de OnceMore pendiente: no se pueden registrar entradas. Revisa «Plan y pagos».";
-  const MSG_PLAN_PUERTA = "El modo puerta viene en los planes Tallo, Brote y Raíz. El dueño del negocio puede cambiar de plan en «Plan y pagos».";
+  const MSG_PLAN_PUERTA = "El modo puerta viene en los planes de OnceMore Socios. El dueño del negocio puede cambiarse en «Plan y pagos».";
   const mensajeReposo = (yo) => yo.sinPlan ? MSG_PLAN_PUERTA : yo.sinSesion ? MSG_SESION : yo.pagoPendiente ? MSG_PAGO : yo.avisoLista ? yo.avisoLista
     : yo.lista.size ? "Apunta al QR del carnet" : "Descargando la lista de socios…";
 
@@ -2292,7 +2322,7 @@
     const yo = puerta; if (!yo) return;
     yo.negocio = negocio; guardarLocal(CLAVE_PUERTA_NEGOCIO, negocio);
     $("puertaElegir").hidden = true; $("puertaNegocio").textContent = negocio.nombre;
-    if (negocio.plan && !planConPuerta(negocio.plan)) { yo.sinPlan = true; pintarPuertaEstado(); return textoPuerta(MSG_PLAN_PUERTA); }
+    if (negocio.plan && !planConPuerta(negocio)) { yo.sinPlan = true; pintarPuertaEstado(); return textoPuerta(MSG_PLAN_PUERTA); }
     pintarPuertaEstado(); textoPuerta("Abriendo la cámara…");
     encenderCamaraPuerta();
     await sincronizarPuerta();
@@ -2309,7 +2339,7 @@
     $("puerta").hidden = false; pintarPuertaEstado(); textoPuerta("Preparando la puerta…");
     $("puertaSalir").focus();
     let negocios = null;
-    try { negocios = await Promise.race([leer("negocios?select=id,nombre,plan&order=nombre"), new Promise((ok, ko) => setTimeout(() => ko(new Error("red")), 6000))]); } catch {}
+    try { negocios = await Promise.race([leer("negocios?select=id,nombre,plan,linea&order=nombre"), new Promise((ok, ko) => setTimeout(() => ko(new Error("red")), 6000))]); } catch {}
     if (puerta !== yo) return;
     if (!negocios) {
       const guardado = leerLocal(CLAVE_PUERTA_NEGOCIO, null);
