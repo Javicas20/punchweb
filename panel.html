@@ -209,7 +209,7 @@
   .funcion span{font-size:12.5px;color:var(--suave)}
   .funcion:has(input:checked){border-color:var(--acento);background:#fff}
   .funcion:has(input:disabled){opacity:.55;cursor:not-allowed}
-  body.configurando #secciones,body.configurando #subTarjeta,body.configurando #filaNegocio{display:none!important}
+  body.configurando #secciones,body.configurando #filaNegocio,body.configurando #vistaCuenta>:not(#funciones){display:none!important}
   @media (min-width:560px){.subnav button{display:flex;justify-content:center;align-items:center;gap:8px;font-size:14.5px;min-height:46px}.subnav button svg{width:19px;height:19px}}
   .ver-todas{justify-self:start;padding:9px 14px;font-size:14px}
   /* Carnets de socio: alta, lista y eventos */
@@ -782,7 +782,6 @@
       <button type="button" role="tab" id="tabPromociones" data-panel="promociones" aria-controls="promociones" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg><span>Promociones</span></button>
       <button type="button" role="tab" id="tabRegalos" data-panel="regalos" aria-controls="regalos" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S9 8 12 8c3 0 6-.5 6-1.5S14 4 12 8z"/></svg><span>Regalos</span></button>
       <button type="button" role="tab" id="tabSocios" data-panel="socios" aria-controls="socios" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><circle cx="8.5" cy="11" r="2.3"/><path d="M5 16.5c.6-1.7 2-2.6 3.5-2.6s2.9.9 3.5 2.6M14.5 10h4M14.5 13.5h3"/></svg><span>Socios</span></button>
-      <button type="button" role="tab" id="tabFunciones" data-panel="funciones" aria-controls="funciones" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Funciones</span></button>
     </div>
     <section class="ajustes vidrio" id="ajustes" role="tabpanel" aria-labelledby="tituloAjustes">
       <div class="cab"><h2 id="tituloAjustes">Tu tarjeta de fidelización</h2></div>
@@ -965,20 +964,6 @@
       </div>
     </section>
 
-    <section class="ajustes vidrio" id="funciones" role="tabpanel" aria-labelledby="tituloFunciones" hidden>
-      <div class="cab"><h2 id="tituloFunciones">Funciones de tu panel</h2></div>
-      <p class="ayuda" id="ayudaFunciones">Elige qué usa tu negocio y el panel solo te enseñará eso. Puedes cambiarlo cuando quieras: lo que ocultes no se borra, y las tarjetas que ya tengan tus clientes siguen funcionando al escanearlas.</p>
-      <form id="formFunciones" novalidate>
-        <div class="campo ancho"><span id="etiquetaTipoNegocio">¿Qué tipo de negocio tienes?</span>
-          <div class="tipos tipos-negocio" id="tiposNegocio" role="group" aria-labelledby="etiquetaTipoNegocio"></div>
-        </div>
-        <fieldset class="lista-funciones ancho" id="listaFunciones">
-          <legend>Qué quieres ver en el panel</legend>
-        </fieldset>
-        <button class="btn principal ancho" type="submit" id="guardarFunciones">Guardar</button>
-        <p class="msg ancho" id="msgFunciones" role="status"></p>
-      </form>
-    </section>
     </div>
 
     <!-- Plan y pagos (solo dueños) -->
@@ -1004,6 +989,21 @@
           <div><dt>Correo</dt><dd id="cuentaEmail">—</dd></div>
           <div><dt>Acceso</dt><dd id="cuentaRol">—</dd></div>
         </dl>
+      </section>
+      <!-- Funciones del panel (solo dueños; también es la primera pantalla de un negocio nuevo) -->
+      <section class="ajustes vidrio" id="funciones" aria-labelledby="tituloFunciones" hidden>
+        <div class="cab"><h3 id="tituloFunciones">Funciones de tu panel</h3></div>
+        <p class="ayuda" id="ayudaFunciones">Elige qué usa tu negocio y el panel solo te enseñará eso. Puedes cambiarlo cuando quieras: lo que ocultes no se borra, y las tarjetas que ya tengan tus clientes siguen funcionando al escanearlas.</p>
+        <form id="formFunciones" novalidate>
+          <div class="campo ancho"><span id="etiquetaTipoNegocio">¿Qué tipo de negocio tienes?</span>
+            <div class="tipos tipos-negocio" id="tiposNegocio" role="group" aria-labelledby="etiquetaTipoNegocio"></div>
+          </div>
+          <fieldset class="lista-funciones ancho" id="listaFunciones">
+            <legend>Qué quieres ver en el panel</legend>
+          </fieldset>
+          <button class="btn principal ancho" type="submit" id="guardarFunciones">Guardar</button>
+          <p class="msg ancho" id="msgFunciones" role="status"></p>
+        </form>
       </section>
       <section class="ajustes vidrio" id="seguridad" aria-labelledby="tituloSeguridad">
         <div class="cab"><h3 id="tituloSeguridad">Seguridad</h3></div>
@@ -1145,6 +1145,6 @@
   </div>
 </div>
 
-<script src="panel.js?v=63"></script>
+<script src="panel.js?v=64"></script>
 </body>
 </html>

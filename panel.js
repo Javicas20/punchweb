@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "63";
+  const VERSION = "64";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -474,7 +474,7 @@
   // ── Secciones del panel: Clientes · Tarjeta · Plan y pagos · Cuenta ──
   let vistaActual = "clientes", vistaPendiente = null, pagoComprobado = false;
   const VISTAS = { clientes: "vistaClientes", tarjeta: "vistaTarjeta", plan: "vistaPlan", cuenta: "vistaCuenta" };
-  function actualizarSelector() { $("filaNegocio").hidden = !(misNegocios.length > 1 && ["tarjeta", "plan"].includes(vistaActual)); }
+  function actualizarSelector() { $("filaNegocio").hidden = !(misNegocios.length > 1 && ["tarjeta", "plan", "cuenta"].includes(vistaActual)); }
   function verVista(v) {
     if (["tarjeta", "plan"].includes(v) && !misNegocios.length) v = "clientes";
     vistaActual = v;
@@ -488,13 +488,13 @@
   }
   document.querySelectorAll("#secciones button").forEach((b) => b.addEventListener("click", () => verVista(b.dataset.vista)));
   // Vista «Tarjeta»: un apartado cada vez (Reglas · Promociones · Regalos · Socios); solo se carga el que se ve
-  const APARTADOS = { ajustes: () => rellenarAjustes(), promociones: () => pintarPromo(), regalos: () => pintarRegalos(), socios: () => { verSubSocio(subSocioActual); comprobarEnvios(); }, funciones: () => pintarFunciones() };
+  const APARTADOS = { ajustes: () => rellenarAjustes(), promociones: () => pintarPromo(), regalos: () => pintarRegalos(), socios: () => { verSubSocio(subSocioActual); comprobarEnvios(); } };
   let apartadoActual = "ajustes";
   try { const a = sessionStorage.getItem("oncemore-apartado"); if (a && APARTADOS[a]) apartadoActual = a; } catch { /* sin almacenamiento */ }
   const pestanasApartado = () => Array.from(document.querySelectorAll("#subTarjeta [role=tab]"));
   function verApartado(a, foco) {
     const visibles = pestanasApartado().filter((b) => !b.hidden).map((b) => b.dataset.panel);
-    if (!APARTADOS[a] || !visibles.includes(a)) a = visibles[0] || "funciones";
+    if (!APARTADOS[a] || !visibles.includes(a)) a = visibles[0] || "ajustes";
     apartadoActual = a;
     try { sessionStorage.setItem("oncemore-apartado", a); } catch { /* sin almacenamiento */ }
     for (const b of pestanasApartado()) {
@@ -533,6 +533,9 @@
   // Cuenta: correo y a qué negocios tiene acceso
   async function pintarCuenta() {
     $("msgSeguridad").textContent = "";
+    // Funciones del panel: solo el dueño del negocio con el que trabaja
+    $("funciones").hidden = !misNegocios.length && !configurando;
+    if (!$("funciones").hidden) pintarFunciones();
     try { const datos = JSON.parse(atob(sesion.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); $("cuentaEmail").textContent = datos.email || "—"; } catch { $("cuentaEmail").textContent = "—"; }
     try {
       const filas = await leer("miembros?select=rol,negocio:negocios(nombre)");
@@ -813,7 +816,7 @@
       if (tipoElegido === "premio" && (s.value === "sesión" || !s.value)) { s.value = "visita"; p.value = "visitas"; }
     }
   }));
-  $("aNegocio").addEventListener("change", () => { rellenarAjustes(); aplicarFuncionesTarjeta(); if (vistaActual === "tarjeta") verApartado(apartadoActual, false); });
+  $("aNegocio").addEventListener("change", () => { rellenarAjustes(); aplicarFuncionesTarjeta(); if (vistaActual === "tarjeta") verApartado(apartadoActual, false); if (vistaActual === "cuenta") pintarFunciones(); });
   $("formAjustes").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const m = $("msgAjustes"); m.className = "msg ancho";
@@ -958,11 +961,12 @@
       : "Escanea el QR de la tarjeta del cliente para sellar su visita.";
     if (!usa("socios")) { $("btnPuerta").hidden = true; unBotonSocios(); } else comprobarBotonPuerta();
   }
-  // Tarjeta: pestañas del negocio elegido (Funciones siempre)
+  // Tarjeta: pestañas del negocio elegido; con una sola, sin barra de pestañas
   const PESTANA_FUNCION = { ajustes: "fidelidad", promociones: "promociones", regalos: "regalos", socios: "socios" };
   function aplicarFuncionesTarjeta() {
     const f = funcionesDe(negocioElegido());
     for (const b of pestanasApartado()) { const req = PESTANA_FUNCION[b.dataset.panel]; b.hidden = !!req && !f.includes(req); }
+    $("subTarjeta").hidden = pestanasApartado().filter((b) => !b.hidden).length < 2;
   }
 
   // Formulario de Funciones (también es la primera pantalla de un negocio nuevo)
@@ -1006,9 +1010,9 @@
     configurando = true; document.body.classList.add("configurando");
     $("aNegocio").value = n.id;
     $("tituloFunciones").textContent = todosNegocios.length > 1 ? `Prepara el panel de ${n.nombre}` : "Prepara tu panel";
-    $("ayudaFunciones").textContent = "Dinos qué tipo de negocio tienes y te dejamos a mano solo lo que vas a usar. Podrás cambiarlo cuando quieras en Tarjeta › Funciones.";
+    $("ayudaFunciones").textContent = "Dinos qué tipo de negocio tienes y te dejamos a mano solo lo que vas a usar. Podrás cambiarlo cuando quieras en Cuenta › Funciones de tu panel.";
     $("guardarFunciones").textContent = "Guardar y empezar";
-    verVista("tarjeta"); verApartado("funciones", false);
+    verVista("cuenta");
   }
   function terminarConfiguracion() {
     configurando = false; document.body.classList.remove("configurando");
@@ -1035,11 +1039,7 @@
       const falta = misNegocios.find((x) => !Array.isArray(x.funciones) || !x.funciones.length);
       if (falta) { empezarConfiguracion(falta); return; }
       terminarConfiguracion();
-      if (eraPrimeraVez) {
-        // La próxima vez que abra «Tarjeta», que empiece por lo que usa (no por Funciones)
-        const primera = pestanasApartado().find((x) => !x.hidden && x.dataset.panel !== "funciones");
-        if (primera) { apartadoActual = primera.dataset.panel; try { sessionStorage.setItem("oncemore-apartado", apartadoActual); } catch { /* sin almacenamiento */ } }
-        verVista("clientes"); aviso("Listo. Tu panel ya muestra solo lo que vas a usar.", "ok"); }
+      if (eraPrimeraVez) { verVista("clientes"); aviso("Listo. Tu panel ya muestra solo lo que vas a usar.", "ok"); }
       else aviso("Guardado. El panel ya muestra solo las funciones que has elegido.", "ok");
     } catch (e) {
       m.className = "msg ancho error";
