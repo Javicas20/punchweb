@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "67";
+  const VERSION = "68";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -473,10 +473,11 @@
 
   // ── Secciones del panel: Clientes · Tarjeta · Plan y pagos · Cuenta ──
   let vistaActual = "clientes", vistaPendiente = null, pagoComprobado = false;
-  const VISTAS = { clientes: "vistaClientes", tarjeta: "vistaTarjeta", plan: "vistaPlan", cuenta: "vistaCuenta" };
+  const VISTAS = { inicio: "vistaInicio", clientes: "vistaClientes", tarjeta: "vistaTarjeta", plan: "vistaPlan", cuenta: "vistaCuenta" };
   function actualizarSelector() { $("filaNegocio").hidden = !(misNegocios.length > 1 && ["tarjeta", "plan", "cuenta"].includes(vistaActual)); }
   function verVista(v) {
-    if (["tarjeta", "plan"].includes(v) && !misNegocios.length) v = "clientes";
+    if (["tarjeta", "plan", "inicio"].includes(v) && !misNegocios.length) v = "clientes";
+    if (v === "inicio" && $("secciones").querySelector('[data-vista="inicio"]').hidden) v = "clientes";
     vistaActual = v;
     for (const [k, id] of Object.entries(VISTAS)) $(id).hidden = k !== v;
     document.querySelectorAll("#secciones button").forEach((b) => { if (b.dataset.vista === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
@@ -484,13 +485,15 @@
     if (v === "plan") { $("planActual").textContent = "Cargando…"; rellenarAjustes(); }
     if (v === "tarjeta") { $("msgAjustes").textContent = ""; $("msgPromo").textContent = ""; $("msgRegalo").textContent = ""; $("msgSocio").textContent = ""; verApartado(apartadoActual, false); }
     if (v === "cuenta") pintarCuenta();
+    if (v === "inicio") pintarInicio();
     window.scrollTo({ top: 0 });
   }
   document.querySelectorAll("#secciones button").forEach((b) => b.addEventListener("click", () => verVista(b.dataset.vista)));
   // Vista «Tarjeta»: un apartado cada vez (Reglas · Promociones · Regalos · Socios); solo se carga el que se ve
-  const APARTADOS = { ajustes: () => rellenarAjustes(), promociones: () => pintarPromo(), regalos: () => pintarRegalos(), socios: () => { verSubSocio(subSocioActual); comprobarEnvios(); } };
+  const APARTADOS = { ajustes: () => rellenarAjustes(), promociones: () => pintarPromo(), regalos: () => pintarRegalos(), socios: () => pintarEventos() };
   let apartadoActual = "ajustes";
-  try { const a = sessionStorage.getItem("oncemore-apartado"); if (a && APARTADOS[a]) apartadoActual = a; } catch { /* sin almacenamiento */ }
+  let apartadoElegido = false;   // si ya eligió apartado en esta sesión, se respeta; si no, un club empieza por Eventos
+  try { const a = sessionStorage.getItem("oncemore-apartado"); if (a && APARTADOS[a]) { apartadoActual = a; apartadoElegido = true; } } catch { /* sin almacenamiento */ }
   const pestanasApartado = () => Array.from(document.querySelectorAll("#subTarjeta [role=tab]"));
   function verApartado(a, foco) {
     const visibles = pestanasApartado().filter((b) => !b.hidden).map((b) => b.dataset.panel);
@@ -507,7 +510,7 @@
     APARTADOS[a]();
   }
   pestanasApartado().forEach((b) => {
-    b.addEventListener("click", () => { if (b.dataset.panel !== apartadoActual) { verApartado(b.dataset.panel, false); window.scrollTo({ top: 0 }); } });
+    b.addEventListener("click", () => { apartadoElegido = true; if (b.dataset.panel !== apartadoActual) { verApartado(b.dataset.panel, false); window.scrollTo({ top: 0 }); } });
     b.addEventListener("keydown", (ev) => {
       const todas = pestanasApartado().filter((x) => !x.hidden), i = todas.indexOf(b);
       const paso = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0;
@@ -516,7 +519,7 @@
     });
   });
   // «Ver todas»: la lista completa con buscador ya está en Clientes (pestañas Regalos y Socios)
-  ["regaloTodas", "socioTodas"].forEach((id) => $(id).addEventListener("click", () => { verVista("clientes"); elegirModoLista($(id).dataset.modo); pintar(); }));
+  ["regaloTodas", "socioTodas"].forEach((id) => $(id).addEventListener("click", () => { verVista("clientes"); cerrarGestion(); elegirModoLista($(id).dataset.modo); pintar(); }));
   // Aviso en «Clientes» si el pago bloquea altas o sellos (lo ven dueño y trabajador)
   async function comprobarPago(negocios) {
     const caja = $("avisoPago"); caja.hidden = true; caja.textContent = "";
@@ -966,7 +969,125 @@
       : !usa("fidelidad") && usa("regalos") ? "Escanea la tarjeta regalo para ver su saldo y descontar lo que gasten."
       : "Escanea el QR de la tarjeta del cliente para sellar su visita.";
     if (!usa("socios")) { $("btnPuerta").hidden = true; unBotonSocios(); } else comprobarBotonPuerta();
+    aplicarLinea();
   }
+  // OnceMore Socios: Inicio (dueños) · Socios · Eventos. Fidelización: Clientes · Tarjeta, como siempre
+  const ICONO_TARJETA = $("navTarjetaIcono").innerHTML;
+  const ICONO_EVENTOS = '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>';
+  let inicioVisto = false;
+  const esClubSocios = (n) => !!n && lineaDe(n) === "socios";
+  function aplicarLinea() {
+    const activo = todosNegocios.find((n) => n.id === negocioActivoId) || misNegocios[0];
+    const club = esClubSocios(activo), f = funcionesDe(activo), dueno = misNegocios.length > 0;
+    const soloSocios = club && !f.includes("fidelidad") && !f.includes("regalos");
+    $("navClientes").textContent = club && !f.includes("fidelidad") ? "Socios" : "Clientes";
+    $("navTarjeta").textContent = !club ? "Tarjeta" : soloSocios ? "Eventos" : "Club";
+    $("navTarjetaIcono").innerHTML = club ? ICONO_EVENTOS : ICONO_TARJETA;
+    $("tabPromoTexto").textContent = club ? "Avisos" : "Promociones";
+    $("secciones").querySelector('[data-vista="inicio"]').hidden = !(club && dueno);
+    $("btnAltaSocio").hidden = !(dueno && f.includes("socios"));
+    if (!dueno || !f.includes("socios")) cerrarGestion();
+    // En un club, Eventos va primero en su vista
+    const tab = $("tabSocios"), barra = tab.parentElement;
+    if (club && barra.firstElementChild !== tab) barra.insertBefore(tab, barra.firstElementChild);
+    if (club && !apartadoElegido) apartadoActual = "socios";
+    if (!club && barra.lastElementChild !== tab) barra.appendChild(tab);
+    if (club && dueno && !inicioVisto && vistaActual === "clientes" && !vistaPendiente && !configurando) { inicioVisto = true; verVista("inicio"); }
+  }
+  const gestionAbierta = () => !$("gestionSocios").hidden;
+  function abrirGestion() {
+    $("gestionSocios").hidden = false; $("vistaClientes").classList.add("gestionando"); $("ficha").hidden = true;
+    fichaSerie = null; document.querySelectorAll("li.cliente.activo").forEach((li) => li.classList.remove("activo"));
+    $("msgSocio").textContent = "";
+    verSubSocio(subSocioActual); comprobarEnvios();
+    if (!pantallaGrande()) $("gestionSocios").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function cerrarGestion() { $("gestionSocios").hidden = true; $("vistaClientes").classList.remove("gestionando"); }
+  $("btnAltaSocio").addEventListener("click", abrirGestion);
+  $("cerrarGestion").addEventListener("click", () => { cerrarGestion(); $("btnAltaSocio").focus(); });
+
+  // ── Inicio del club: socios y cuotas, próximo evento y asistencia ──
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+  async function pintarInicio() {
+    const n = negocioPromo(); if (!n) return;
+    const m = $("msgInicio"); m.className = "msg"; m.textContent = "Cargando…";
+    let d;
+    try { d = await rpcDatos("resumen_socios", { p_negocio: n.id }); }
+    catch (e) { m.className = "msg error"; m.textContent = MENSAJES[e.message] || "No se pudo cargar el resumen. Revisa la conexión."; return; }
+    if ((negocioPromo() || {}).id !== n.id || vistaActual !== "inicio") return;
+    m.textContent = "";
+    $("tituloInicio").textContent = n.nombre;
+    $("inicioHoy").textContent = masUno(diaMadridLargo(d.hoy + "T12:00:00Z"));
+    // Socios y cuotas
+    const cif = $("inicioCifras"); cif.textContent = "";
+    const fin = new Date(d.hoy + "T12:00:00Z"); fin.setUTCMonth(fin.getUTCMonth() + 1, 0);
+    const cifra = (k, v, nota, clase) => {
+      const c = document.createElement("div"); c.className = "cifra" + (clase ? " " + clase : "");
+      c.append(Object.assign(document.createElement("span"), { textContent: k }), Object.assign(document.createElement("b"), { textContent: fmtNum(v) }));
+      if (nota) c.append(Object.assign(document.createElement("small"), { textContent: nota }));
+      cif.appendChild(c);
+    };
+    cifra("Socios", d.socios, "con carnet");
+    cifra("Al día", d.al_dia, d.socios ? `${pct(d.al_dia, d.socios)} % de tus socios` : "");
+    cifra("Cuota vencida", d.vencidos, d.vencidos ? "sin renovar" : "ninguno", d.vencidos ? "ojo" : "");
+    cifra("Vencen este mes", d.vencen_mes, `hasta el ${fin.getUTCDate()} de ${new Intl.DateTimeFormat("es-ES", { month: "long", timeZone: "UTC" }).format(fin)}`);
+    cifra("Altas este mes", d.altas_mes, "socios nuevos");
+    // Próximo evento
+    const pr = $("inicioProximo"); pr.textContent = "";
+    if (d.proximo) {
+      const dias = Math.round((Date.parse(diaMadrid(new Date(d.proximo.empieza_en)) + "T12:00:00Z") - Date.parse(d.hoy + "T12:00:00Z")) / 864e5);
+      const cuando = dias === 0 ? "Hoy" : dias === 1 ? "Mañana" : `En ${dias} días`;
+      pr.append(Object.assign(document.createElement("b"), { textContent: d.proximo.nombre }),
+        Object.assign(document.createElement("span"), { textContent: `${cuando} · ${masUno(diaMadridLargo(d.proximo.empieza_en))} · ${horaMadrid(d.proximo.empieza_en)}${d.proximo.lugar ? ` · ${d.proximo.lugar}` : ""}` }));
+      $("inicioVerEventos").textContent = "Ver los eventos";
+    } else {
+      pr.append(Object.assign(document.createElement("span"), { textContent: "No hay ningún evento programado. Crea el próximo partido y aparecerá solo en el carnet de tus socios." }));
+      $("inicioVerEventos").textContent = "Crear un evento";
+    }
+    // Asistencia: los últimos eventos (o, sin eventos, los últimos 14 días)
+    const g = $("inicioGrafica"), tb = $("inicioTabla").tBodies[0], txt = $("inicioAsisTexto"), btn = $("inicioVerResumen");
+    g.textContent = ""; tb.textContent = ""; btn.hidden = true;
+    const evs = d.eventos || [], dias = d.dias || [], totalDias = dias.reduce((a, x) => a + Number(x.entradas), 0);
+    if (evs.length) {
+      const ult = evs[evs.length - 1];
+      txt.textContent = `${ult.en_curso ? "Ahora, en" : "En"} ${ult.nombre}: ${ult.en_curso ? "han entrado" : "entraron"} ${fmtNum(ult.entradas)} de ${fmtNum(ult.socios)} socios al día (${pct(ult.entradas, ult.socios)} %).${evs.length > 1 ? " Cada barra es el porcentaje de socios que entró en cada evento." : ""}`;
+      $("inicioTablaTitulo").textContent = "Socios que entraron en los últimos eventos";
+      evs.forEach((e, i) => {
+        const p = pct(e.entradas, e.socios), texto = `${e.nombre}, ${diaCorto(e.empieza_en)}: ${fmtNum(e.entradas)} de ${fmtNum(e.socios)} socios (${p} %)`;
+        const col = barra(g, p, 100, texto); col.title = texto;
+        if (i === evs.length - 1) col.classList.add("ultimo");
+        if (!e.entradas) col.classList.add("cero");
+        const b = Object.assign(document.createElement("b"), { textContent: `${p} %` }); b.setAttribute("aria-hidden", "true"); b.style.bottom = `calc(${p}% + 3px)`; col.appendChild(b);
+        col.appendChild(Object.assign(document.createElement("small"), { textContent: diaCorto(e.empieza_en) }));
+        tb.appendChild(filaTabla(`${e.nombre} (${diaCorto(e.empieza_en)})`, e.entradas));
+      });
+      g.hidden = false;
+      btn.hidden = false; btn.textContent = ult.en_curso ? "Ver cómo va la entrada" : "Ver el resumen del último";
+      btn.onclick = () => { verVista("tarjeta"); verApartado("socios", false); abrirResumen({ evento: ult.id }); };
+    } else if (totalDias) {
+      txt.textContent = `Entradas de los últimos 14 días: ${fmtNum(totalDias)}. Si creas eventos (partidos, clases), aquí verás la asistencia de cada uno.`;
+      $("inicioTablaTitulo").textContent = "Entradas de los últimos 14 días";
+      const max = Math.max(1, ...dias.map((x) => Number(x.entradas)));
+      dias.forEach((x, i) => {
+        const nE = Number(x.entradas), texto = `${diaCorto(x.dia + "T12:00:00Z")}: ${fmtNum(nE)} ${nE === 1 ? "entrada" : "entradas"}`;
+        const col = barra(g, nE, max, texto); col.title = texto;
+        if (!nE) col.classList.add("cero");
+        if (i === dias.length - 1) col.classList.add("ultimo");
+        if (nE === max) etiquetaValor(col, nE, max);
+        if (i % 7 === 0 || i === dias.length - 1) col.appendChild(Object.assign(document.createElement("small"), { textContent: diaCorto(x.dia + "T12:00:00Z") }));
+        tb.appendChild(filaTabla(diaCorto(x.dia + "T12:00:00Z"), nE));
+      });
+      g.hidden = false;
+      btn.hidden = false; btn.textContent = "Ver el resumen de hoy";
+      btn.onclick = () => { verVista("tarjeta"); verApartado("socios", false); abrirResumen({ dia: d.hoy }); };
+    } else {
+      g.hidden = true;
+      txt.textContent = "Aún no hay entradas. Cuando abras el modo puerta y escanees los carnets, aquí verás cuántos socios vienen a cada evento.";
+    }
+  }
+  $("inicioVerSocios").addEventListener("click", () => { verVista("clientes"); elegirModoLista("socios"); pintar(); });
+  $("inicioVerEventos").addEventListener("click", () => { verVista("tarjeta"); verApartado("socios", false); });
+
   // Tarjeta: pestañas del negocio elegido; con una sola, sin barra de pestañas
   const PESTANA_FUNCION = { ajustes: "fidelidad", promociones: "promociones", regalos: "regalos", socios: "socios" };
   function aplicarFuncionesTarjeta() {
@@ -1327,7 +1448,7 @@
   }
 
   let subSocioActual = "alta";
-  try { const a = sessionStorage.getItem("oncemore-sub-socio"); if (["alta", "lista", "eventos"].includes(a)) subSocioActual = a; } catch { /* sin almacenamiento */ }
+  try { const a = sessionStorage.getItem("oncemore-sub-socio"); if (["alta", "lista"].includes(a)) subSocioActual = a; } catch { /* sin almacenamiento */ }
   const pestanasSocio = () => Array.from(document.querySelectorAll("#pestanasSocio [role=tab]"));
   function verSubSocio(sub, foco) {
     subSocioActual = sub;
@@ -1339,7 +1460,6 @@
       if (si && foco) b.focus();
     }
     if (sub === "alta") pintarSocios();
-    if (sub === "eventos") pintarEventos();
   }
   pestanasSocio().forEach((b, i, todas) => {
     b.addEventListener("click", () => { if (b.dataset.sub !== subSocioActual) verSubSocio(b.dataset.sub); });
@@ -1514,16 +1634,16 @@
         const err = final ? final.total_errores : fallos;
         pintarEnvio(hechos ? `Carnets enviados: ${hechos}` : "No había carnets por enviar", err ? `${err} ${err === 1 ? "no se pudo enviar" : "no se pudieron enviar"}: revisa sus correos.` : "Cada socio tiene en su correo el enlace para guardar el carnet (vale 30 días).", 1, !!err);
         $("envioErrores").hidden = !err;
-        if (vistaActual !== "tarjeta") aviso(hechos ? `Carnet enviado por correo${hechos > 1 ? ` a ${hechos} socios` : ""}.` : "No se pudo enviar el carnet por correo.", hechos ? "ok" : "error");
+        if (!gestionAbierta()) aviso(hechos ? `Carnet enviado por correo${hechos > 1 ? ` a ${hechos} socios` : ""}.` : "No se pudo enviar el carnet por correo.", hechos ? "ok" : "error");
       }
     } catch (e) {
       const txt = TEXTO_SOCIOS[e.message] || MENSAJES[e.message] || "Se ha cortado la conexión.";
       pintarEnvio("El envío se ha parado", `${hechos ? `Enviados ${hechos}. ` : ""}${txt}`, total ? (hechos + fallos) / total : null, true);
       $("envioSeguir").hidden = e.message === "smtp_sin_configurar";
-      if (vistaActual !== "tarjeta") aviso(`No se pudo enviar el carnet por correo: ${txt}`, "error");
+      if (!gestionAbierta()) aviso(`No se pudo enviar el carnet por correo: ${txt}`, "error");
     } finally {
       enviando = false; window.removeEventListener("beforeunload", avisoSalida);
-      if (subSocioActual === "alta" && vistaActual === "tarjeta") pintarSocios();
+      if (subSocioActual === "alta" && gestionAbierta()) pintarSocios();
     }
   }
   $("envioSeguir").addEventListener("click", () => { const n = negocioPromo(); if (n) enviarCorreos(n); });
@@ -1699,7 +1819,7 @@
   function cerrarResumen() {
     const estaba = !$("resumenPuerta").hidden;
     resumenAbierto = null; $("resumenPuerta").hidden = true; $("resTip").hidden = true; $("eventosInicio").hidden = false;
-    if (estaba) $("tabSocioEventos").scrollIntoView({ block: "start" });
+    if (estaba) $("socios").scrollIntoView({ block: "start" });
   }
   // Pestañas del resumen: una cosa cada vez
   const pestanasRes = () => Array.from(document.querySelectorAll("#pestanasRes [role=tab]")).filter((b) => !b.hidden);
@@ -2038,11 +2158,11 @@
     $("btnPuerta").hidden = !haySocios || !funcionesTodas.includes("socios");
     unBotonSocios();
   }
-  // Solo carnets de socio y con la puerta en su plan: «Escanear tarjeta» sobra (la ficha se abre desde la lista),
+  // Solo carnets de socio (con o sin avisos) y con la puerta en su plan: «Escanear tarjeta» sobra (la ficha se abre desde la lista),
   // así que queda un único botón principal, el de la puerta. Con sellos o regalos se necesitan los dos.
   function unBotonSocios() {
     const activo = todosNegocios.find((n) => n.id === negocioActivoId);
-    const solo = !$("btnPuerta").hidden && funcionesTodas.every((f) => f === "socios") && (!activo || planConPuerta(activo));
+    const solo = !$("btnPuerta").hidden && funcionesTodas.every((f) => f === "socios" || f === "promociones") && (!activo || planConPuerta(activo));
     $("btnEscanear").hidden = solo;
     $("btnPuerta").classList.toggle("principal", solo);
     if (solo) document.querySelector(".escanear p").textContent = "Abre el modo puerta y escanea el carnet de cada socio al entrar. Para ver o renovar a un socio, búscalo en la lista.";
@@ -2413,6 +2533,7 @@
   const pantallaGrande = () => matchMedia("(min-width:1280px)").matches;
   async function mostrarFicha(serie, opciones = {}) {
     if (vistaActual !== "clientes") verVista("clientes");
+    cerrarGestion();
     const f = $("ficha"), nom = $("fichaNombre"), det = $("fichaDetalle"), bt = $("fichaBotones");
     f.hidden = false; nom.textContent = "Buscando la tarjeta…"; det.textContent = ""; bt.textContent = ""; $("fichaCuenta").textContent = ""; $("fichaPuntos").textContent = "";
     fichaSerie = serie; document.querySelectorAll("li.cliente").forEach((li) => li.classList.toggle("activo", li.dataset.serie === serie));
@@ -2683,7 +2804,7 @@
       aviso(`Cuota renovada: al día hasta el ${fechaLargaES(d.caduca_en)}. ${partes.join(" ")}`.trim(), "ok");
     } catch (e) { aviso(MENSAJES[e.message] || "No se pudo renovar: " + e.message, "error"); }
     mostrarFicha(t.serie);
-    if (vistaActual === "tarjeta") pintarSocios();
+    if (gestionAbierta()) pintarSocios();
     if (modoLista === "socios") pintar();
   }
   async function enviarEnlaceSocio(t) {
@@ -2843,7 +2964,7 @@
       if (!r.ok) { aviso(MENSAJES[d.error] || "No se pudo dar de baja: " + (d.error || r.status), "error"); return; }
       $("ficha").hidden = true;
       aviso(regalo === "socio" ? `${nombre} se ha dado de baja como socio. Su carnet queda anulado.` : regalo ? "Tarjeta regalo anulada." : `${nombre} se ha dado de baja. Su tarjeta queda anulada.`, "ok");
-      if (regalo === "socio" && vistaActual === "tarjeta") pintarSocios();
+      if (regalo === "socio" && gestionAbierta()) pintarSocios();
       pintar(); if (misNegocios.length) rellenarAjustes();
     } catch (e) { aviso("Sin conexión: " + e.message, "error"); }
   }
