@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "65";
+  const VERSION = "66";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -933,17 +933,11 @@
   ];
   const FUNCIONES_TODAS = FUNCIONES.map((f) => f[0]);
   const DE_SIEMPRE = ["fidelidad", "promociones", "regalos"];
-  const TIPOS_NEGOCIO = [
-    ["belleza", "Peluquería o estética", "Barbería, uñas, spa…", DE_SIEMPRE],
-    ["hosteleria", "Cafetería o restaurante", "Bar, panadería, heladería…", DE_SIEMPRE],
-    ["comercio", "Tienda", "Ropa, librería, floristería…", DE_SIEMPRE],
-    ["gimnasio", "Gimnasio o academia", "Yoga, pilates, clases…", ["fidelidad", "promociones", "socios"]],
-    ["club", "Club o asociación", "Equipo, peña, eventos…", ["socios", "promociones"]],
-    ["otro", "Otro", "Eliges tú las funciones", DE_SIEMPRE],
-  ];
-  // Con un plan de pago, la línea manda: OnceMore Socios lleva siempre los carnets y OnceMore Fidelización
-  // no los tiene (ni el modo puerta). En la prueba gratis, la línea sigue a lo que el negocio elige.
-  const lineaFija = (n) => (n && n.plan && n.plan !== "gratis" ? lineaDe(n) : null);
+  // Lo que se propone la primera vez, según la línea del negocio
+  const PROPUESTA_LINEA = { fidelizacion: DE_SIEMPRE, socios: ["promociones", "socios"] };
+  // La línea (la elige OnceMore al dar de alta el negocio, también en la prueba gratis) manda:
+  // OnceMore Socios lleva siempre los carnets y OnceMore Fidelización no los tiene (ni el modo puerta)
+  const lineaFija = (n) => (n ? lineaDe(n) : null);
   function segunLinea(n, lista) {
     const fija = lineaFija(n);
     if (fija === "fidelizacion") {
@@ -982,11 +976,6 @@
   }
 
   // Formulario de Funciones (también es la primera pantalla de un negocio nuevo)
-  let tipoNegocioElegido = null;
-  function marcarTipoNegocio(t) {
-    tipoNegocioElegido = t;
-    document.querySelectorAll("#tiposNegocio button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tipoNegocio === t)));
-  }
   // Las promociones llegan a las tarjetas de fidelidad y a los carnets de socio: sin ninguno, no hay a quién
   function ajustarPromociones() {
     const promo = $("fn-promociones"), hay = $("fn-fidelidad").checked || $("fn-socios").checked;
@@ -1000,8 +989,8 @@
     if (fija) soc.checked = fija === "socios";
     nota.hidden = !fija;
     nota.textContent = fija === "socios"
-      ? "Tu plan es OnceMore Socios: los carnets de socio y el modo puerta van siempre incluidos. Puedes añadir lo demás si también lo usas."
-      : fija === "fidelizacion" ? "Los carnets de socio y el modo puerta vienen en los planes de OnceMore Socios. Si los necesitas, escríbenos y te cambiamos de plan." : "";
+      ? "Tienes OnceMore Socios: los carnets de socio y el modo puerta van siempre incluidos. Puedes añadir lo demás si también lo usas."
+      : fija === "fidelizacion" ? "Los carnets de socio y el modo puerta vienen en OnceMore Socios. Si los necesitas, escríbenos y te cambiamos." : "";
   }
   function marcarFunciones(lista) {
     for (const [id] of FUNCIONES) $("fn-" + id).checked = lista.includes(id);
@@ -1009,13 +998,6 @@
     ajustarPromociones();
   }
   (function montarFunciones() {
-    const tipos = $("tiposNegocio");
-    for (const [id, nombre, ejemplo, propuesta] of TIPOS_NEGOCIO) {
-      const b = document.createElement("button"); b.type = "button"; b.dataset.tipoNegocio = id; b.setAttribute("aria-pressed", "false");
-      b.append(Object.assign(document.createElement("b"), { textContent: nombre }), Object.assign(document.createElement("span"), { textContent: ejemplo }));
-      b.addEventListener("click", () => { marcarTipoNegocio(id); marcarFunciones(segunLinea(negocioElegido(), propuesta)); $("msgFunciones").textContent = ""; });
-      tipos.appendChild(b);
-    }
     const campo = $("listaFunciones");
     for (const [id, nombre, texto] of FUNCIONES) {
       const l = document.createElement("label"); l.className = "funcion"; l.htmlFor = "fn-" + id;
@@ -1028,14 +1010,13 @@
   function pintarFunciones() {
     const n = negocioElegido(); if (!n) return;
     $("msgFunciones").textContent = ""; $("msgFunciones").className = "msg ancho";
-    marcarTipoNegocio(n.tipo_negocio || null);
-    marcarFunciones(segunLinea(n, Array.isArray(n.funciones) && n.funciones.length ? n.funciones : []));
+    marcarFunciones(segunLinea(n, Array.isArray(n.funciones) && n.funciones.length ? n.funciones : PROPUESTA_LINEA[lineaDe(n)]));
   }
   function empezarConfiguracion(n) {
     configurando = true; document.body.classList.add("configurando");
     $("aNegocio").value = n.id;
     $("tituloFunciones").textContent = todosNegocios.length > 1 ? `Prepara el panel de ${n.nombre}` : "Prepara tu panel";
-    $("ayudaFunciones").textContent = "Dinos qué tipo de negocio tienes y te dejamos a mano solo lo que vas a usar. Podrás cambiarlo cuando quieras en Cuenta › Funciones de tu panel.";
+    $("ayudaFunciones").textContent = "Marca lo que vas a usar y te dejamos a mano solo eso. Podrás cambiarlo cuando quieras en Cuenta › Funciones de tu panel.";
     $("guardarFunciones").textContent = "Guardar y empezar";
     verVista("cuenta");
   }
@@ -1049,14 +1030,12 @@
     ev.preventDefault();
     const m = $("msgFunciones"), n = negocioElegido(); m.className = "msg ancho";
     const elegidas = FUNCIONES.map(([id]) => id).filter((id) => $("fn-" + id).checked);
-    if (!tipoNegocioElegido) { m.className = "msg ancho error"; m.textContent = "Elige qué tipo de negocio tienes."; return; }
     if (!elegidas.length) { m.className = "msg ancho error"; m.textContent = "Elige al menos una función."; return; }
     if (!n) return;
     $("guardarFunciones").disabled = true; m.textContent = "Guardando…";
     try {
-      await rpcDatos("elegir_funciones", { p_negocio: n.id, p_tipo: tipoNegocioElegido, p_funciones: elegidas });
-      n.tipo_negocio = tipoNegocioElegido; n.funciones = elegidas;
-      if (n.plan === "gratis") n.linea = elegidas.includes("socios") ? "socios" : "fidelizacion";   // la prueba sigue a lo que usa (igual que la base de datos)
+      await rpcDatos("elegir_funciones", { p_negocio: n.id, p_tipo: null, p_funciones: elegidas });
+      n.funciones = elegidas;
       const otro = todosNegocios.find((x) => x.id === n.id); if (otro) otro.funciones = elegidas;
       m.textContent = "";
       const eraPrimeraVez = configurando;

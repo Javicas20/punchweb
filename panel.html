@@ -199,8 +199,6 @@
   .lista-negocios button:hover,.lista-negocios button[aria-current="true"]{border-color:var(--acento);background:#fff}
   body.eligiendo #secciones,body.eligiendo .vista,body.eligiendo #filaNegocio{display:none!important}
   /* Funciones del panel (y primera configuración) */
-  .tipos-negocio{grid-template-columns:repeat(3,minmax(0,1fr))}
-  @media (max-width:560px){.tipos-negocio{grid-template-columns:1fr 1fr}}
   .lista-funciones{display:grid;gap:8px;margin:0;padding:0;border:0}
   .lista-funciones legend{padding:0;margin-bottom:6px;font-size:13px;font-weight:500;color:var(--suave)}
   .funcion{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start;padding:12px 14px;border-radius:14px;border:1px solid var(--linea);background:var(--campo);cursor:pointer}
@@ -995,9 +993,6 @@
         <div class="cab"><h3 id="tituloFunciones">Funciones de tu panel</h3></div>
         <p class="ayuda" id="ayudaFunciones">Elige qué usa tu negocio y el panel solo te enseñará eso. Puedes cambiarlo cuando quieras: lo que ocultes no se borra, y las tarjetas que ya tengan tus clientes siguen funcionando al escanearlas.</p>
         <form id="formFunciones" novalidate>
-          <div class="campo ancho"><span id="etiquetaTipoNegocio">¿Qué tipo de negocio tienes?</span>
-            <div class="tipos tipos-negocio" id="tiposNegocio" role="group" aria-labelledby="etiquetaTipoNegocio"></div>
-          </div>
           <fieldset class="lista-funciones ancho" id="listaFunciones">
             <legend>Qué quieres ver en el panel</legend>
           </fieldset>
@@ -1146,6 +1141,6 @@
   </div>
 </div>
 
-<script src="panel.js?v=65"></script>
+<script src="panel.js?v=66"></script>
 </body>
 </html>
