@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "66";
+  const VERSION = "67";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -638,7 +638,7 @@
     await pintarPlanes(u, id);
   }
   // ── Pago con tarjeta (Stripe). Solo aparece cuando Stripe está activo en el servidor ──
-  const PRECIO_PLAN = { semilla: 20, tallo: 49, brote: 70, raiz: 99, socios_base: 32, socios_medio: 55, socios_plus: 75, socios_pro: 99 };
+  const PRECIO_PLAN = { semilla: 20, tallo: 49, brote: 70, raiz: 99, socios_base: 32, socios_medio: 55, socios_plus: 75, socios_pro: 120 };
   // Pago anual: 12 meses por el precio de 10
   const PRECIO_ANUAL = (k) => PRECIO_PLAN[k] * 10;
   const EXTRA_PLAN = { semilla: "Sellos, bonos, puntos, regalos y promociones", tallo: "Más clientes, lo mismo incluido", brote: "Con un cambio de diseño al año", raiz: "Con soporte prioritario",

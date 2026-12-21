@@ -49,7 +49,7 @@
   const textoError = (e) => ERRORES[e.message] || "No se pudo completar: " + e.message;
   const NOMBRE_PLAN = { gratis: "Gratis", semilla: "Semilla", tallo: "Tallo", brote: "Brote", raiz: "Raíz",
     socios_base: "Socios Base", socios_medio: "Socios", socios_plus: "Socios Plus", socios_pro: "Socios Pro" };
-  const PRECIO_PLAN = { gratis: 0, semilla: 20, tallo: 49, brote: 70, raiz: 99, socios_base: 32, socios_medio: 55, socios_plus: 75, socios_pro: 99 };
+  const PRECIO_PLAN = { gratis: 0, semilla: 20, tallo: 49, brote: 70, raiz: 99, socios_base: 32, socios_medio: 55, socios_plus: 75, socios_pro: 120 };
   // El selector de plan lleva la línea en el gratis («gratis:socios»); en los de pago la fija el plan
   const valorPlan = (n) => (n.plan === "gratis" ? `gratis:${n.linea || "fidelizacion"}` : n.plan);
   const leerPlan = (v) => { const [plan, linea] = v.split(":"); return { p_plan: plan, p_linea: linea || null }; };
