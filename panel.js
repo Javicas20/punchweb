@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "64";
+  const VERSION = "65";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -642,7 +642,7 @@
   // Pago anual: 12 meses por el precio de 10
   const PRECIO_ANUAL = (k) => PRECIO_PLAN[k] * 10;
   const EXTRA_PLAN = { semilla: "Sellos, bonos, puntos, regalos y promociones", tallo: "Más clientes, lo mismo incluido", brote: "Con un cambio de diseño al año", raiz: "Con soporte prioritario",
-    socios_base: "Carnets, cuotas, puerta y eventos", socios_medio: "Lo mismo, para más socios", socios_plus: "Con un cambio de diseño al año", socios_pro: "Con soporte prioritario" };
+    socios_base: "Carnets, cuotas, puerta, eventos y promociones", socios_medio: "Lo mismo, para más socios", socios_plus: "Con un cambio de diseño al año", socios_pro: "Con soporte prioritario" };
   const EXTRA_GRATIS = { fidelizacion: "Para probar, sin modo puerta", socios: "Para probar, con modo puerta" };
   const stripeActivo = {}, stripePlanes = {};
   let periodoPago = "mensual";
@@ -862,7 +862,7 @@
   let negocioActivoId = null;
   const filtroNegocio = () => (negocioActivoId ? `&negocio_id=eq.${negocioActivoId}` : "");
   async function cargarNegocios() {
-    const filas = await leer("miembros?select=rol,negocio:negocios(id,nombre,funciones,linea)");
+    const filas = await leer("miembros?select=rol,negocio:negocios(id,nombre,funciones,plan,linea)");
     const porId = new Map();
     for (const f of filas) {
       if (!f.negocio) continue;
@@ -927,7 +927,7 @@
   // Es orden, no permisos: lo que se oculta no se borra y lo que ya existe se sigue escaneando.
   const FUNCIONES = [
     ["fidelidad", "Tarjeta de fidelidad", "Sellos por cada visita con un premio al completarla, bonos de sesiones o puntos por lo que gastan."],
-    ["promociones", "Promociones", "Avisos al móvil de los clientes que tienen la tarjeta de fidelidad (2 al mes)."],
+    ["promociones", "Promociones", "Avisos al móvil de tus clientes y socios que tienen la tarjeta o el carnet guardado (2 al mes)."],
     ["regalos", "Tarjetas regalo", "Tarjetas con saldo que vendes en tu caja y descuentas cuando las usan."],
     ["socios", "Carnets de socio", "Carnet con número y cuota, modo puerta para controlar la entrada y partidos o eventos."],
   ];
@@ -938,10 +938,22 @@
     ["hosteleria", "Cafetería o restaurante", "Bar, panadería, heladería…", DE_SIEMPRE],
     ["comercio", "Tienda", "Ropa, librería, floristería…", DE_SIEMPRE],
     ["gimnasio", "Gimnasio o academia", "Yoga, pilates, clases…", ["fidelidad", "promociones", "socios"]],
-    ["club", "Club o asociación", "Equipo, peña, eventos…", ["socios"]],
+    ["club", "Club o asociación", "Equipo, peña, eventos…", ["socios", "promociones"]],
     ["otro", "Otro", "Eliges tú las funciones", DE_SIEMPRE],
   ];
-  const funcionesDe = (n) => (n && Array.isArray(n.funciones) && n.funciones.length ? n.funciones : FUNCIONES_TODAS);
+  // Con un plan de pago, la línea manda: OnceMore Socios lleva siempre los carnets y OnceMore Fidelización
+  // no los tiene (ni el modo puerta). En la prueba gratis, la línea sigue a lo que el negocio elige.
+  const lineaFija = (n) => (n && n.plan && n.plan !== "gratis" ? lineaDe(n) : null);
+  function segunLinea(n, lista) {
+    const fija = lineaFija(n);
+    if (fija === "fidelizacion") {
+      const f = lista.filter((x) => x !== "socios");
+      return f.some((x) => x === "fidelidad" || x === "regalos") ? f : ["fidelidad", ...f.filter((x) => x !== "fidelidad")];
+    }
+    if (fija === "socios" && !lista.includes("socios")) return [...lista, "socios"];
+    return lista;
+  }
+  const funcionesDe = (n) => segunLinea(n, n && Array.isArray(n.funciones) && n.funciones.length ? n.funciones : FUNCIONES_TODAS);
   let todosNegocios = [], funcionesTodas = FUNCIONES_TODAS.slice(), configurando = false;
   const negocioElegido = () => misNegocios.find((x) => x.id === $("aNegocio").value) || misNegocios[0];
 
@@ -975,12 +987,25 @@
     tipoNegocioElegido = t;
     document.querySelectorAll("#tiposNegocio button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tipoNegocio === t)));
   }
+  // Las promociones llegan a las tarjetas de fidelidad y a los carnets de socio: sin ninguno, no hay a quién
   function ajustarPromociones() {
-    const fid = $("fn-fidelidad"), promo = $("fn-promociones");
-    promo.disabled = !fid.checked; if (!fid.checked) promo.checked = false;
+    const promo = $("fn-promociones"), hay = $("fn-fidelidad").checked || $("fn-socios").checked;
+    promo.disabled = !hay; if (!hay) promo.checked = false;
+  }
+  // Carnets de socio según el plan: fijos en OnceMore Socios, fuera en OnceMore Fidelización
+  function ajustarLinea() {
+    const fija = lineaFija(negocioElegido()), soc = $("fn-socios"), nota = $("notaLinea");
+    soc.closest("label").hidden = fija === "fidelizacion";
+    soc.disabled = fija === "socios";
+    if (fija) soc.checked = fija === "socios";
+    nota.hidden = !fija;
+    nota.textContent = fija === "socios"
+      ? "Tu plan es OnceMore Socios: los carnets de socio y el modo puerta van siempre incluidos. Puedes añadir lo demás si también lo usas."
+      : fija === "fidelizacion" ? "Los carnets de socio y el modo puerta vienen en los planes de OnceMore Socios. Si los necesitas, escríbenos y te cambiamos de plan." : "";
   }
   function marcarFunciones(lista) {
     for (const [id] of FUNCIONES) $("fn-" + id).checked = lista.includes(id);
+    ajustarLinea();
     ajustarPromociones();
   }
   (function montarFunciones() {
@@ -988,7 +1013,7 @@
     for (const [id, nombre, ejemplo, propuesta] of TIPOS_NEGOCIO) {
       const b = document.createElement("button"); b.type = "button"; b.dataset.tipoNegocio = id; b.setAttribute("aria-pressed", "false");
       b.append(Object.assign(document.createElement("b"), { textContent: nombre }), Object.assign(document.createElement("span"), { textContent: ejemplo }));
-      b.addEventListener("click", () => { marcarTipoNegocio(id); marcarFunciones(propuesta); $("msgFunciones").textContent = ""; });
+      b.addEventListener("click", () => { marcarTipoNegocio(id); marcarFunciones(segunLinea(negocioElegido(), propuesta)); $("msgFunciones").textContent = ""; });
       tipos.appendChild(b);
     }
     const campo = $("listaFunciones");
@@ -1004,7 +1029,7 @@
     const n = negocioElegido(); if (!n) return;
     $("msgFunciones").textContent = ""; $("msgFunciones").className = "msg ancho";
     marcarTipoNegocio(n.tipo_negocio || null);
-    marcarFunciones(Array.isArray(n.funciones) && n.funciones.length ? n.funciones : []);
+    marcarFunciones(segunLinea(n, Array.isArray(n.funciones) && n.funciones.length ? n.funciones : []));
   }
   function empezarConfiguracion(n) {
     configurando = true; document.body.classList.add("configurando");
@@ -1043,7 +1068,8 @@
       else aviso("Guardado. El panel ya muestra solo las funciones que has elegido.", "ok");
     } catch (e) {
       m.className = "msg ancho error";
-      m.textContent = e.message === "no_autorizado" ? "Solo el dueño del negocio puede cambiar sus funciones." : e.message === "sin_sesion" ? "Tu sesión ha caducado. Vuelve a entrar." : "No se pudo guardar. Revisa la conexión e inténtalo de nuevo.";
+      m.textContent = e.message === "no_autorizado" ? "Solo el dueño del negocio puede cambiar sus funciones."
+        : e.message === "funcion_de_otra_linea" ? "Los carnets de socio vienen en los planes de OnceMore Socios. Escríbenos y te cambiamos de plan." : e.message === "sin_sesion" ? "Tu sesión ha caducado. Vuelve a entrar." : "No se pudo guardar. Revisa la conexión e inténtalo de nuevo.";
     } finally { $("guardarFunciones").disabled = false; }
   });
 
@@ -1058,11 +1084,23 @@
   };
   let promoQuedan = 0;
   const negocioPromo = () => misNegocios.find((x) => x.id === $("aNegocio").value) || misNegocios[0];
+  // A quién llega: tarjetas de fidelidad, carnets de socio o las dos cosas, según las funciones del negocio
+  function destinoPromo() {
+    const f = funcionesDe(negocioPromo()), fid = f.includes("fidelidad"), soc = f.includes("socios");
+    if (soc && !fid) return { quien: "socios", guardada: "el carnet guardado", ej: "«Este domingo, partido a las 17:00: ven con tu carnet» o «Renueva tu carnet antes del día 30»", hint: "Este domingo, partido a las 17:00: ven con tu carnet" };
+    if (soc) return { quien: "clientes y socios", guardada: "la tarjeta o el carnet guardado", ej: "«Doble sello este viernes» o «Clase abierta para socios el sábado»", hint: "Doble sello este viernes en cualquier servicio" };
+    return { quien: "clientes", guardada: "la tarjeta guardada", ej: "«Doble sello este viernes» o «2×1 en arreglo de barba hasta el domingo»", hint: "Doble sello este viernes en cualquier servicio" };
+  }
   function vistaPromo() {
-    const t = $("pTexto").value.trim().replace(/\s+/g, " ");
+    const t = $("pTexto").value.trim().replace(/\s+/g, " "), d = destinoPromo();
     $("pContador").textContent = `${$("pTexto").value.length}/120`;
     $("pVistaNegocio").textContent = (negocioPromo() || {}).nombre || "Tu negocio";
-    $("pVistaTexto").textContent = t || "Así verán el aviso tus clientes.";
+    $("pVistaTexto").textContent = t || `Así verán el aviso tus ${d.quien}.`;
+    $("pTexto").placeholder = d.hint;
+    $("enviarPromo").textContent = `Enviar a todos mis ${d.quien}`;
+    const a = $("promoAyuda"); a.textContent = "";
+    a.append(`Llega como aviso al móvil de todos tus ${d.quien} que tienen ${d.guardada} y se queda escrita en ${d.quien === "socios" ? "el carnet" : d.quien === "clientes" ? "la tarjeta" : "la tarjeta o el carnet"}. Puedes enviar `,
+      Object.assign(document.createElement("b"), { textContent: "2 al mes" }), `: úsalas para algo que les haga volver, como ${d.ej}.`);
   }
   async function pintarPromo() {
     const n = negocioPromo(); if (!n) return;
@@ -1088,13 +1126,15 @@
     if (!n) return;
     if (texto.length < 5 || texto.length > 120) { m.className = "msg error"; m.textContent = TEXTO_PROMO.texto_no_valido; $("pTexto").focus(); return; }
     const despues = promoQuedan - 1;
-    if (!confirm(`Vas a enviar esta promoción a todos los clientes de ${n.nombre} que tienen la tarjeta guardada:\n\n«${texto}»\n\n${despues > 0 ? "Después te quedará 1 envío este mes." : "Es tu último envío de este mes."} ¿Enviarla?`)) return;
+    const d = destinoPromo();
+    if (!confirm(`Vas a enviar esta promoción a todos los ${d.quien} de ${n.nombre} que tienen ${d.guardada}:\n\n«${texto}»\n\n${despues > 0 ? "Después te quedará 1 envío este mes." : "Es tu último envío de este mes."} ¿Enviarla?`)) return;
     $("enviarPromo").disabled = true; m.textContent = "Enviando la promoción…";
     try {
-      const d = await llamarFuncion("promocion", { negocio_id: n.id, texto });
+      const r = await llamarFuncion("promocion", { negocio_id: n.id, texto });
       m.textContent = "";
       $("pTexto").value = "";
-      aviso(`Promoción enviada a ${d.tarjetas} ${d.tarjetas === 1 ? "tarjeta" : "tarjetas"}.`, "ok");
+      const cosa = d.quien === "socios" ? ["carnet", "carnets"] : d.quien === "clientes" ? ["tarjeta", "tarjetas"] : ["tarjeta o carnet", "tarjetas y carnets"];
+      aviso(`Promoción enviada a ${r.tarjetas} ${r.tarjetas === 1 ? cosa[0] : cosa[1]}.`, "ok");
     } catch (e) {
       m.className = "msg error"; m.textContent = TEXTO_PROMO[e.message] || "No se pudo enviar: " + e.message;
     }

@@ -813,7 +813,7 @@
 
     <section class="ajustes vidrio" id="promociones" role="tabpanel" aria-labelledby="tituloPromo" hidden>
       <div class="cab"><h2 id="tituloPromo">Enviar una promoción</h2><span class="etiqueta" id="promoCupo"></span></div>
-      <p class="ayuda">Llega como aviso al móvil de todos tus clientes que tienen la tarjeta guardada y se queda escrita en la tarjeta. Puedes enviar <b>2 al mes</b>: úsalas para algo que les haga volver, como «Doble sello este viernes» o «2×1 en arreglo de barba hasta el domingo».</p>
+      <p class="ayuda" id="promoAyuda">Llega como aviso al móvil de todos tus clientes que tienen la tarjeta guardada y se queda escrita en la tarjeta. Puedes enviar <b>2 al mes</b>: úsalas para algo que les haga volver, como «Doble sello este viernes» o «2×1 en arreglo de barba hasta el domingo».</p>
       <form id="formPromo" novalidate>
         <label class="campo" for="pTexto"><span>Texto de la promoción <span class="contador" id="pContador">0/120</span></span><textarea id="pTexto" rows="3" maxlength="120" placeholder="Doble sello este viernes en cualquier servicio"></textarea></label>
         <div class="vista-aviso" aria-hidden="true"><b id="pVistaNegocio">Tu negocio</b><span id="pVistaTexto">Así verán el aviso tus clientes.</span></div>
@@ -1001,6 +1001,7 @@
           <fieldset class="lista-funciones ancho" id="listaFunciones">
             <legend>Qué quieres ver en el panel</legend>
           </fieldset>
+          <p class="ayuda ancho" id="notaLinea" hidden></p>
           <button class="btn principal ancho" type="submit" id="guardarFunciones">Guardar</button>
           <p class="msg ancho" id="msgFunciones" role="status"></p>
         </form>
@@ -1145,6 +1146,6 @@
   </div>
 </div>
 
-<script src="panel.js?v=64"></script>
+<script src="panel.js?v=65"></script>
 </body>
 </html>
