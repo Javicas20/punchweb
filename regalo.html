@@ -81,6 +81,8 @@
   .check input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--acento)}
   .boton{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border-radius:16px;padding:15px 16px;font-weight:600;font-size:17px;cursor:pointer;transition:transform .15s ease}
   .boton:active{transform:scale(.97)}
+  .sinwallet{margin:6px 0 -6px;font-size:14px;text-align:center;color:var(--suave)}
+  .boton.pdf{background:transparent;color:var(--texto);border:1.5px solid var(--tenue);font-size:16px}
   .boton svg{width:22px;height:22px;flex:none}
   .apple{background:#000;color:#fff;border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 10px 24px rgba(0,0,0,.35)}
   .google{background:#fff;color:#1f1f1f;border:1px solid rgba(0,0,0,.08);box-shadow:0 10px 24px rgba(0,0,0,.25)}
@@ -149,6 +151,8 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M3 7.5A3.5 3.5 0 0 1 6.5 4h11A3.5 3.5 0 0 1 21 7.5V9H3z"/><path fill="#34A853" d="M3 9h18v3H3z"/><path fill="#FBBC04" d="M3 12h18v3H3z"/><path fill="#EA4335" d="M3 15h18v1.5A3.5 3.5 0 0 1 17.5 20h-11A3.5 3.5 0 0 1 3 16.5z"/></svg>
         Guardar en Google Wallet
       </a>
+      <p class="sinwallet" id="sinWallet"></p>
+      <a class="boton pdf" id="btnPdf" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="m9 14 3 3 3-3"/></svg>Descargar en PDF</a>
       <p id="textoUso"></p>
       <p class="aviso" id="avisoEscritorio" hidden style="padding:0">Esta página está pensada para el móvil. Ábrela en tu teléfono para guardar la tarjeta en su cartera.</p>
     </div>
@@ -164,6 +168,6 @@
 
   <div class="conpunch" aria-label="Tarjetas con OnceMore"><span>con</span><svg aria-hidden="true"><use href="#logoMarca"/></svg><b>Once<i>More</i></b></div>
 </main>
-<script src="regalo.js?v=3"></script>
+<script src="regalo.js?v=4"></script>
 </body>
 </html>

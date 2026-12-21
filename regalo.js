@@ -98,6 +98,9 @@
 
     const url = (p) => `${API}/recuperar?token=${encodeURIComponent(token)}&plataforma=${p}`;
     $("btnApple").href = url("apple"); $("btnGoogle").href = url("google");
+    // Sin Wallet: la tarjeta regalo se descarga en PDF; el carnet de socio en PDF lo da el club (se puede copiar)
+    if (d.clase === "socio") $("sinWallet").textContent = "¿No usas la cartera del móvil? Pide tu carnet en PDF al club.";
+    else { $("sinWallet").textContent = "¿No usas la cartera del móvil?"; $("btnPdf").href = url("pdf"); $("btnPdf").hidden = false; }
     if (esIOS) $("btnApple").hidden = false;
     else if (esAndroid) $("btnGoogle").hidden = false;
     else { $("btnApple").hidden = false; $("btnGoogle").hidden = false; $("avisoEscritorio").hidden = false; }
@@ -107,6 +110,10 @@
         ? "Estás dentro de otra app. Para guardar la tarjeta, abre esta página en Safari: toca los tres puntos (…) y elige «Abrir en el navegador»."
         : "Estás dentro de otra app. Para guardar la tarjeta, abre esta página en Chrome: toca los tres puntos (⋮) y elige «Abrir en el navegador».";
     }
+    $("btnPdf").addEventListener("click", () => {
+      $("listo").hidden = false;
+      $("textoListo").textContent = "Se está descargando tu tarjeta en PDF. Guárdala en el móvil para enseñarla, o imprímela: la segunda página es para recortar y llevar en la cartera.";
+    });
     for (const b of [$("btnApple"), $("btnGoogle")]) {
       b.addEventListener("click", () => {
         $("listo").hidden = false;

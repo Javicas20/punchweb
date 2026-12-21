@@ -3,13 +3,14 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "68";
+  const VERSION = "69";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
   window.addEventListener("error", (ev) => aviso("Error en la página: " + ev.message, "error"));
 
   const MENSAJES = {
+    tarjeta_anulada: "Esta tarjeta está anulada: no se puede sacar en PDF.",
     tarjeta_no_encontrada: "No existe esa tarjeta en tu negocio.",
     tarjeta_de_baja: "Este cliente está dado de baja: su tarjeta ya no se puede usar.",
     pago_pendiente: "No se puede sellar: la suscripción tiene un pago pendiente. Escríbenos a javier@marwanai.com para renovarla.",
@@ -2571,6 +2572,7 @@
       } else if (t.sellos >= total) boton("Canjear premio", hacer("canje"), true); else boton("Sellar visita", hacer("sello"), true);
       if (t.sellos > 0) boton(bono ? "Devolver una sesión" : "Quitar un sello", hacer("anulacion"));
       boton("Pasar a otro móvil", () => pasarAOtroMovil(t.serie, t.nombre_cliente));
+      boton("Tarjeta en PDF", (ev) => descargarPdf(t, ev.currentTarget));
       otra();
       if (misNegocios.some((n) => n.id === t.negocio_id)) {
         const b = document.createElement("button"); b.className = "btn peligro"; b.textContent = "Dar de baja";
@@ -2639,6 +2641,7 @@
       li.append(nomP, b, coste); ul.appendChild(li);
     }
     boton("Pasar a otro móvil", () => pasarAOtroMovil(t.serie, t.nombre_cliente));
+    boton("Tarjeta en PDF", (ev) => descargarPdf(t, ev.currentTarget));
     otra();
     if (esDueno) {
       const b = document.createElement("button"); b.className = "btn peligro"; b.textContent = "Dar de baja";
@@ -2749,6 +2752,7 @@
     }
     if (esDueno) boton("Recargar saldo", () => recargarRegalo(t));
     boton("Enviar enlace", () => enviarEnlaceRegalo(t));
+    boton("Tarjeta en PDF", (ev) => descargarPdf(t, ev.currentTarget));
     otra();
     if (esDueno) {
       const b = document.createElement("button"); b.className = "btn peligro"; b.textContent = "Anular tarjeta";
@@ -2770,6 +2774,7 @@
     if (!vencida) boton("Registrar entrada", (ev) => entradaSocio(t, ev.currentTarget), true);
     if (esDueno) boton("Renovar cuota", () => renovarSocio(t), vencida);
     boton("Enviar enlace", () => enviarEnlaceSocio(t));
+    boton("Carnet en PDF", (ev) => descargarPdf(t, ev.currentTarget));
     if (esDueno) boton("Enviar por correo", () => enviarCarnetPorCorreo(t));
     otra();
     if (esDueno) {
@@ -2777,6 +2782,30 @@
       b.onclick = () => darDeBaja(t.serie, t.nombre_cliente, "socio"); $("fichaBotones").appendChild(b);
     }
     cargarHistorial(t.serie, t.negocio, "socio");
+  }
+  // Tarjeta, carnet o tarjeta regalo en PDF (para quien no usa Wallet): en el móvil se comparte (WhatsApp,
+  // correo, imprimir…); en el ordenador se descarga.
+  async function descargarPdf(t, btn) {
+    const texto = btn.textContent; btn.disabled = true; btn.textContent = "Preparando el PDF…";
+    try {
+      if (!(await asegurarSesion())) throw new Error("sin_sesion");
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/pdf`, { method: "POST", headers: { ...cabeceras(), "content-type": "application/json" }, body: JSON.stringify({ serie: t.serie }) });
+      if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || `HTTP ${r.status}`); }
+      const nombre = (r.headers.get("content-disposition") || "").match(/filename="([^"]+)"/)?.[1] || "tarjeta.pdf";
+      const archivo = new File([await r.blob()], nombre, { type: "application/pdf" });
+      const quien = t.clase === "regalo" && t.nombre_cliente === "Tarjeta regalo" ? "la tarjeta regalo" : t.nombre_cliente;
+      if (matchMedia("(pointer:coarse)").matches && navigator.canShare?.({ files: [archivo] })) {
+        try { await navigator.share({ files: [archivo], title: nombre }); return; }
+        catch (e) { if (e.name === "AbortError") return; }
+      }
+      const url = URL.createObjectURL(archivo);
+      const a = Object.assign(document.createElement("a"), { href: url, download: nombre });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      aviso(`PDF descargado: ${quien}. Imprímelo o envíaselo; la segunda página es para recortar.`, "ok");
+    } catch (e) {
+      aviso(MENSAJES[e.message] || "No se pudo crear el PDF: " + e.message, "error");
+    } finally { btn.disabled = false; btn.textContent = texto; }
   }
   async function entradaSocio(t, btn) {
     if (btn) btn.disabled = true;
