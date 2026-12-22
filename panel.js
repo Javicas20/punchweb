@@ -540,7 +540,7 @@
     for (const n of negocios) {
       const u = await leerUso(n.id); if (!u) continue;
       const esDueno = misNegocios.some((x) => x.id === n.id);
-      const t = textoEstado(u, esDueno); if (!t) continue;
+      const t = textoEstado(u, esDueno, esClubSocios(n)); if (!t) continue;
       caja.className = "aviso-pago" + (u.estado_pago === "gracia" || u.estado_pago === "pausada" ? " suave" : "");
       caja.append(Object.assign(document.createElement("b"), { textContent: negocios.length > 1 ? `${n.nombre}: ` : "" }), t);
       if (esDueno) { const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = "Ver plan y pagos"; b.onclick = () => { $("aNegocio").value = n.id; verVista("plan"); }; caja.append(document.createElement("br"), b); }
@@ -555,8 +555,8 @@
     if (!$("funciones").hidden) pintarFunciones();
     try { const datos = JSON.parse(atob(sesion.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); $("cuentaEmail").textContent = datos.email || "—"; } catch { $("cuentaEmail").textContent = "—"; }
     try {
-      const filas = await leer("miembros?select=rol,negocio:negocios(nombre)");
-      const nombres = filas.filter((f) => f.negocio).map((f) => `${nombreRol(f.rol)} de ${f.negocio.nombre}`)
+      const filas = await leer("miembros?select=rol,negocio:negocios(nombre,linea)");
+      const nombres = filas.filter((f) => f.negocio).map((f) => `${nombreRol(f.rol, f.negocio)} de ${f.negocio.nombre}`)
         .concat(todosNegocios.filter((n) => n.rol === "taquilla").map((n) => `Taquilla de ${n.nombre}`));
       $("cuentaRol").textContent = nombres.join(" · ") || "Sin negocio asignado";
     } catch { $("cuentaRol").textContent = "—"; }
@@ -704,8 +704,8 @@
   const fmtFecha = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
   const fmtNum = (x) => String(Math.round(Number(x))).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   // Texto del aviso según el estado del pago (lo usan «Plan y pagos» y el aviso de la vista Clientes)
-  function textoEstado(u, dueno = true) {
-    const contacto = dueno ? " Escríbenos a javier@marwanai.com." : " Avisa al dueño del negocio.";
+  function textoEstado(u, dueno = true, club = false) {
+    const contacto = dueno ? " Escríbenos a javier@marwanai.com." : club ? " Avisa al administrador del club." : " Avisa al dueño del negocio.";
     if (u.estado_pago === "gracia") return `Tu suscripción venció el ${fmtFecha(u.pagado_hasta)}. Tienes unos días para renovarla antes de que tus clientes no puedan crear tarjetas nuevas.` + contacto;
     if (u.estado_pago === "pausada") return "La suscripción está en pausa: tus clientes no pueden crear tarjetas nuevas. Las que ya tienen siguen funcionando." + contacto;
     if (u.estado_pago === "bloqueada") return "Suscripción sin pagar desde hace más de 15 días: no se puede sellar ni dar de alta tarjetas. Tus clientes conservan sus tarjetas y sus sellos." + contacto;
@@ -754,7 +754,7 @@
   // Pago anual: 12 meses por el precio de 10
   const PRECIO_ANUAL = (k) => PRECIO_PLAN[k] * 10;
   const EXTRA_PLAN = { semilla: "Sellos, bonos, puntos, regalos y promociones", tallo: "Más clientes, lo mismo incluido", brote: "Con un cambio de diseño al año", raiz: "Con soporte prioritario",
-    socios_base: "Carnets, cuotas, puerta, eventos y promociones", socios_medio: "Lo mismo, para más socios", socios_plus: "Con un cambio de diseño al año", socios_pro: "Con soporte prioritario" };
+    socios_base: "Carnets, cuotas, puerta, eventos y promociones", socios_medio: "Lo mismo, para más socios", socios_plus: "Con entradas de partido y un cambio de diseño al año", socios_pro: "Con soporte prioritario" };
   const EXTRA_GRATIS = { fidelizacion: "Para probar, sin modo puerta", socios: "Para probar, con modo puerta" };
   const stripeActivo = {}, stripePlanes = {};
   let periodoPago = "mensual";
@@ -989,7 +989,8 @@
     document.body.classList.toggle("varios-negocios", todosNegocios.length > 1);
     return todosNegocios;
   }
-  const nombreRol = (r) => (r === "dueno" ? "Dueño" : r === "taquilla" ? "Taquilla" : "Trabajador");
+  // En un club de OnceMore Socios quien lo lleva es «Administrador» (suele ser un directivo); en fidelización, «Dueño»
+  const nombreRol = (r, n) => (r === "dueno" ? (n && lineaDe(n) === "socios" ? "Administrador" : "Dueño") : r === "taquilla" ? "Taquilla" : "Trabajador");
   // ¿El negocio con el que trabaja es uno en el que solo lleva la taquilla?
   const esTaquilla = () => { const n = todosNegocios.find((x) => x.id === negocioActivoId); return !!(n && n.rol === "taquilla"); };
   function fijarActivo(id) {
@@ -1017,7 +1018,7 @@
       const b = document.createElement("button"); b.type = "button";
       if (n.id === negocioActivoId) b.setAttribute("aria-current", "true");
       b.append(Object.assign(document.createElement("b"), { textContent: n.nombre }),
-        Object.assign(document.createElement("span"), { textContent: nombreRol(n.rol) + (n.id === negocioActivoId ? " · estás aquí" : "") }));
+        Object.assign(document.createElement("span"), { textContent: nombreRol(n.rol, n) + (n.id === negocioActivoId ? " · estás aquí" : "") }));
       b.addEventListener("click", () => cambiarNegocio(n.id));
       caja.appendChild(b);
     }
@@ -1823,6 +1824,12 @@
       rs.setAttribute("aria-label", `Resumen de ${e.nombre}`); rs.onclick = () => abrirResumen({ evento: e.id });
       acc.appendChild(rs);
     }
+    const neg = negocioPromo();
+    if (eventosConPuerta && neg && planConEntradas(neg)) {
+      const en = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: "Entradas" });
+      en.setAttribute("aria-label", `Entradas de ${e.nombre}`); en.onclick = () => abrirHojaEntradas(e);
+      acc.appendChild(en);
+    }
     if (!pasado) {
       const ed = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: "Cambiar" });
       ed.setAttribute("aria-label", `Cambiar ${e.nombre}`); ed.onclick = () => editarEvento(e);
@@ -1839,6 +1846,7 @@
     $("eDia").min = fechaInput(new Date());
     $("diaPuerta").max = fechaInput(new Date());
     if (resumenAbierto && resumenAbierto.negocio !== n.id) cerrarResumen();
+    if (hojaAbierta && hojaAbierta.negocio !== n.id) cerrarHojaEntradas();
     // Sin un plan con puerta no hay resumen: se dice en qué planes viene
     eventosConPuerta = !n.plan || planConPuerta(n);
     $("formDiaPuerta").hidden = !eventosConPuerta; $("avisoPlanPuerta").hidden = eventosConPuerta;
@@ -1919,6 +1927,271 @@
     } catch (err) { btn.disabled = false; aviso(TEXTO_SOCIOS[err.message] || MENSAJES[err.message] || "No se pudo anular: " + err.message, "error"); }
   }
 
+  // ── Entradas de partido: tipos con precio y cantidad, talonario en PDF, «+1» en la puerta y caja ──
+  // Solo el dueño (los eventos solo los ve el dueño). Desde Socios Plus (75 €) y en la prueba gratis.
+  const PLANES_ENTRADAS = ["gratis", "socios_plus", "socios_pro"];
+  const planConEntradas = (n) => !!n && lineaDe(n) === "socios" && PLANES_ENTRADAS.includes(n.plan);
+  const eurosCortos = (c) => euros(c).replace(",00 €", " €");
+  const TEXTO_ENTRADAS = {
+    no_autorizado: "Solo el administrador del club puede hacer esto.",
+    plan_sin_entradas: "Las entradas de partido vienen desde el plan Socios Plus (75 €). El administrador del club puede cambiarlo en «Plan y pagos».",
+    sin_cupo: "Ya están todas las entradas de ese tipo. Sube la cantidad en «Cambiar tipos, precios y cantidades» si quieres vender más.",
+    evento_pasado: "Ese partido ya ha terminado: no se pueden sacar más entradas.",
+    evento_anulado: "Ese evento está anulado.",
+    tipo_repetido: "Hay dos tipos de entrada con el mismo nombre y zona. Cambia uno de los dos.",
+    tipo_con_entradas: "No se puede quitar un tipo del que ya hay entradas impresas o vendidas. Pon la cantidad que quieras, pero no lo borres.",
+    cantidad_menor_que_emitidas: "La cantidad no puede ser menor que las entradas que ya has impreso o vendido de ese tipo.",
+    venta_puerta_desactivada: "La venta en la puerta está apagada. Actívala en la hoja de entradas («También cobramos en la misma puerta»).",
+    nada_que_anular: "No hay ninguna venta en la puerta de ese tipo que deshacer (de las últimas 12 horas).",
+    tipo_no_encontrado: "Ese tipo de entrada ya no existe. Vuelve a abrir la hoja.",
+    sin_entradas: "No queda ninguna entrada de ese tipo sin usar para volver a imprimir.",
+    evento_no_encontrado: "Ese evento ya no existe.",
+    datos_no_validos: "Revisa los datos: cada tipo necesita un nombre, un precio y una cantidad entre 1 y 20.000.",
+  };
+  const textoEntradas = (e) => TEXTO_ENTRADAS[e.message] || MENSAJES[e.message] || "No se pudo hacer: " + e.message;
+  let hojaAbierta = null;   // { negocio, evento, datos }
+  function cerrarHojaEntradas() {
+    const estaba = !$("hojaEntradas").hidden;
+    hojaAbierta = null; $("hojaEntradas").hidden = true; $("eventosInicio").hidden = false;
+    if (estaba) $("socios").scrollIntoView({ block: "start" });
+  }
+  $("entCerrar").addEventListener("click", () => { cerrarHojaEntradas(); pintarEventos(); });
+  async function abrirHojaEntradas(e) {
+    const n = negocioPromo(); if (!n) return;
+    cerrarResumen();
+    const pedido = hojaAbierta = { negocio: n.id, evento: e.id, datos: null };
+    const caja = $("hojaEntradas"), m = $("entMsg");
+    $("eventosInicio").hidden = true; caja.hidden = false; $("entCuerpo").hidden = true;
+    $("entTitulo").textContent = `Entradas · ${e.nombre}`; $("entSub").textContent = "";
+    m.className = "msg"; m.textContent = "Cargando las entradas…"; m.hidden = false;
+    caja.scrollIntoView({ block: "start" }); caja.focus({ preventScroll: true });
+    try {
+      const d = await rpcDatos("entradas_evento", { p_negocio: n.id, p_evento: e.id });
+      if (hojaAbierta !== pedido) return;
+      m.textContent = ""; m.hidden = true;
+      pintarHojaEntradas(d, !d.tipos.length);
+    } catch (err) {
+      if (hojaAbierta !== pedido) return;
+      m.className = "msg error"; m.textContent = textoEntradas(err);
+    }
+  }
+  async function recargarHoja() {
+    const h = hojaAbierta; if (!h) return;
+    const d = await rpcDatos("entradas_evento", { p_negocio: h.negocio, p_evento: h.evento });
+    if (hojaAbierta === h) pintarHojaEntradas(d, false);
+  }
+  function pintarHojaEntradas(d, editar) {
+    const h = hojaAbierta; if (!h) return;
+    h.datos = d;
+    const ev = d.evento, t = d.totales, vendible = d.disponible && !ev.pasado && !ev.anulado;
+    $("entSub").textContent = `${masUno(diaMadridLargo(ev.empieza_en))} · ${horaMadrid(ev.empieza_en)}${ev.lugar ? ` · ${ev.lugar}` : ""}${ev.anulado ? " · anulado" : ev.pasado ? " · terminado" : ""}`;
+    $("entCuerpo").hidden = false;
+    // Caja: lo que ha entrado (talonario escaneado + «+1»), al precio de cada entrada
+    $("entCaja").hidden = !d.tipos.length;
+    $("entVendidas").textContent = fmtNum(t.vendidas);
+    $("entImporte").textContent = eurosCortos(t.importe_cent);
+    $("entImporteSub").textContent = `de ${eurosCortos(t.posible_cent)} si se venden las ${fmtNum(t.cantidad)}`;
+    // Tipos con su recuento y sus botones
+    const ul = $("entTipos"); ul.textContent = "";
+    for (const x of d.tipos) {
+      const li = document.createElement("li");
+      const cab = Object.assign(document.createElement("div"), { className: "ent-cab" });
+      cab.append(Object.assign(document.createElement("b"), { textContent: [x.nombre, x.zona].filter(Boolean).join(" · ") }),
+        Object.assign(document.createElement("span"), { className: "ent-precio", textContent: eurosCortos(x.precio_cent) }));
+      const partes = [`${fmtNum(x.cantidad)} en total`];
+      if (x.talonario) partes.push(`${fmtNum(x.talonario)} impresas, ${fmtNum(x.talonario_entradas)} han entrado`);
+      if (x.puerta) partes.push(`${fmtNum(x.puerta)} vendida${x.puerta === 1 ? "" : "s"} en la puerta`);
+      partes.push(`quedan ${fmtNum(x.quedan)}`);
+      const cuenta = Object.assign(document.createElement("p"), { className: "ent-cuenta", textContent: partes.join(" · ") });
+      const barra = Object.assign(document.createElement("div"), { className: "ent-barra" });
+      barra.setAttribute("aria-hidden", "true");
+      const usadas = Number(x.vendidas) || 0, impresas = (Number(x.talonario) || 0) - (Number(x.talonario_entradas) || 0);
+      barra.append(Object.assign(document.createElement("i"), { className: "usadas" }), Object.assign(document.createElement("i"), { className: "impresas" }));
+      barra.children[0].style.width = `${Math.min(100, usadas / x.cantidad * 100)}%`;
+      barra.children[1].style.width = `${Math.min(100, impresas / x.cantidad * 100)}%`;
+      li.append(cab, barra, cuenta);
+      if (vendible || x.talonario - x.talonario_entradas > 0) {
+        const bs = Object.assign(document.createElement("div"), { className: "botones-fila" });
+        const etiqueta = [x.nombre, x.zona].filter(Boolean).join(", ");
+        const boton = (txt, aria, fn, clase) => {
+          const b = Object.assign(document.createElement("button"), { type: "button", className: "btn" + (clase ? " " + clase : ""), textContent: txt });
+          b.setAttribute("aria-label", aria); b.onclick = () => fn(x, b); bs.appendChild(b); return b;
+        };
+        if (vendible && x.quedan > 0) boton("Imprimir talonario", `Imprimir talonario de ${etiqueta}`, imprimirTalonario, "principal");
+        if (x.talonario - x.talonario_entradas > 0 && !ev.pasado && !ev.anulado) boton("Volver a imprimir", `Volver a imprimir las entradas sin usar de ${etiqueta}`, reimprimirTalonario);
+        if (vendible && d.venta_en_puerta && x.quedan > 0) boton("+1 en la puerta", `Apuntar una entrada de ${etiqueta} vendida en la puerta`, ventaPuerta);
+        if (vendible && x.puerta > 0) boton("−1", `Deshacer la última venta en la puerta de ${etiqueta}`, anularVentaPuerta);
+        if (bs.childNodes.length) li.appendChild(bs);
+      }
+      ul.appendChild(li);
+    }
+    $("entAviso").hidden = d.disponible;
+    $("entEditarBtn").hidden = !vendible || editar || !d.tipos.length;
+    $("entAyuda").hidden = !d.tipos.length;
+    $("entOpcion").hidden = !d.tipos.length || !d.disponible;
+    $("entVentaPuerta").checked = !!d.venta_en_puerta;
+    $("entVacio").hidden = !!d.tipos.length || vendible;
+    if (editar && vendible) abrirEditorEntradas(); else $("entEditor").hidden = true;
+  }
+
+  // Venta «+1» en la puerta: opcional, para clubes que cobran en la misma puerta (ajuste del club, no del partido)
+  $("entVentaPuerta").addEventListener("change", async (ev) => {
+    const h = hojaAbierta, c = ev.target, activa = c.checked; if (!h) return;
+    c.disabled = true; $("entVentaPuertaMsg").textContent = "";
+    try {
+      await rpcDatos("ajustar_venta_en_puerta", { p_negocio: h.negocio, p_activa: activa });
+      if (hojaAbierta !== h) return;
+      $("entVentaPuertaMsg").textContent = activa ? "Activada: ya puedes apuntar ventas con «+1»." : "Apagada: solo se venden las entradas del talonario.";
+      await recargarHoja();
+    } catch (e) { c.checked = !activa; $("entVentaPuertaMsg").textContent = textoEntradas(e); }
+    finally { c.disabled = false; }
+  });
+
+  // Editor de la hoja: una fila por tipo (nombre, zona, precio, cantidad)
+  const filasEditor = () => Array.from($("entFilas").querySelectorAll(".ent-fila"));
+  function filaEditor(x) {
+    const f = Object.assign(document.createElement("fieldset"), { className: "ent-fila" });
+    if (x && x.id) f.dataset.id = x.id;
+    const n = filasEditor().length + 1;
+    f.append(Object.assign(document.createElement("legend"), { textContent: `Tipo ${n}` }));
+    const campo = (clase, txt, attrs, valor) => {
+      const l = Object.assign(document.createElement("label"), { className: "campo " + clase });
+      const i = Object.assign(document.createElement("input"), attrs); i.value = valor ?? "";
+      i.addEventListener("input", totalEditor);
+      l.append(txt, i); f.appendChild(l); return i;
+    };
+    campo("e-nom", "Tipo", { maxLength: 40, placeholder: "General", autocomplete: "off" }, x ? x.nombre : "").dataset.c = "nombre";
+    campo("e-zona", "Zona (opcional)", { maxLength: 40, placeholder: "Tribuna", autocomplete: "off" }, x ? x.zona || "" : "").dataset.c = "zona";
+    campo("e-precio", "Precio (€)", { type: "text", inputMode: "decimal", placeholder: "10" }, x ? String(x.precio_cent / 100).replace(".", ",") : "").dataset.c = "precio";
+    campo("e-cant", "Cantidad", { type: "number", min: 1, max: 20000, step: 1, inputMode: "numeric", placeholder: "200" }, x ? x.cantidad : "").dataset.c = "cantidad";
+    const q = Object.assign(document.createElement("button"), { type: "button", className: "btn peligro e-quitar", textContent: "Quitar" });
+    q.setAttribute("aria-label", `Quitar el tipo ${n}`);
+    if (x && (x.talonario || x.puerta)) { q.disabled = true; q.title = "Ya hay entradas de este tipo"; }
+    q.onclick = () => { f.remove(); renumerarEditor(); totalEditor(); const u = filasEditor().pop(); (u ? u.querySelector("input") : $("entAnadir")).focus(); };
+    f.appendChild(q);
+    $("entFilas").appendChild(f);
+    return f;
+  }
+  function renumerarEditor() {
+    filasEditor().forEach((f, i) => { f.querySelector("legend").textContent = `Tipo ${i + 1}`; f.querySelector(".e-quitar").setAttribute("aria-label", `Quitar el tipo ${i + 1}`); });
+  }
+  const leerPrecio = (s) => { const v = String(s).trim().replace(/\s|€/g, "").replace(",", "."); return /^\d+(\.\d{1,2})?$/.test(v) ? Math.round(Number(v) * 100) : null; };
+  function leerEditor() {
+    return filasEditor().map((f) => {
+      const v = (c) => f.querySelector(`[data-c="${c}"]`).value;
+      return { id: f.dataset.id ? Number(f.dataset.id) : null, nombre: v("nombre").trim().replace(/\s+/g, " "), zona: v("zona").trim().replace(/\s+/g, " ") || null,
+        precio_cent: leerPrecio(v("precio")), cantidad: /^\d+$/.test(v("cantidad").trim()) ? Number(v("cantidad")) : null, fila: f };
+    });
+  }
+  function totalEditor() {
+    const tipos = leerEditor().filter((x) => x.cantidad && x.precio_cent != null);
+    const cant = tipos.reduce((s, x) => s + x.cantidad, 0), dinero = tipos.reduce((s, x) => s + x.cantidad * x.precio_cent, 0);
+    $("entTotal").textContent = cant ? `${fmtNum(cant)} entrada${cant === 1 ? "" : "s"} en total · ${eurosCortos(dinero)} si se venden todas` : "";
+  }
+  function abrirEditorEntradas() {
+    const d = hojaAbierta && hojaAbierta.datos; if (!d) return;
+    $("entFilas").textContent = ""; $("entMsgEditor").textContent = "";
+    d.tipos.forEach((x) => filaEditor(x));
+    const ant = !d.tipos.length && d.anterior && d.anterior.tipos && d.anterior.tipos.length ? d.anterior : null;
+    $("entCopiar").hidden = !ant;
+    if (ant) $("entCopiarTexto").textContent = `¿Las mismas entradas que en «${ant.evento}»? ${ant.tipos.length} tipo${ant.tipos.length === 1 ? "" : "s"}, con sus precios y cantidades.`;
+    if (!d.tipos.length && !ant) { filaEditor({ nombre: "General", zona: "", precio_cent: 1000, cantidad: 200 }); }
+    $("entCancelar").hidden = !d.tipos.length;
+    $("entEditor").hidden = false; $("entEditarBtn").hidden = true;
+    totalEditor();
+  }
+  $("entEditarBtn").addEventListener("click", () => { abrirEditorEntradas(); const i = $("entFilas").querySelector("input"); if (i) i.focus(); });
+  $("entCancelar").addEventListener("click", () => { $("entEditor").hidden = true; $("entEditarBtn").hidden = false; $("entEditarBtn").focus(); });
+  $("entAnadir").addEventListener("click", () => { const f = filaEditor(null); renumerarEditor(); totalEditor(); f.querySelector("input").focus(); });
+  $("entCopiarBtn").addEventListener("click", () => {
+    const ant = hojaAbierta && hojaAbierta.datos && hojaAbierta.datos.anterior; if (!ant) return;
+    $("entFilas").textContent = ""; ant.tipos.forEach((x) => filaEditor(x)); $("entCopiar").hidden = true; totalEditor();
+    $("entMsgEditor").className = "msg"; $("entMsgEditor").textContent = "Copiadas. Revisa los precios y las cantidades y guarda.";
+    const i = $("entFilas").querySelector("input"); if (i) i.focus();
+  });
+  $("entEditor").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const h = hojaAbierta, m = $("entMsgEditor"); if (!h) return;
+    const tipos = leerEditor(); m.className = "msg error";
+    if (!tipos.length) { m.textContent = "Añade al menos un tipo de entrada."; $("entAnadir").focus(); return; }
+    for (const x of tipos) {
+      const foco = (c) => x.fila.querySelector(`[data-c="${c}"]`).focus();
+      if (!x.nombre) { m.textContent = "Cada tipo necesita un nombre, por ejemplo «General» o «Niño»."; return foco("nombre"); }
+      if (x.precio_cent == null || x.precio_cent > 100000) { m.textContent = `Pon el precio de «${x.nombre}» en euros, por ejemplo 10 o 3,50.`; return foco("precio"); }
+      if (!x.cantidad || x.cantidad > 20000) { m.textContent = `Pon cuántas entradas de «${x.nombre}» quieres vender (de 1 a 20.000).`; return foco("cantidad"); }
+    }
+    $("entGuardar").disabled = true; m.className = "msg"; m.textContent = "Guardando…";
+    try {
+      const d = await rpcDatos("guardar_tipos_entrada", { p_negocio: h.negocio, p_evento: h.evento, p_tipos: tipos.map(({ fila, ...x }) => x) });
+      if (hojaAbierta !== h) return;
+      pintarHojaEntradas(d, false);
+      aviso("Entradas guardadas. Ya puedes imprimir el talonario de cada tipo.", "ok");
+      $("entTipos").scrollIntoView({ block: "nearest" });
+    } catch (e) { m.className = "msg error"; m.textContent = textoEntradas(e); }
+    finally { $("entGuardar").disabled = false; }
+  });
+
+  // Talonario en PDF: en el móvil se comparte (imprimir, enviar); en el ordenador se descarga
+  async function bajarTalonario(cuerpo, btn, despues) {
+    const texto = btn.textContent; btn.disabled = true; btn.textContent = "Preparando el PDF…";
+    try {
+      if (!(await asegurarSesion())) throw new Error("sin_sesion");
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/talonario`, { method: "POST", headers: { ...cabeceras(), "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
+      if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || `HTTP ${r.status}`); }
+      const nombre = (r.headers.get("content-disposition") || "").match(/filename="([^"]+)"/)?.[1] || "entradas.pdf";
+      const archivo = new File([await r.blob()], nombre, { type: "application/pdf" });
+      recargarHoja().catch(() => {});
+      if (matchMedia("(pointer:coarse)").matches && navigator.canShare?.({ files: [archivo] })) {
+        try { await navigator.share({ files: [archivo], title: nombre }); aviso(despues, "ok"); return; }
+        catch (e) { if (e.name === "AbortError") { aviso(despues, "ok"); return; } }
+      }
+      const url = URL.createObjectURL(archivo);
+      const a = Object.assign(document.createElement("a"), { href: url, download: nombre });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      aviso(despues, "ok");
+    } catch (e) {
+      aviso(textoEntradas(e), "error");
+    } finally { btn.disabled = false; btn.textContent = texto; }
+  }
+  function imprimirTalonario(x, btn) {
+    const h = hojaAbierta; if (!h) return;
+    const max = Math.min(1000, x.quedan), sugerido = Math.min(max, 100);
+    const txt = prompt(`¿Cuántas entradas de «${[x.nombre, x.zona].filter(Boolean).join(" · ")}» imprimimos ahora?\n\nQuedan ${fmtNum(x.quedan)}. Puedes sacar más luego (hasta 1.000 cada vez).`, String(sugerido));
+    if (txt == null) return;
+    const n = Number(String(txt).trim());
+    if (!Number.isInteger(n) || n < 1 || n > max) { aviso(`Pon un número de 1 a ${fmtNum(max)}.`, "error"); return; }
+    bajarTalonario({ negocio: h.negocio, tipo: x.id, cantidad: n }, btn,
+      `Talonario listo: ${fmtNum(n)} entrada${n === 1 ? "" : "s"} de ${x.nombre}. Imprímelo y recorta por las líneas de puntos.`);
+  }
+  function reimprimirTalonario(x, btn) {
+    const h = hojaAbierta; if (!h) return;
+    const sin = x.talonario - x.talonario_entradas;
+    if (!confirm(`¿Volver a imprimir las ${fmtNum(sin)} entradas de «${x.nombre}» que todavía no han entrado?\n\nSon las mismas entradas (los mismos códigos): no se suman a la cantidad. Úsalo si perdiste el PDF o se estropeó el papel.`)) return;
+    bajarTalonario({ negocio: h.negocio, tipo: x.id, reimprimir: true }, btn, `PDF listo con las ${fmtNum(sin)} entradas de ${x.nombre} sin usar.`);
+  }
+  async function ventaPuerta(x, btn) {
+    const h = hojaAbierta; if (!h) return;
+    btn.disabled = true;
+    try {
+      const r = await rpcDatos("venta_puerta", { p_negocio: h.negocio, p_tipo: x.id });
+      if (navigator.vibrate) navigator.vibrate(35);
+      aviso(`+1 ${x.nombre}: ${fmtNum(r.puerta)} vendida${r.puerta === 1 ? "" : "s"} en la puerta.`, "ok");
+      await recargarHoja();
+    } catch (e) { aviso(textoEntradas(e), "error"); btn.disabled = false; }
+  }
+  async function anularVentaPuerta(x, btn) {
+    const h = hojaAbierta; if (!h) return;
+    if (!confirm(`¿Deshacer la última entrada de «${x.nombre}» vendida en la puerta?`)) return;
+    btn.disabled = true;
+    try {
+      await rpcDatos("anular_venta_puerta", { p_negocio: h.negocio, p_tipo: x.id });
+      aviso(`Deshecha la última venta de ${x.nombre}.`, "ok");
+      await recargarHoja();
+    } catch (e) { aviso(textoEntradas(e), "error"); btn.disabled = false; }
+  }
+  $("entVerPlanes").addEventListener("click", () => verVista("plan"));
+
   // ── Resumen de la puerta: un evento o un día (entradas, hora punta, rechazos, modalidades, evolución) ──
   const MOTIVOS_PUERTA = [
     ["ya_entro", "Ya había entrado", "Puede ser una copia o una captura del carnet.", "aviso"],
@@ -1966,6 +2239,7 @@
   });
   async function abrirResumen(q) {
     const n = negocioPromo(); if (!n) return;
+    if (hojaAbierta) { hojaAbierta = null; $("hojaEntradas").hidden = true; }
     const pedido = { negocio: n.id, evento: q.evento || null, dia: q.dia || null };
     resumenAbierto = pedido;
     const caja = $("resumenPuerta"), m = $("resMsg");
@@ -2149,6 +2423,11 @@
     try { const u = new URL(v); v = u.searchParams.get("t") || ""; } catch {}
     v = v.toLowerCase();
     return /^[0-9a-f]{16,64}$/.test(v) ? v : null;
+  };
+  // Entrada de partido: https://www.oncemore.es/entrada.html?c=<12 hex>
+  const codigoEntradaDeTexto = (texto) => {
+    try { const u = new URL(texto.trim()); if (!/\/entrada(\.html)?$/.test(u.pathname)) return null; const c = (u.searchParams.get("c") || "").toLowerCase(); return /^[0-9a-f]{12}$/.test(c) ? c : null; }
+    catch { return null; }
   };
   let pendiente = serieDeTexto(new URLSearchParams(location.search).get("t") || "");
   if (pendiente) history.replaceState(null, "", location.pathname);
@@ -2351,6 +2630,14 @@
     }
     let entradas = 0;
     mapa.forEach((s) => { if (s.entrada && mismoPeriodo(s.entrada, s.ev)) entradas++; else { s.entrada = null; s.ev = undefined; } });
+    // Entradas de partido (solo las del evento en curso): las usadas cuentan, y las pendientes de subir también
+    const ev = eventoActivo();
+    if (!ev || !puerta.entradas || puerta.entradasEvento !== ev.id) puerta.entradas = new Map();
+    for (const p of misPendientes()) {
+      const e = p.codigo && p.negocio === puerta.negocio.id && puerta.entradas.get(p.codigo);
+      if (e && !e.usado) e.usado = p.cuando;
+    }
+    puerta.entradas.forEach((e) => { if (e.usado) entradas++; });
     puerta.lista = mapa; puerta.hoy = entradas; puerta.diaLista = clavePeriodo();
   }
 
@@ -2364,15 +2651,27 @@
     }
   }
 
+  async function listaEntradasCompleta(negocio) {
+    const PARTE = 1000, filas = [];
+    for (let desde = 0; ; desde += PARTE) {
+      const parte = await rpcPuerta(`puerta_entradas_lista?order=codigo.asc&limit=${PARTE}&offset=${desde}`, { p_negocio: negocio }, 20000);
+      filas.push(...parte);
+      if (parte.length < PARTE || desde >= 100000) return filas;
+    }
+  }
+  const mapaEntradas = (filas) => { const m = new Map(); for (const f of filas) m.set(f[0], { tipo: f[1], zona: f[2], numero: f[3], usado: f[4] || null }); return m; };
+
   // Descarga la lista de socios (al día y vencidos) y quién ha entrado hoy, para validar sin conexión
   async function cargarListaPuerta() {
     const yo = puerta; if (!yo) return;
     try {
-      const [filas, eventos, proximos] = await Promise.all([
+      const [filas, eventos, proximos, entradas] = await Promise.all([
         listaPuertaCompleta(yo.negocio.id),
         rpcPuerta("puerta_evento", { p_negocio: yo.negocio.id }, 8000),
         // Solo para la franja («Próximo: …»): si falla, la puerta funciona igual
         rpcPuerta("eventos_negocio", { p_negocio: yo.negocio.id }, 8000).catch(() => null),
+        // Entradas de partido del evento en curso (si no hay evento, viene vacía)
+        listaEntradasCompleta(yo.negocio.id),
       ]);
       if (puerta !== yo) return;
       yo.evento = (eventos && eventos[0]) || null;
@@ -2381,12 +2680,16 @@
       // La lista ya trae solo las entradas del periodo actual (del evento en curso o del día sin evento)
       for (const f of filas) mapa.set(f.serie, { nombre: f.nombre, numero: f.numero_socio, caduca: f.caduca_en, entrada: f.entrada_hoy || null, ev: f.entrada_hoy ? (yo.evento ? yo.evento.id : null) : undefined });
       yo.enLinea = true; yo.sinSesion = false; yo.pagoPendiente = false; yo.avisoLista = null;
+      const filasEnt = (entradas || []).map((e) => [e.codigo, e.tipo, e.zona, e.numero, e.usado_en]);
+      yo.entradas = mapaEntradas(filasEnt); yo.entradasEvento = yo.evento ? yo.evento.id : null;
       prepararLista(mapa);
       // Copia sin nombres por si el móvil recarga la página sin cobertura
       const copia = []; mapa.forEach((s, serie) => { copia.push([serie, s.numero, s.caduca]); });
-      guardarLocal(CLAVE_PUERTA_LISTA, { usuario: usuarioActual(), negocio: yo.negocio.id, dia: diaMadrid(), evento: yo.evento, proximo: yo.proximo || null, socios: copia });
+      guardarLocal(CLAVE_PUERTA_LISTA, { usuario: usuarioActual(), negocio: yo.negocio.id, dia: diaMadrid(), evento: yo.evento, proximo: yo.proximo || null, socios: copia, entradas: filasEnt });
       const ev = eventoActivo();
-      textoPuerta(`Lista de ${mapa.size} socio${mapa.size === 1 ? "" : "s"} descargada${ev ? ` para ${ev.nombre}` : ""}. Apunta al QR del carnet.`);
+      const conEnt = yo.entradas.size ? ` y ${fmtNum(yo.entradas.size)} entrada${yo.entradas.size === 1 ? "" : "s"} del partido` : "";
+      textoPuerta(`Lista de ${mapa.size} socio${mapa.size === 1 ? "" : "s"}${conEnt} descargada${ev ? ` para ${ev.nombre}` : ""}. Apunta al QR del carnet o de la entrada.`);
+      pintarVentaPuerta();
     } catch (e) {
       if (puerta !== yo) return;
       if (e.message === "red") yo.enLinea = false;
@@ -2400,6 +2703,7 @@
           const mapa = new Map(); c.socios.forEach((x) => mapa.set(x[0], { nombre: "", numero: x[1], caduca: x[2], entrada: null }));
           if (c.evento && c.evento.id && c.evento.desde && c.evento.hasta) yo.evento = c.evento;
           if (c.proximo && c.proximo.empieza_en) yo.proximo = c.proximo;
+          if (Array.isArray(c.entradas) && yo.evento) { yo.entradas = mapaEntradas(c.entradas); yo.entradasEvento = yo.evento.id; }
           prepararLista(mapa);
           yo.avisoLista = `Sin conexión: se valida con la lista guardada (${mapa.size} socios, sin nombres).`;
         } else yo.avisoLista = "Sin conexión y sin lista de socios: los carnets no se pueden validar hasta que vuelva la red.";
@@ -2421,11 +2725,14 @@
       if (viejas.length) { perdidas += viejas.length; guardarPendientes(pendientesPuerta().filter((x) => !(x.usuario === u && Date.parse(x.cuando) < limite))); }
       let p = misPendientes();
       while (p.length) {
-        const negocio = p[0].negocio, lote = p.filter((x) => x.negocio === negocio).slice(0, 500);
-        const clave = (x) => x.negocio + "|" + x.serie + "|" + x.cuando, subidas = {};
+        // Un lote es de un negocio y de una clase: carnets (serie) o entradas de partido (codigo)
+        const negocio = p[0].negocio, esEnt = !!p[0].codigo, lote = p.filter((x) => x.negocio === negocio && !!x.codigo === esEnt).slice(0, 500);
+        const clave = (x) => x.negocio + "|" + (x.codigo || x.serie) + "|" + x.cuando, subidas = {};
         lote.forEach((x) => { subidas[clave(x)] = true; });
         try {
-          const [res] = await rpcPuerta("puerta_sincronizar", { p_negocio: negocio, p_entradas: lote.map((x) => ({ serie: x.serie, cuando: x.cuando })) }, 20000);
+          const [res] = esEnt
+            ? await rpcPuerta("puerta_entradas_sincronizar", { p_negocio: negocio, p_entradas: lote.map((x) => ({ codigo: x.codigo, cuando: x.cuando })) }, 20000)
+            : await rpcPuerta("puerta_sincronizar", { p_negocio: negocio, p_entradas: lote.map((x) => ({ serie: x.serie, cuando: x.cuando })) }, 20000);
           if (res) perdidas += res.rechazadas;
         } catch (e) {
           if (e.message === "no_autorizado") perdidas += lote.length;   // ya no eres de ese negocio: no se pueden subir
@@ -2443,7 +2750,7 @@
       }
     } finally {
       sincronizando = false; pintarPuertaEstado();
-      if (perdidas && puerta) textoPuerta(`${perdidas} entrada${perdidas === 1 ? "" : "s"} sin conexión no se ${perdidas === 1 ? "pudo" : "pudieron"} subir (de hace más de 24 horas, o de carnets que ya no valen).`);
+      if (perdidas && puerta) textoPuerta(`${perdidas} entrada${perdidas === 1 ? "" : "s"} sin conexión no se ${perdidas === 1 ? "pudo" : "pudieron"} subir (de hace más de 24 horas, o de carnets o entradas que ya no valen).`);
     }
   }
   setInterval(() => { if (navigator.onLine !== false && misPendientes().length) sincronizarPuerta(); }, 15000);
@@ -2550,6 +2857,121 @@
     } finally { if (puerta === yo) { yo.ocupado = false; pintarPuertaEstado(); } }
   }
 
+  // ── Entradas de partido en la puerta ──
+  const nombreEntrada = (d) => [d.tipo, d.zona].filter(Boolean).join(" · ") || "Entrada";
+  const numEntrada = (n) => (n ? `Entrada nº ${String(n).padStart(3, "0")}` : "Entrada");
+  function pintarRespuestaEntrada(d, sinRed) {
+    switch (d.resultado) {
+      case "ok": return mostrarResultadoPuerta("ok", "Adelante", nombreEntrada(d), [numEntrada(d.numero), d.evento].filter(Boolean).join(" · ") + (sinRed ? " · sin conexión, se subirá luego" : ""));
+      case "ya_entro": return mostrarResultadoPuerta("aviso", "Esta entrada ya ha entrado", nombreEntrada(d), `${numEntrada(d.numero)}. Entró a las ${horaMadrid(d.entrada_en)}. Si es otra persona, es una copia de la entrada.`);
+      case "otro_evento": return mostrarResultadoPuerta("error", "Entrada de otro partido", d.evento || "", d.evento_empieza_en ? `Es para el ${cuandoEvento(d.evento_empieza_en)}. No vale para hoy.` : "No vale para este partido.");
+      case "pago_pendiente": return mostrarResultadoPuerta("error", "Pago de OnceMore pendiente", "", "No se pueden registrar entradas hasta resolverlo en «Plan y pagos».");
+      case "plan_sin_puerta": return mostrarResultadoPuerta("error", "Tu plan no incluye la puerta", "", MSG_PLAN_PUERTA);
+      case "sin_lista": return mostrarResultadoPuerta("error", "Sin conexión", "", "No hay lista de entradas de este partido para comprobarla. Espera a que vuelva la red.");
+      default: return mostrarResultadoPuerta("error", "Entrada no válida", "", sinRed ? "No es una entrada de este partido." : `No es una entrada de ${puerta.negocio.nombre} o no existe.`);
+    }
+  }
+  function entradaPartidoSinRed(codigo) {
+    const ev = eventoActivo();
+    if (!ev) return { resultado: "otro_evento" };
+    if (!puerta.entradas || puerta.entradasEvento !== ev.id) return { resultado: "sin_lista" };
+    const e = puerta.entradas.get(codigo);
+    if (!e) return { resultado: puerta.entradas.size || puerta.lista.size ? "no_encontrada" : "sin_lista" };
+    const base = { tipo: e.tipo, zona: e.zona, numero: e.numero, evento: ev.nombre };
+    if (e.usado) return Object.assign(base, { resultado: "ya_entro", entrada_en: e.usado });
+    const cuando = new Date().toISOString();
+    e.usado = cuando; puerta.hoy++;
+    const p = pendientesPuerta(); p.push({ codigo, cuando, negocio: puerta.negocio.id, usuario: usuarioActual(), evento: ev.id }); guardarPendientes(p);
+    return Object.assign(base, { resultado: "ok" });
+  }
+  async function procesarEntradaPartido(codigo) {
+    const yo = puerta;
+    yo.ocupado = true; textoPuerta("Comprobando la entrada…");
+    try {
+      let d = null, sinRed = false;
+      if (yo.diaLista && yo.diaLista !== clavePeriodo()) { prepararLista(yo.lista); pintarPuertaEstado(); if (yo.enLinea) cargarListaPuerta(); }
+      try {
+        const filas = await rpcPuerta("puerta_entrada_partido", { p_negocio: yo.negocio.id, p_codigo: codigo });
+        d = (filas && filas[0]) || { resultado: "no_encontrada" }; yo.enLinea = true;
+      } catch (e) {
+        if (e.message !== "red" && e.message !== "sin_sesion") throw e;
+        if (e.message === "sin_sesion") yo.sinSesion = true; else yo.enLinea = false;
+        sinRed = true;
+      }
+      if (puerta !== yo) return;
+      if (sinRed) d = entradaPartidoSinRed(codigo);
+      else {
+        const e = yo.entradas && yo.entradas.get(codigo);
+        if (d.resultado === "ok") { yo.hoy++; if (e) e.usado = d.entrada_en; }
+        if (d.resultado === "ya_entro" && e) e.usado = d.entrada_en;
+      }
+      pintarRespuestaEntrada(d, sinRed);
+    } catch (e) {
+      if (puerta !== yo) return;
+      mostrarResultadoPuerta("error", "No se pudo comprobar", "", "Vuelve a escanear la entrada.");
+    } finally { if (puerta === yo) { yo.ocupado = false; pintarPuertaEstado(); } }
+  }
+
+  // Venta en la puerta («+1»): solo el dueño, con un partido en curso que tenga tipos de entrada
+  async function pintarVentaPuerta() {
+    const yo = puerta, b = $("puertaVender");
+    if (!yo || !yo.negocio) { b.hidden = true; return; }
+    const ev = eventoActivo(), dueno = misNegocios.find((x) => x.id === yo.negocio.id);
+    if (!ev || !dueno || !planConEntradas(dueno) || !yo.enLinea) { b.hidden = true; $("puertaVenta").hidden = true; return; }
+    try {
+      const d = await rpcPuerta("entradas_evento", { p_negocio: yo.negocio.id, p_evento: ev.id }, 8000);
+      if (puerta !== yo) return;
+      yo.venta = { evento: ev.id, tipos: d.tipos || [] };
+      // Solo si el club la ha activado: casi siempre la taquilla está en otro sitio y basta con el talonario
+      b.hidden = !d.venta_en_puerta || !yo.venta.tipos.length;
+      if (b.hidden) $("puertaVenta").hidden = true;
+      if (!$("puertaVenta").hidden) pintarListaVenta();
+    } catch { b.hidden = true; }
+  }
+  function pintarListaVenta() {
+    const yo = puerta; if (!yo || !yo.venta) return;
+    const caja = $("puertaVentaLista"); caja.textContent = "";
+    let total = 0;
+    for (const x of yo.venta.tipos) {
+      total += Number(x.puerta) || 0;
+      const fila = Object.assign(document.createElement("div"), { className: "venta-fila" });
+      const mas = Object.assign(document.createElement("button"), { type: "button", className: "btn principal" });
+      mas.append(Object.assign(document.createElement("b"), { textContent: `+1 ${[x.nombre, x.zona].filter(Boolean).join(" · ")}` }),
+        Object.assign(document.createElement("span"), { textContent: `${eurosCortos(x.precio_cent)} · ${fmtNum(x.puerta)} en la puerta · quedan ${fmtNum(x.quedan)}` }));
+      mas.disabled = x.quedan <= 0;
+      mas.onclick = () => venderEnPuerta(x, mas, false);
+      const menos = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: "−1" });
+      menos.setAttribute("aria-label", `Deshacer la última venta de ${x.nombre}`);
+      menos.disabled = !(x.puerta > 0);
+      menos.onclick = () => venderEnPuerta(x, menos, true);
+      fila.append(mas, menos); caja.appendChild(fila);
+    }
+    $("puertaVentaTotal").textContent = `${fmtNum(total)} vendida${total === 1 ? "" : "s"} en la puerta en este partido`;
+  }
+  async function venderEnPuerta(x, btn, deshacer) {
+    const yo = puerta; if (!yo) return;
+    btn.disabled = true;
+    try {
+      const r = await rpcPuerta(deshacer ? "anular_venta_puerta" : "venta_puerta", { p_negocio: yo.negocio.id, p_tipo: x.id }, 8000);
+      if (puerta !== yo) return;
+      Object.assign(x, r);
+      if (!deshacer) { yo.hoy++; pitar(true); if (navigator.vibrate) navigator.vibrate(60); }
+      else yo.hoy = Math.max(0, yo.hoy - 1);
+      pintarListaVenta(); pintarPuertaEstado();
+      $("puertaVentaMsg").textContent = deshacer ? `Deshecha la última de ${x.nombre}.` : `Apuntada: ${x.nombre}, ${eurosCortos(x.precio_cent)}. Que pase.`;
+    } catch (e) {
+      if (puerta !== yo) return;
+      $("puertaVentaMsg").textContent = e.message === "red" ? "Sin conexión: la venta no se ha apuntado. Apúntala cuando vuelva la red." : textoEntradas(e);
+      pintarListaVenta();
+    }
+  }
+  $("puertaVender").addEventListener("click", () => {
+    const v = $("puertaVenta"); v.hidden = !v.hidden;
+    $("puertaVender").setAttribute("aria-expanded", String(!v.hidden));
+    if (!v.hidden) { $("puertaVentaMsg").textContent = ""; pintarListaVenta(); const b = v.querySelector("button:not([disabled])"); if (b) b.focus(); }
+  });
+  $("puertaVentaCerrar").addEventListener("click", () => { $("puertaVenta").hidden = true; $("puertaVender").setAttribute("aria-expanded", "false"); $("puertaVender").focus(); });
+
   async function encenderCamaraPuerta() {
     const yo = puerta;
     if (!yo || yo.flujo || yo.encendiendo || document.hidden || !yo.negocio) return;
@@ -2566,16 +2988,18 @@
       const vuelta = yo.vuelta = {};
       const paso = async () => {
         if (puerta !== yo || yo.vuelta !== vuelta) return;
-        if (!yo.ocupado && !yo.resultadoVisible && v.readyState >= 2 && v.videoWidth) {
+        // Con la venta en la puerta abierta no se lee nada: el dueño está cobrando
+        if (!yo.ocupado && !yo.resultadoVisible && $("puertaVenta").hidden && v.readyState >= 2 && v.videoWidth) {
           const texto = await yo.leerQR(v);
           if (puerta === yo && texto) {
-            const serie = serieDeTexto(texto), ahora = Date.now();
+            const serie = serieDeTexto(texto), codigo = serie ? null : codigoEntradaDeTexto(texto), ahora = Date.now();
             // El mismo carnet sigue delante de la cámara: no se vuelve a leer en unos segundos
-            const clave = serie || texto;
+            const clave = serie || codigo || texto;
             if (!(clave === yo.ultima && ahora - yo.ultimaEn < 4000)) {
               yo.ultima = clave; yo.ultimaEn = ahora;
               if (serie) await procesarCarnet(serie);
-              else mostrarResultadoPuerta("error", "Ese QR no es un carnet", "", "Pide al socio el carnet de su móvil (Apple Wallet o Google Wallet).");
+              else if (codigo) await procesarEntradaPartido(codigo);
+              else mostrarResultadoPuerta("error", "Ese QR no es un carnet ni una entrada", "", "Pide el carnet del móvil (Apple Wallet o Google Wallet) o la entrada del partido.");
             }
           }
         }
@@ -2644,7 +3068,7 @@
     clearTimeout(puerta.relojResultado); clearInterval(puerta.relojLista);
     if (puerta.audio) { try { puerta.audio.close(); } catch {} }
     puerta = null;
-    $("puerta").hidden = true; $("puertaResultado").hidden = true; $("puertaElegir").hidden = true;
+    $("puerta").hidden = true; $("puertaResultado").hidden = true; $("puertaElegir").hidden = true; $("puertaVenta").hidden = true; $("puertaVender").hidden = true;
     if (esTaquilla()) { pintarTaquilla(); $("taqAbrir").focus(); }
     else if (!$("btnPuerta").hidden) $("btnPuerta").focus();
   }

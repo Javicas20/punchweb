@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eef2ee">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>OnceMore · Entrada de partido</title>
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
+<link rel="stylesheet" href="vendor/fuentes/fuentes.css">
+<!-- Página a la que lleva el QR de una entrada de partido si alguien lo escanea con la cámara de su móvil.
+     No consulta nada: la entrada solo se comprueba en la puerta del campo, con el modo puerta de OnceMore. -->
+<style>
+  :root{--fondo:#eef2ee;--texto:#1d2a24;--suave:rgba(29,42,36,.7);--acento:#557b6b;--linea:rgba(29,42,36,.12);
+    --display:"Instrument Serif","Iowan Old Style",Georgia,serif;--cuerpo:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color-scheme:light}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--fondo);color:var(--texto);font:16px/1.55 var(--cuerpo);-webkit-font-smoothing:antialiased}
+  main{max-width:30rem;margin:0 auto;padding:max(10vh,2.5rem) 1.5rem 3rem}
+  .logo{display:inline-flex;align-items:center;gap:.5rem;font-weight:600;color:var(--texto);text-decoration:none}
+  .logo img{width:28px;height:28px}
+  h1{font:400 2.6rem/1.05 var(--display);margin:2.2rem 0 1rem;letter-spacing:-.01em}
+  p{margin:0 0 1rem;color:var(--suave)}
+  ul{margin:1.4rem 0 2rem;padding:0;list-style:none;border-top:1px solid var(--linea)}
+  li{padding:.85rem 0;border-bottom:1px solid var(--linea)}
+  li b{color:var(--texto);font-weight:600}
+  small{color:var(--suave)}
+  a{color:var(--acento)}
+</style>
+</head>
+<body>
+<main>
+  <a class="logo" href="index.html"><img src="favicon.svg" alt="">OnceMore</a>
+  <h1>Esta es tu entrada para el partido.</h1>
+  <p>Guárdala tal cual, en papel o con una foto clara, y enséñala en la puerta del campo. Allí la escanean y te dejan pasar.</p>
+  <ul>
+    <li><b>Vale para un solo partido,</b> el que pone la entrada.</li>
+    <li><b>Entra una sola persona.</b> En cuanto se escanea, ya no vale para nadie más.</li>
+    <li><b>No la compartas.</b> Si alguien enseña una copia antes que tú, no podrás entrar con ella.</li>
+  </ul>
+  <p>¿Dudas con tu entrada, el horario o el campo? Pregunta al club que te la vendió.</p>
+  <small>Entradas con QR de <a href="socios.html">OnceMore Socios</a>.</small>
+</main>
+</body>
+</html>

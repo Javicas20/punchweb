@@ -276,6 +276,39 @@
   .res-sub{margin:4px 0 0;font-size:13px;color:var(--suave)}
   .resumen-puerta .msg{text-align:left}
   .res-cuerpo{display:grid;gap:16px}
+  /* Entradas de partido */
+  .ent-cuerpo{display:grid;gap:12px}
+  .ent-cuerpo > *{min-width:0}
+  .ent-cuerpo > .btn{justify-self:start}
+  .ent-tipos{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .ent-tipos li{display:grid;gap:8px;padding:13px 14px;border-radius:16px;border:1px solid var(--linea);background:rgba(255,255,255,.66)}
+  .ent-cab{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .ent-cab b{font-weight:600;overflow-wrap:anywhere}
+  .ent-precio{font:600 20px/1 var(--display);white-space:nowrap}
+  .ent-cuenta{margin:0;font-size:13px;color:var(--suave)}
+  .ent-opcion{margin:14px 0 4px;padding-top:12px;border-top:1px solid var(--linea)}
+  .ent-opcion .ayuda{margin:4px 0 0 30px}
+  .ent-barra{display:flex;height:8px;border-radius:99px;background:#e6ece8;overflow:hidden}
+  .ent-barra i{display:block;height:100%}
+  .ent-barra .usadas{background:var(--acento)}
+  .ent-barra .impresas{background:#b9cfc4}
+  .ent-tipos .botones-fila .btn{padding:9px 13px;font-size:14px;border-radius:12px}
+  .ent-editor{display:grid;gap:12px;padding:14px;border-radius:16px;background:#f3f6f4}
+  .ent-editor h4{margin:0;font-size:15px}
+  .ent-editor > .btn{justify-self:start}
+  .ent-filas{display:grid;gap:10px}
+  .ent-fila{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,.7fr) minmax(0,.7fr) auto;gap:8px;align-items:end;margin:0;padding:0;border:0;min-width:0}
+  .ent-fila legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .ent-fila .campo input{padding:11px 12px}
+  .ent-fila .e-quitar{padding:11px 12px;font-size:14px}
+  @media (max-width:640px){
+    .ent-fila{grid-template-columns:1fr 1fr;padding:10px;border-radius:14px;background:rgba(255,255,255,.7)}
+    .ent-fila legend{position:static;width:auto;height:auto;clip:auto;font-size:13px;font-weight:600;padding:0;margin-bottom:2px}
+    .ent-fila .e-quitar{grid-column:1/-1;justify-self:end}
+  }
+  .ent-total{margin:0;font-weight:600}
+  .ent-total:empty{display:none}
+  .ent-copiar{margin:0;padding:10px 12px;border-radius:12px;background:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px}
   .res-cifras{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
   .res-cifras > div{padding:8px 11px;border-radius:14px;background:#f3f6f4;display:grid;gap:2px;align-content:start}
   .res-cifras dt{font-size:12px;font-weight:600;color:var(--suave)}
@@ -384,6 +417,18 @@
   .puerta-nombre{font-size:clamp(1.5rem,6vw,2.8rem);font-weight:700;overflow-wrap:anywhere}
   .puerta-detalle{font-size:clamp(1.05rem,3.6vw,1.5rem);max-width:34ch}
   .puerta-resultado small{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));opacity:.85;font-size:1rem}
+  .puerta-venta{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 70px);max-height:62vh;overflow:auto;padding:14px;border-radius:20px;background:var(--vidrio-fuerte);display:grid;gap:10px;z-index:2}
+  .venta-cab{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .venta-cab .btn{padding:8px 12px;font-size:14px}
+  .venta-ayuda,.venta-total,.venta-msg{margin:0;font-size:.9rem}
+  .venta-msg:empty{display:none}
+  .venta-total{font-weight:600}
+  .venta-lista{display:grid;gap:8px}
+  .venta-fila{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .venta-fila .btn.principal{display:grid;justify-items:start;text-align:left;gap:2px;padding:14px 16px}
+  .venta-fila .btn.principal b{font-size:1.05rem}
+  .venta-fila .btn.principal span{font-size:.85rem;font-weight:500;opacity:.9}
+  .venta-fila > .btn:last-child{min-width:58px;font-size:1.1rem;font-weight:700}
   .puerta-elegir{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);padding:18px;border-radius:22px;background:var(--vidrio-fuerte);display:grid;gap:10px}
   .puerta-elegir p{margin:0;font-weight:700;text-align:center}
   .puerta-elegir>div{display:grid;gap:8px;max-height:50vh;overflow:auto}
@@ -1038,6 +1083,37 @@
           </div>
           <div class="res-tip" id="resTip" hidden></div>
         </section>
+        <section class="resumen-puerta hoja-entradas" id="hojaEntradas" aria-labelledby="entTitulo" tabindex="-1" hidden>
+          <button class="enlace-texto volver" type="button" id="entCerrar">← Volver a los eventos</button>
+          <div class="res-cab"><h3 id="entTitulo">Entradas</h3><p class="res-sub" id="entSub"></p></div>
+          <p class="msg" id="entMsg" role="status"></p>
+          <div class="ent-cuerpo" id="entCuerpo" hidden>
+            <p class="aviso-plan" id="entAviso" hidden>Las entradas de partido (talonario con QR, venta en la puerta y caja) vienen desde el plan Socios Plus (75 €). <button class="enlace-texto" type="button" id="entVerPlanes">Ver los planes</button></p>
+            <p class="ayuda" id="entVacio" hidden>Este partido no tiene entradas.</p>
+            <dl class="res-cifras" id="entCaja" hidden>
+              <div><dt>Vendidas</dt><dd class="n" id="entVendidas"></dd><dd class="d">han entrado al campo</dd></div>
+              <div><dt>En caja</dt><dd class="n" id="entImporte"></dd><dd class="d" id="entImporteSub"></dd></div>
+            </dl>
+            <ul class="ent-tipos" id="entTipos"></ul>
+            <p class="ayuda" id="entAyuda" hidden>Imprime el talonario y vende las entradas en la taquilla como siempre: cada una se escanea en la puerta y vale para este partido y una sola vez. En caja cuenta lo que ha entrado, al precio de cada entrada.</p>
+            <div class="ent-opcion" id="entOpcion" hidden>
+              <label class="casilla ancho" for="entVentaPuerta"><input id="entVentaPuerta" type="checkbox"><span>También cobramos en la misma puerta</span></label>
+              <p class="ayuda">Solo si la taquilla está en la puerta. Aparece «+1» para apuntar a quien paga allí sin entrada, aquí y en el modo puerta de tu móvil. Vale para todos los partidos.</p>
+              <p class="msg" id="entVentaPuertaMsg" role="status"></p>
+            </div>
+            <button class="btn" type="button" id="entEditarBtn" hidden>Cambiar tipos, precios y cantidades</button>
+            <form class="ent-editor" id="entEditor" novalidate hidden>
+              <h4>Qué entradas vendes en este partido</h4>
+              <p class="ent-copiar" id="entCopiar" hidden><span id="entCopiarTexto"></span> <button class="btn" type="button" id="entCopiarBtn">Copiarlas</button></p>
+              <div class="ent-filas" id="entFilas"></div>
+              <button class="btn" type="button" id="entAnadir">Añadir otro tipo</button>
+              <p class="ent-total" id="entTotal" aria-live="polite"></p>
+              <p class="ayuda">La cantidad es el tope: nunca se imprimen ni se venden más entradas de ese tipo. La zona es opcional (Tribuna, Fondo…). El cobro lo hace el club, en efectivo o por Bizum.</p>
+              <div class="botones-fila"><button class="btn principal" type="submit" id="entGuardar">Guardar las entradas</button><button class="btn" type="button" id="entCancelar" hidden>Cancelar</button></div>
+              <p class="msg" id="entMsgEditor" role="status"></p>
+            </form>
+          </div>
+        </section>
       </div>
     </section>
 
@@ -1168,10 +1244,18 @@
   <div class="puerta-barra vidrio">
     <div><b id="puertaNegocio"></b><span id="puertaCuenta">0 entradas hoy</span></div>
     <span class="puerta-red" id="puertaRed" role="status">En línea</span>
+    <button class="btn" id="puertaVender" type="button" aria-expanded="false" aria-controls="puertaVenta" hidden>Vender</button>
     <button class="btn" id="puertaSalir">Salir</button>
   </div>
   <p class="puerta-modo vidrio" id="puertaModo" hidden></p>
   <p class="puerta-msg vidrio" id="puertaMsg" role="status"></p>
+  <div class="puerta-venta vidrio" id="puertaVenta" role="group" aria-labelledby="puertaVentaTitulo" hidden>
+    <div class="venta-cab"><b id="puertaVentaTitulo">Venta en la puerta</b><button class="btn" type="button" id="puertaVentaCerrar">Cerrar</button></div>
+    <p class="venta-ayuda">Alguien paga aquí sin entrada: cobra y toca su tipo. Cuenta como una entrada al campo.</p>
+    <div class="venta-lista" id="puertaVentaLista"></div>
+    <p class="venta-total" id="puertaVentaTotal"></p>
+    <p class="venta-msg" id="puertaVentaMsg" role="status"></p>
+  </div>
   <div class="puerta-elegir vidrio" id="puertaElegir" hidden><p>¿De qué negocio es esta puerta?</p><div id="puertaElegirLista"></div></div>
   <button class="puerta-resultado" id="puertaResultado" type="button" hidden aria-live="assertive">
     <strong id="puertaTitulo"></strong>
@@ -1230,6 +1314,6 @@
   </div>
 </div>
 
-<script src="panel.js?v=71"></script>
+<script src="panel.js?v=73"></script>
 </body>
 </html>
