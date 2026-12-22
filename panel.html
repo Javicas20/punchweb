@@ -470,6 +470,18 @@
   .pago-tarjeta{display:grid;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--filo)}
   .fila-pago{display:flex;gap:8px;flex-wrap:wrap}.fila-pago select{flex:1;min-width:150px;min-height:44px;border-radius:12px;border:1px solid var(--filo);padding:0 10px;font:inherit;background:#fff}
   .paso-texto{margin:0;text-align:center;color:var(--suave,#5f6f68);line-height:1.5}
+  .taq-cifra{margin:6px 0 16px;font-size:15px;color:var(--suave,#5f6f68)}
+  .taq-cifra b{display:block;font-size:40px;line-height:1.1;color:var(--texto);font-variant-numeric:tabular-nums}
+  body.modo-taquilla #secciones,body.modo-taquilla #pestanasClientes{display:none}
+  .lista-equipo{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+  .lista-equipo li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 13px;border-radius:14px;border:1px solid var(--linea);background:rgba(255,255,255,.62)}
+  .lista-equipo li b{overflow-wrap:anywhere;font-weight:600}
+  .lista-equipo li span{grid-column:1;font-size:13px;color:var(--suave,#5f6f68)}
+  .lista-equipo li .btn{grid-column:2;grid-row:1/span 2}
+  .lista-equipo li.vacio{display:block;color:var(--suave,#5f6f68);font-size:14px}
+  .form-taquilla{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+  .form-taquilla .ancho{grid-column:1/-1}
+  @media (max-width:430px){.form-taquilla{grid-template-columns:1fr}}
   .seg-bloque{display:grid;gap:8px;padding:14px 0;border-top:1px solid var(--filo)}
   .seg-bloque p{margin:0;color:var(--suave,#5f6f68);font-size:14px;line-height:1.5}
   .seg-bloque .btn{justify-self:start}
@@ -746,6 +758,21 @@
         <div class="grafica evo grafica-inicio" id="inicioGrafica" hidden></div>
         <table class="lector" id="inicioTabla"><caption id="inicioTablaTitulo">Asistencia</caption><thead><tr><th scope="col">Cuándo</th><th scope="col">Entradas</th></tr></thead><tbody></tbody></table>
         <div class="botones-fila"><button type="button" class="btn" id="inicioVerResumen" hidden>Ver el resumen del último</button></div>
+      </section>
+    </div>
+
+    <!-- Taquilla: cuentas que solo llevan la puerta del club -->
+    <div class="vista vista-estrecha" id="vistaTaquilla" hidden>
+      <section class="ajustes vidrio taquilla" aria-labelledby="tituloTaquillaHoy">
+        <div class="cab"><h2 id="tituloTaquillaHoy">Hoy en la puerta</h2><span class="etiqueta" id="taqDia"></span></div>
+        <div class="proximo" id="taqEvento"></div>
+        <p class="taq-cifra" id="taqEntradas" role="status"></p>
+        <button class="btn principal ancho" type="button" id="taqAbrir">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg>
+          Abrir la puerta
+        </button>
+        <p class="ayuda">Escanea el carnet de cada socio. Si se va la cobertura, la puerta sigue funcionando con la lista guardada y sube las entradas sola cuando vuelve.</p>
+        <p class="ayuda">Tu cuenta es de taquilla: solo da acceso a la puerta. Para cualquier otra cosa, habla con el club.</p>
       </section>
     </div>
 
@@ -1053,6 +1080,16 @@
           <p class="msg ancho" id="msgFunciones" role="status"></p>
         </form>
       </section>
+      <section class="ajustes vidrio" id="equipoTaquilla" aria-labelledby="tituloEquipoTaquilla" hidden>
+        <div class="cab"><h3 id="tituloEquipoTaquilla">Taquilla</h3><span class="etiqueta" id="taqCuenta"></span></div>
+        <p class="ayuda">Invita a quien lleva la puerta en los partidos. Con su cuenta solo puede abrir el modo puerta y ver las entradas del día: no ve la lista de socios, ni las cuotas, ni los ajustes.</p>
+        <ul class="lista-equipo" id="taqLista"></ul>
+        <form class="form-taquilla" id="formTaquilla" novalidate>
+          <label class="campo" for="taqEmail">Correo de la persona<input id="taqEmail" type="email" autocomplete="off" inputmode="email" placeholder="nombre@correo.com"></label>
+          <button class="btn principal" type="submit" id="taqInvitar">Invitar</button>
+          <p class="msg ancho" id="msgTaquilla" role="status"></p>
+        </form>
+      </section>
       <section class="ajustes vidrio" id="seguridad" aria-labelledby="tituloSeguridad">
         <div class="cab"><h3 id="tituloSeguridad">Seguridad</h3></div>
         <p class="resumen">Para entrar pedimos tu contraseña y un código que llega a tu correo. Te lo pediremos cada 30 días, o antes si no usas el panel en 10 días.</p>
@@ -1193,6 +1230,6 @@
   </div>
 </div>
 
-<script src="panel.js?v=69"></script>
+<script src="panel.js?v=71"></script>
 </body>
 </html>

@@ -16,6 +16,7 @@
     ubicacion_no_valida: "Esas coordenadas no son válidas. En Google Maps, mantén pulsado el local y copia los dos números (latitud, longitud).",
     radio_no_valido: "Elige un radio válido.",
     limite_equipo: "Cada negocio tiene como mucho un dueño y un empleado (contando invitaciones pendientes). Quita a quien ya está o anula su invitación.",
+    limite_taquilla: "Este club ya tiene 10 personas en la taquilla (contando invitaciones pendientes). Quita a alguien o anula una invitación.",
     miembro_no_encontrado: "Esa persona ya no está en el equipo.",
     confirmacion_no_valida: "El nombre escrito no coincide: no se ha eliminado nada.",
     plan_no_valido: "Elige un plan válido.",
@@ -691,7 +692,7 @@
       if (i.usada_en) { pill.classList.add("usada"); pill.textContent = "Activada"; }
       else if (pendiente) { pill.classList.add("pend"); pill.textContent = "Pendiente"; }
       else { pill.classList.add("cad"); pill.textContent = "Caducada"; }
-      est.append(pill, `${i.rol === "dueno" ? "Dueño" : "Empleado"} · ` + (i.usada_en ? `activada el ${fecha(i.usada_en)}` : pendiente ? `caduca el ${fecha(i.expira_en)}` : `enviada el ${fecha(i.creada_en)}`));
+      est.append(pill, `${i.rol === "dueno" ? "Dueño" : i.rol === "taquilla" ? "Taquilla" : "Empleado"} · ` + (i.usada_en ? `activada el ${fecha(i.usada_en)}` : pendiente ? `caduca el ${fecha(i.expira_en)}` : `enviada el ${fecha(i.creada_en)}`));
       info.append(mail, est); li.appendChild(info);
       if (pendiente) {
         const b = document.createElement("button"); b.className = "btn"; b.textContent = "Anular";
@@ -751,7 +752,7 @@
       const info = document.createElement("div"); info.style.minWidth = "0";
       const mail = document.createElement("div"); mail.className = "mail"; mail.textContent = m.email;
       const est = document.createElement("div"); est.className = "est";
-      est.textContent = (m.rol === "dueno" ? "Dueño" : "Empleado") + " · " + (m.ultimo_acceso ? `último acceso el ${new Date(m.ultimo_acceso).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}` : "todavía no ha entrado")
+      est.textContent = (m.rol === "dueno" ? "Dueño" : m.rol === "taquilla" ? "Taquilla" : "Empleado") + " · " + (m.ultimo_acceso ? `último acceso el ${new Date(m.ultimo_acceso).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}` : "todavía no ha entrado")
         + ` · ${m.sesiones} ${m.sesiones === 1 ? "sesión abierta" : "sesiones abiertas"}`;
       info.append(mail, est);
       const acc = document.createElement("div"); acc.className = "acciones";

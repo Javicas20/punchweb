@@ -199,6 +199,7 @@
     usada: ["Invitación ya usada", "Esta invitación ya se ha utilizado. Si ya creaste tu contraseña, entra en tu panel."],
     caducada: ["Invitación caducada", "Las invitaciones duran 7 días. Pide una nueva a OnceMore."],
     limite_equipo: ["Equipo completo", "Este negocio ya tiene todas las personas que permite su plan. Pide a OnceMore que lo amplíe."],
+    limite_taquilla: ["Taquilla completa", "Este club ya tiene 10 personas en la taquilla. Pide al club que quite a alguien y te vuelva a invitar."],
   };
 
   // ── Reglas (las mismas que comprueba el servidor) ──
@@ -288,6 +289,7 @@
 
     if (d.ya_tenia_cuenta) {
       if (datos.rol === "admin") { estado("Ya eres administrador", `Ya tenías una cuenta con ${d.email}. Ahora también puede administrar OnceMore: entra con tu contraseña de siempre.`, true, "Ir a administración"); $("estadoBoton").href = "./admin.html"; return; }
+      if (datos.rol === "taquilla") return estado("Puerta añadida a tu cuenta", `Ya tenías una cuenta con ${d.email}. Ya puedes llevar la puerta de ${datos.negocio}: entra en el panel con tu contraseña de siempre.`, true);
       return estado("Negocio añadido a tu cuenta", `Ya tenías una cuenta con ${d.email}. Hemos añadido ${datos.negocio} a tu panel: entra con tu contraseña de siempre.`, true);
     }
     // Entrar automáticamente con la contraseña recién creada
@@ -300,7 +302,7 @@
       const s = await t.json();
       if (!t.ok) throw new Error();
       try { localStorage.setItem("punch-sesion", JSON.stringify({ access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Math.floor(Date.now() / 1000) + s.expires_in })); } catch {}
-      location.replace(datos.rol === "admin" ? "./admin.html" : "./panel.html#bienvenida");
+      location.replace(datos.rol === "admin" ? "./admin.html" : datos.rol === "taquilla" ? "./panel.html" : "./panel.html#bienvenida");
     } catch {
       estado("¡Cuenta creada!", "Ya puedes entrar en tu panel con tu email y la contraseña que acabas de crear.", true, "Entrar en el panel");
     }
@@ -315,6 +317,7 @@
       datos = d;
       $("negocio").textContent = d.negocio; $("email").textContent = d.email; $("usuario").value = d.email;
       if (d.rol === "admin") $("intro").textContent = "Vas a administrar OnceMore: dar de alta negocios e invitar a sus dueños. Crea una contraseña para entrar.";
+      if (d.rol === "taquilla") { $("intro").textContent = ""; $("intro").append("Vas a llevar la puerta de ", Object.assign(document.createElement("b"), { textContent: d.negocio }), ": escanear los carnets de los socios en los partidos y eventos. Crea una contraseña para entrar."); }
       $("cargando").hidden = true; $("form").hidden = false; $("pass").focus();
     } catch { estado("Sin conexión", "No hemos podido comprobar tu invitación. Revisa internet y vuelve a abrir el enlace.", false, "Reintentar"); $("estadoBoton").href = `${location.pathname}?i=${token}`; }
   })();

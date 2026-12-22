@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "69";
+  const VERSION = "71";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -249,6 +249,16 @@
       // Con varios negocios se trabaja con uno cada vez: sus clientes, sus datos y su puerta
       const negocios = await cargarNegocios();
       if (!negocioListo(negocios)) return;
+      const activoT = negocios.find((n) => n.id === negocioActivoId);
+      document.body.classList.toggle("modo-taquilla", !!(activoT && activoT.rol === "taquilla"));
+      if (activoT && activoT.rol === "taquilla") {
+        nombresNegocio = activoT.nombre;
+        $("negocio").textContent = nombresNegocio; $("rolBarra").textContent = "Puerta de";
+        $("cambiarNegocioNombre").textContent = nombresNegocio;
+        $("cambiarNegocio").setAttribute("aria-label", `Cambiar de negocio (ahora: ${nombresNegocio})`);
+        verVista("taquilla");
+        return;
+      }
       if (!misNegocios.length) cargarAjustes();
       aplicarFuncionesClientes();
       const activo = negocios.find((n) => n.id === negocioActivoId);
@@ -474,9 +484,11 @@
 
   // ── Secciones del panel: Clientes · Tarjeta · Plan y pagos · Cuenta ──
   let vistaActual = "clientes", vistaPendiente = null, pagoComprobado = false;
-  const VISTAS = { inicio: "vistaInicio", clientes: "vistaClientes", tarjeta: "vistaTarjeta", plan: "vistaPlan", cuenta: "vistaCuenta" };
+  const VISTAS = { inicio: "vistaInicio", clientes: "vistaClientes", tarjeta: "vistaTarjeta", plan: "vistaPlan", cuenta: "vistaCuenta", taquilla: "vistaTaquilla" };
   function actualizarSelector() { $("filaNegocio").hidden = !(misNegocios.length > 1 && ["tarjeta", "plan", "cuenta"].includes(vistaActual)); }
   function verVista(v) {
+    // Una cuenta de taquilla solo tiene su pantalla (la puerta); el resto no existe para ella
+    if (esTaquilla()) v = "taquilla"; else if (v === "taquilla") v = "clientes";
     if (["tarjeta", "plan", "inicio"].includes(v) && !misNegocios.length) v = "clientes";
     if (v === "inicio" && $("secciones").querySelector('[data-vista="inicio"]').hidden) v = "clientes";
     vistaActual = v;
@@ -487,6 +499,7 @@
     if (v === "tarjeta") { $("msgAjustes").textContent = ""; $("msgPromo").textContent = ""; $("msgRegalo").textContent = ""; $("msgSocio").textContent = ""; verApartado(apartadoActual, false); }
     if (v === "cuenta") pintarCuenta();
     if (v === "inicio") pintarInicio();
+    if (v === "taquilla") pintarTaquilla();
     window.scrollTo({ top: 0 });
   }
   document.querySelectorAll("#secciones button").forEach((b) => b.addEventListener("click", () => verVista(b.dataset.vista)));
@@ -543,9 +556,104 @@
     try { const datos = JSON.parse(atob(sesion.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); $("cuentaEmail").textContent = datos.email || "—"; } catch { $("cuentaEmail").textContent = "—"; }
     try {
       const filas = await leer("miembros?select=rol,negocio:negocios(nombre)");
-      $("cuentaRol").textContent = filas.filter((f) => f.negocio).map((f) => `${f.rol === "dueno" ? "Dueño" : "Trabajador"} de ${f.negocio.nombre}`).join(" · ") || "Sin negocio asignado";
+      const nombres = filas.filter((f) => f.negocio).map((f) => `${nombreRol(f.rol)} de ${f.negocio.nombre}`)
+        .concat(todosNegocios.filter((n) => n.rol === "taquilla").map((n) => `Taquilla de ${n.nombre}`));
+      $("cuentaRol").textContent = nombres.join(" · ") || "Sin negocio asignado";
     } catch { $("cuentaRol").textContent = "—"; }
+    pintarEquipoTaquilla();
   }
+
+  // ── Taquilla: quien solo lleva la puerta (lo invita el dueño de un club, hasta 10 personas) ──
+  const ERRORES_TAQUILLA = {
+    email_no_valido: "Escribe un correo válido.",
+    ya_en_equipo: "Esa persona ya está en el equipo del club.",
+    limite_taquilla: "Ya tienes 10 personas en la taquilla. Quita a alguien o anula una invitación para invitar a otra.",
+    plan_sin_puerta: "La taquilla viene con el modo puerta de los planes de OnceMore Socios.",
+    limite_correo: "Se han enviado demasiados correos seguidos. Prueba dentro de unos minutos.",
+  };
+  async function pintarEquipoTaquilla() {
+    const caja = $("equipoTaquilla"), n = misNegocios[0];
+    caja.hidden = !n || !planConPuerta(n);
+    if (caja.hidden) return;
+    const ul = $("taqLista");
+    let d;
+    try { d = await rpcDatos("equipo_taquilla", { p_negocio: n.id }); }
+    catch { ul.textContent = ""; ul.append(Object.assign(document.createElement("li"), { className: "vacio", textContent: "No se pudo cargar la taquilla. Revisa la conexión." })); return; }
+    if ((misNegocios[0] || {}).id !== n.id) return;
+    ul.textContent = "";
+    const fila = (titulo, detalle, textoBoton, accion) => {
+      const li = document.createElement("li"), b = document.createElement("button");
+      b.type = "button"; b.className = "btn"; b.textContent = textoBoton;
+      b.setAttribute("aria-label", `${textoBoton}: ${titulo}`);
+      b.onclick = async () => {
+        b.disabled = true; $("msgTaquilla").className = "msg"; $("msgTaquilla").textContent = "";
+        try { await accion(); await pintarEquipoTaquilla(); }
+        catch (e) { b.disabled = false; $("msgTaquilla").className = "msg error"; $("msgTaquilla").textContent = ERRORES_TAQUILLA[e.message] || "No se pudo hacer. Inténtalo de nuevo."; }
+      };
+      li.append(Object.assign(document.createElement("b"), { textContent: titulo }), Object.assign(document.createElement("span"), { textContent: detalle }), b);
+      ul.appendChild(li);
+    };
+    for (const m of d.miembros) {
+      fila(m.email, m.ultimo_acceso ? `Último acceso el ${diaCorto(m.ultimo_acceso)}` : "Todavía no ha entrado", "Quitar", async () => {
+        if (!confirm(`¿Quitar a ${m.email} de la taquilla? Dejará de poder abrir la puerta al momento.`)) throw new Error("cancelado");
+        await rpcDatos("quitar_taquilla", { p_negocio: n.id, p_user: m.user_id });
+      });
+    }
+    for (const i of d.invitaciones) {
+      fila(i.email, `Invitación enviada · caduca el ${diaCorto(i.expira_en)}`, "Anular", () => rpcDatos("anular_invitacion_taquilla", { p_negocio: n.id, p_id: i.id }));
+    }
+    if (!ul.children.length) ul.append(Object.assign(document.createElement("li"), { className: "vacio", textContent: "Todavía no hay nadie en la taquilla." }));
+    const usados = d.miembros.length + d.invitaciones.length;
+    $("taqCuenta").textContent = `${usados} de ${d.limite}`;
+    $("taqInvitar").disabled = usados >= d.limite;
+  }
+  $("formTaquilla").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const n = misNegocios[0]; if (!n) return;
+    const m = $("msgTaquilla"), email = $("taqEmail").value.trim();
+    m.className = "msg"; m.textContent = "";
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { m.className = "msg error"; m.textContent = ERRORES_TAQUILLA.email_no_valido; $("taqEmail").focus(); return; }
+    $("taqInvitar").disabled = true; m.textContent = "Enviando la invitación…";
+    try {
+      const [inv] = await rpcDatos("invitar_taquilla", { p_negocio: n.id, p_email: email });
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/invitar`, { method: "POST", headers: { ...cabeceras(), "content-type": "application/json" }, body: JSON.stringify({ token: inv.token }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        m.className = "msg error";
+        m.textContent = d.error === "limite_correo" ? ERRORES_TAQUILLA.limite_correo : "La invitación está creada, pero no se pudo enviar el correo. Vuelve a invitar al mismo correo en unos minutos.";
+      } else {
+        m.className = "msg ok"; m.textContent = `Invitación enviada a ${d.email || email}. Le llegará un correo para crear su contraseña.`;
+        $("taqEmail").value = "";
+      }
+    } catch (e) { m.className = "msg error"; m.textContent = ERRORES_TAQUILLA[e.message] || "No se pudo invitar. Inténtalo de nuevo."; }
+    await pintarEquipoTaquilla();
+  });
+
+  // Pantalla de la taquilla: el evento de hoy (o el próximo), las entradas de hoy y el botón de la puerta
+  async function pintarTaquilla() {
+    const n = todosNegocios.find((x) => x.id === negocioActivoId); if (!n) return;
+    const ev = $("taqEvento"), cifra = $("taqEntradas");
+    $("taqDia").textContent = masUno(diaMadridLargo(new Date().toISOString()));
+    if (!planConPuerta(n)) { ev.textContent = ""; cifra.textContent = MSG_PLAN_PUERTA; $("taqAbrir").disabled = true; return; }
+    $("taqAbrir").disabled = false;
+    try {
+      const [eventos, res] = await Promise.all([rpcDatos("eventos_negocio", { p_negocio: n.id }), rpcDatos("resumen_puerta", { p_negocio: n.id })]);
+      if (negocioActivoId !== n.id) return;
+      const hoy = diaMadrid(new Date());
+      const e = eventos.find((x) => x.en_curso) || eventos.find((x) => diaMadrid(new Date(x.empieza_en)) === hoy) || eventos.find((x) => Date.parse(x.empieza_en) > Date.now());
+      ev.textContent = "";
+      if (e) {
+        const esHoy = diaMadrid(new Date(e.empieza_en)) === hoy;
+        ev.append(Object.assign(document.createElement("b"), { textContent: e.nombre }),
+          Object.assign(document.createElement("span"), { textContent: `${e.en_curso ? "En curso" : esHoy ? "Hoy" : masUno(diaMadridLargo(e.empieza_en))} · ${horaMadrid(e.empieza_en)}${e.lugar ? ` · ${e.lugar}` : ""}` }));
+      } else ev.append(Object.assign(document.createElement("span"), { textContent: "No hay ningún partido programado. La puerta registra las entradas del día." }));
+      cifra.textContent = "";
+      cifra.append(Object.assign(document.createElement("b"), { textContent: fmtNum(res.entradas) }), `${Number(res.entradas) === 1 ? "socio ha entrado" : "socios han entrado"} hoy`);
+    } catch (e) {
+      cifra.textContent = e.message === "pago_pendiente" ? "El club tiene un pago de OnceMore pendiente: la puerta no puede registrar entradas. Avisa al club." : "Sin conexión: puedes abrir la puerta igualmente con la lista guardada.";
+    }
+  }
+  $("taqAbrir").addEventListener("click", () => abrirPuerta());
 
   // ── Ajustes del programa (solo dueños) ──
   let misNegocios = [], misNegociosTodos = [], tipoElegido = "premio";
@@ -873,11 +981,17 @@
       const previo = porId.get(f.negocio.id);
       porId.set(f.negocio.id, Object.assign({}, f.negocio, { rol: previo && previo.rol === "dueno" ? "dueno" : f.rol }));
     }
+    if (filas.some((f) => f.rol === "taquilla" && !f.negocio)) {
+      for (const n of await rpc("mis_puertas")) if (!porId.has(n.id)) porId.set(n.id, Object.assign({}, n, { rol: "taquilla" }));
+    }
     todosNegocios = Array.from(porId.values()).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
     $("cambiarNegocio").hidden = todosNegocios.length < 2;
     document.body.classList.toggle("varios-negocios", todosNegocios.length > 1);
     return todosNegocios;
   }
+  const nombreRol = (r) => (r === "dueno" ? "Dueño" : r === "taquilla" ? "Taquilla" : "Trabajador");
+  // ¿El negocio con el que trabaja es uno en el que solo lleva la taquilla?
+  const esTaquilla = () => { const n = todosNegocios.find((x) => x.id === negocioActivoId); return !!(n && n.rol === "taquilla"); };
   function fijarActivo(id) {
     if (id !== negocioActivoId) haySocios = false;   // el botón de la puerta se vuelve a comprobar para este negocio
     negocioActivoId = id;
@@ -903,7 +1017,7 @@
       const b = document.createElement("button"); b.type = "button";
       if (n.id === negocioActivoId) b.setAttribute("aria-current", "true");
       b.append(Object.assign(document.createElement("b"), { textContent: n.nombre }),
-        Object.assign(document.createElement("span"), { textContent: (n.rol === "dueno" ? "Dueño" : "Trabajador") + (n.id === negocioActivoId ? " · estás aquí" : "") }));
+        Object.assign(document.createElement("span"), { textContent: nombreRol(n.rol) + (n.id === negocioActivoId ? " · estás aquí" : "") }));
       b.addEventListener("click", () => cambiarNegocio(n.id));
       caja.appendChild(b);
     }
@@ -2040,6 +2154,7 @@
   if (pendiente) history.replaceState(null, "", location.pathname);
   function abrirPendiente() {
     if (document.body.classList.contains("eligiendo")) return;   // se abre al elegir el negocio
+    if (esTaquilla()) { pendiente = null; return; }
     if (pendiente && sesion && sesionOk) { const s = pendiente; pendiente = null; mostrarFicha(s); }
     else if (pendiente) $("loginMsg").textContent = "Entra para sellar la tarjeta que has escaneado.";
   }
@@ -2239,12 +2354,22 @@
     puerta.lista = mapa; puerta.hoy = entradas; puerta.diaLista = clavePeriodo();
   }
 
+  // El servidor entrega como mucho 1.000 filas por petición: la lista se pide por partes, en orden, hasta tenerla entera
+  async function listaPuertaCompleta(negocio) {
+    const PARTE = 1000, filas = [];
+    for (let desde = 0; ; desde += PARTE) {
+      const parte = await rpcPuerta(`puerta_lista?order=serie.asc&limit=${PARTE}&offset=${desde}`, { p_negocio: negocio }, 20000);
+      filas.push(...parte);
+      if (parte.length < PARTE || desde >= 100000) return filas;
+    }
+  }
+
   // Descarga la lista de socios (al día y vencidos) y quién ha entrado hoy, para validar sin conexión
   async function cargarListaPuerta() {
     const yo = puerta; if (!yo) return;
     try {
       const [filas, eventos, proximos] = await Promise.all([
-        rpcPuerta("puerta_lista", { p_negocio: yo.negocio.id }, 20000),
+        listaPuertaCompleta(yo.negocio.id),
         rpcPuerta("puerta_evento", { p_negocio: yo.negocio.id }, 8000),
         // Solo para la franja («Próximo: …»): si falla, la puerta funciona igual
         rpcPuerta("eventos_negocio", { p_negocio: yo.negocio.id }, 8000).catch(() => null),
@@ -2366,7 +2491,7 @@
     switch (d.resultado) {
       case "ok": return mostrarResultadoPuerta("ok", "Adelante", nom, datoSocio(d.numero_socio, d.modalidad) + (sinRed ? " · sin conexión, se subirá luego" : ""));
       case "ya_entro": return mostrarResultadoPuerta("aviso", d.evento ? "Ya ha entrado en este evento" : "Ya ha entrado hoy", nom || datoSocio(d.numero_socio), `Entró a las ${horaMadrid(d.entrada_en)}. Si es otra persona, puede ser una copia del carnet.`);
-      case "vencida": return mostrarResultadoPuerta("error", "Cuota vencida", nom || datoSocio(d.numero_socio), `Estaba al día hasta el ${fechaLargaES(d.caduca_en)}. Se renueva desde la ficha del socio.`);
+      case "vencida": return mostrarResultadoPuerta("error", "Cuota vencida", nom || datoSocio(d.numero_socio), `Estaba al día hasta el ${fechaLargaES(d.caduca_en)}. ${esTaquilla() ? "Que hable con el club para renovarla." : "Se renueva desde la ficha del socio."}`);
       case "baja": return mostrarResultadoPuerta("error", "Carnet dado de baja", "", "Este carnet ya no es válido.");
       case "no_es_socio": return mostrarResultadoPuerta("error", "No es un carnet de socio", nom, "Es una tarjeta de sellos o de regalo.");
       case "pago_pendiente": return mostrarResultadoPuerta("error", "Pago de OnceMore pendiente", "", "No se pueden registrar entradas hasta resolverlo en «Plan y pagos».");
@@ -2492,6 +2617,8 @@
     let negocios = null;
     try { negocios = await Promise.race([leer("negocios?select=id,nombre,plan,linea&order=nombre"), new Promise((ok, ko) => setTimeout(() => ko(new Error("red")), 6000))]); } catch {}
     if (puerta !== yo) return;
+    // Clubes en los que lleva la taquilla (llegan por mis_puertas, no por la tabla negocios)
+    if (negocios) negocios = negocios.concat(todosNegocios.filter((t) => t.rol === "taquilla" && !negocios.some((x) => x.id === t.id)).map(({ id, nombre, plan, linea }) => ({ id, nombre, plan, linea })));
     if (!negocios) {
       const guardado = leerLocal(CLAVE_PUERTA_NEGOCIO, null);
       if (guardado && guardado.id) { yo.enLinea = false; return empezarPuerta(guardado); }
@@ -2518,7 +2645,8 @@
     if (puerta.audio) { try { puerta.audio.close(); } catch {} }
     puerta = null;
     $("puerta").hidden = true; $("puertaResultado").hidden = true; $("puertaElegir").hidden = true;
-    if (!$("btnPuerta").hidden) $("btnPuerta").focus();
+    if (esTaquilla()) { pintarTaquilla(); $("taqAbrir").focus(); }
+    else if (!$("btnPuerta").hidden) $("btnPuerta").focus();
   }
   $("btnPuerta").onclick = abrirPuerta;
   $("puertaSalir").onclick = cerrarPuerta;
