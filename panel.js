@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "74";
+  const VERSION = "76";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -2652,7 +2652,7 @@
     m.hidden = false;
     if (ev) {
       m.append(Object.assign(document.createElement("b"), { textContent: `Evento: ${ev.nombre}` }),
-        Object.assign(document.createElement("small"), { textContent: `${cuandoEvento(ev.empieza_en)} · una entrada por socio en este evento` }));
+        Object.assign(document.createElement("small"), { textContent: `${cuandoEvento(ev.empieza_en)} · ${puerta.entradas && puerta.entradas.size ? "cada carnet y cada entrada pasan una vez" : "una entrada por socio en este evento"}` }));
       return;
     }
     m.append(Object.assign(document.createElement("b"), { textContent: "Sin evento ahora: una entrada por socio y día" }));
@@ -2668,7 +2668,7 @@
   const MSG_PAGO = "Hay un pago de OnceMore pendiente: no se pueden registrar entradas. Revisa «Plan y pagos».";
   const MSG_PLAN_PUERTA = "El modo puerta viene en los planes de OnceMore Socios. El dueño del negocio puede cambiarse en «Plan y pagos».";
   const mensajeReposo = (yo) => yo.sinPlan ? MSG_PLAN_PUERTA : yo.sinSesion ? MSG_SESION : yo.pagoPendiente ? MSG_PAGO : yo.avisoLista ? yo.avisoLista
-    : yo.lista.size ? "Apunta al QR del carnet" : "Descargando la lista de socios…";
+    : yo.lista.size ? (yo.entradas && yo.entradas.size ? "Apunta al QR del carnet o de la entrada" : "Apunta al QR del carnet") : "Descargando la lista de socios…";
 
   // Cuenta las entradas de hoy de la lista y añade las que están en la cola sin subir
   function prepararLista(mapa) {

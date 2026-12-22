@@ -296,14 +296,16 @@
   .ent-barra .impresas{background:#b9cfc4}
   .ent-tipos .botones-fila .btn{padding:9px 13px;font-size:14px;border-radius:12px}
   .ent-editor{display:grid;gap:12px;padding:14px;border-radius:16px;background:#f3f6f4}
+  .ajustes form.ent-editor{grid-template-columns:minmax(0,1fr)}   /* el editor va en una columna: cada tipo ocupa su fila */
+  .ent-editor .botones-fila{justify-content:flex-start}
   .ent-editor h4{margin:0;font-size:15px}
   .ent-editor > .btn{justify-self:start}
   .ent-filas{display:grid;gap:10px}
-  .ent-fila{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,.7fr) minmax(0,.7fr) auto;gap:8px;align-items:end;margin:0;padding:0;border:0;min-width:0}
+  .ent-fila{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1.3fr) minmax(0,.75fr) minmax(0,.85fr) auto;gap:8px;align-items:end;margin:0;padding:0;border:0;min-width:0}
   .ent-fila legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .ent-fila .campo input{padding:11px 12px}
   .ent-fila .e-quitar{padding:11px 12px;font-size:14px}
-  @media (max-width:640px){
+  @media (max-width:820px){
     .ent-fila{grid-template-columns:1fr 1fr;padding:10px;border-radius:14px;background:rgba(255,255,255,.7)}
     .ent-fila legend{position:static;width:auto;height:auto;clip:auto;font-size:13px;font-weight:600;padding:0;margin-bottom:2px}
     .ent-fila .e-quitar{grid-column:1/-1;justify-self:end}
@@ -408,7 +410,8 @@
   .puerta-modo{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 72px);left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));margin:0;padding:9px 13px;border-radius:14px;background:var(--vidrio-fuerte);font-size:.9rem;line-height:1.35;display:grid;gap:1px}
   .puerta-modo b{font-weight:700}
   .puerta-modo small{font-size:.82rem;opacity:.8}
-  .puerta-modo.evento{box-shadow:inset 4px 0 0 #2f7d57}
+  /* Evento en curso: un punto verde delante del nombre (una franja en el borde no sigue las esquinas redondeadas) */
+  .puerta-modo.evento b::before{content:"";display:inline-block;width:9px;height:9px;margin-right:8px;border-radius:50%;background:#2f7d57;box-shadow:0 0 0 3px rgba(47,125,87,.18);vertical-align:1px}
   .puerta.sin-plan .puerta-modo{display:none}
   .puerta-msg{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));margin:0;padding:14px 16px;border-radius:18px;background:var(--vidrio-fuerte);text-align:center;font-weight:600}
   .puerta.sin-plan .marco,.puerta.sin-plan #puertaRed,.puerta.sin-plan #puertaCuenta{display:none}
@@ -1338,6 +1341,6 @@
   </div>
 </div>
 
-<script src="panel.js?v=74"></script>
+<script src="panel.js?v=76"></script>
 </body>
 </html>
