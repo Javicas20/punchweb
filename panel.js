@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "71";
+  const VERSION = "74";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -484,13 +484,14 @@
 
   // ── Secciones del panel: Clientes · Tarjeta · Plan y pagos · Cuenta ──
   let vistaActual = "clientes", vistaPendiente = null, pagoComprobado = false;
-  const VISTAS = { inicio: "vistaInicio", clientes: "vistaClientes", tarjeta: "vistaTarjeta", plan: "vistaPlan", cuenta: "vistaCuenta", taquilla: "vistaTaquilla" };
+  const VISTAS = { inicio: "vistaInicio", clientes: "vistaClientes", tarjeta: "vistaTarjeta", entradas: "vistaEntradas", plan: "vistaPlan", cuenta: "vistaCuenta", taquilla: "vistaTaquilla" };
   function actualizarSelector() { $("filaNegocio").hidden = !(misNegocios.length > 1 && ["tarjeta", "plan", "cuenta"].includes(vistaActual)); }
   function verVista(v) {
     // Una cuenta de taquilla solo tiene su pantalla (la puerta); el resto no existe para ella
     if (esTaquilla()) v = "taquilla"; else if (v === "taquilla") v = "clientes";
-    if (["tarjeta", "plan", "inicio"].includes(v) && !misNegocios.length) v = "clientes";
+    if (["tarjeta", "plan", "inicio", "entradas"].includes(v) && !misNegocios.length) v = "clientes";
     if (v === "inicio" && $("secciones").querySelector('[data-vista="inicio"]').hidden) v = "clientes";
+    if (v === "entradas" && $("navEntradas").hidden) v = "tarjeta";
     vistaActual = v;
     for (const [k, id] of Object.entries(VISTAS)) $(id).hidden = k !== v;
     document.querySelectorAll("#secciones button").forEach((b) => { if (b.dataset.vista === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
@@ -498,6 +499,7 @@
     if (v === "plan") { $("planActual").textContent = "Cargando…"; rellenarAjustes(); }
     if (v === "tarjeta") { $("msgAjustes").textContent = ""; $("msgPromo").textContent = ""; $("msgRegalo").textContent = ""; $("msgSocio").textContent = ""; verApartado(apartadoActual, false); }
     if (v === "cuenta") pintarCuenta();
+    if (v === "entradas") pintarPartidosEntradas();
     if (v === "inicio") pintarInicio();
     if (v === "taquilla") pintarTaquilla();
     window.scrollTo({ top: 0 });
@@ -696,6 +698,9 @@
   const PLANES_LINEA = { fidelizacion: ["semilla", "tallo", "brote", "raiz"], socios: ["socios_base", "socios_medio", "socios_plus", "socios_pro"] };
   const NOMBRE_LINEA = { fidelizacion: "OnceMore Fidelización", socios: "OnceMore Socios" };
   const lineaDe = (n) => (n && n.linea) || (PLANES_LINEA.socios.includes(n && n.plan) ? "socios" : "fidelizacion");
+  // Entradas de partido: desde Socios Plus (75 €) y en la prueba gratis
+  const PLANES_ENTRADAS = ["gratis", "socios_plus", "socios_pro"];
+  const planConEntradas = (n) => !!n && lineaDe(n) === "socios" && PLANES_ENTRADAS.includes(n.plan);
   // El modo puerta (y su resumen) es de OnceMore Socios, también en su prueba gratis; la base de datos lo exige también
   // (un negocio guardado sin la línea, de antes del cambio, lo decide el servidor)
   const planConPuerta = (n) => !n || n.linea === undefined || lineaDe(n) === "socios";
@@ -1101,6 +1106,9 @@
     $("navTarjetaIcono").innerHTML = club ? ICONO_EVENTOS : ICONO_TARJETA;
     $("tabPromoTexto").textContent = club ? "Avisos" : "Promociones";
     $("secciones").querySelector('[data-vista="inicio"]').hidden = !(club && dueno);
+    // «Entradas»: solo el administrador de un club con un plan que las incluye (Socios Plus, Pro o la prueba)
+    $("navEntradas").hidden = !(club && dueno && planConEntradas(activo));
+    if (vistaActual === "entradas" && $("navEntradas").hidden) verVista("tarjeta");
     $("btnAltaSocio").hidden = !(dueno && f.includes("socios"));
     if (!dueno || !f.includes("socios")) cerrarGestion();
     // En un club, Eventos va primero en su vista
@@ -1827,7 +1835,7 @@
     const neg = negocioPromo();
     if (eventosConPuerta && neg && planConEntradas(neg)) {
       const en = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: "Entradas" });
-      en.setAttribute("aria-label", `Entradas de ${e.nombre}`); en.onclick = () => abrirHojaEntradas(e);
+      en.setAttribute("aria-label", `Entradas de ${e.nombre}`); en.onclick = () => { verVista("entradas"); abrirHojaEntradas(e); };
       acc.appendChild(en);
     }
     if (!pasado) {
@@ -1929,8 +1937,6 @@
 
   // ── Entradas de partido: tipos con precio y cantidad, talonario en PDF, «+1» en la puerta y caja ──
   // Solo el dueño (los eventos solo los ve el dueño). Desde Socios Plus (75 €) y en la prueba gratis.
-  const PLANES_ENTRADAS = ["gratis", "socios_plus", "socios_pro"];
-  const planConEntradas = (n) => !!n && lineaDe(n) === "socios" && PLANES_ENTRADAS.includes(n.plan);
   const eurosCortos = (c) => euros(c).replace(",00 €", " €");
   const TEXTO_ENTRADAS = {
     no_autorizado: "Solo el administrador del club puede hacer esto.",
@@ -1952,16 +1958,59 @@
   let hojaAbierta = null;   // { negocio, evento, datos }
   function cerrarHojaEntradas() {
     const estaba = !$("hojaEntradas").hidden;
-    hojaAbierta = null; $("hojaEntradas").hidden = true; $("eventosInicio").hidden = false;
-    if (estaba) $("socios").scrollIntoView({ block: "start" });
+    hojaAbierta = null; $("hojaEntradas").hidden = true; $("entInicio").hidden = false;
+    if (estaba) $("entradas").scrollIntoView({ block: "start" });
   }
-  $("entCerrar").addEventListener("click", () => { cerrarHojaEntradas(); pintarEventos(); });
+  $("entCerrar").addEventListener("click", () => { cerrarHojaEntradas(); pintarPartidosEntradas(); });
+  $("entIrEventos").addEventListener("click", () => { verVista("tarjeta"); $("eNombre").focus(); });
+
+  // Sección «Entradas»: los partidos con el resumen de sus entradas; cada uno abre su hoja
+  async function pintarPartidosEntradas() {
+    const n = negocioPromo(); if (!n) return;
+    if (hojaAbierta && hojaAbierta.negocio !== n.id) cerrarHojaEntradas();
+    const m = $("entListaMsg");
+    if ($("entListas").hidden && $("entSinPartidos").hidden) { m.className = "msg"; m.textContent = "Cargando los partidos…"; }
+    try {
+      const filas = await rpcDatos("entradas_partidos", { p_negocio: n.id });
+      if ((negocioPromo() || {}).id !== n.id) return;
+      m.textContent = "";
+      const prox = filas.filter((x) => !x.pasado), pas = filas.filter((x) => x.pasado).reverse();
+      const ulP = $("entProxUl"), ulA = $("entPasadosUl"); ulP.textContent = ""; ulA.textContent = "";
+      for (const x of prox) filaPartidoEntradas(x, ulP);
+      for (const x of pas) filaPartidoEntradas(x, ulA);
+      $("entListas").hidden = !filas.length; $("entSinPartidos").hidden = !!filas.length;
+      $("entSinProx").hidden = !!prox.length; $("entPasados").hidden = !pas.length;
+    } catch (e) {
+      if ((negocioPromo() || {}).id !== n.id) return;
+      m.className = "msg error"; m.textContent = e.message === "red" ? "Sin conexión: no se pudieron cargar los partidos." : textoEntradas(e);
+    }
+  }
+  function filaPartidoEntradas(x, ul) {
+    const d = new Date(x.empieza_en), li = document.createElement("li"); if (x.en_curso) li.className = "curso";
+    const f = document.createElement("span"); f.className = "fecha";
+    f.append(Object.assign(document.createElement("b"), { textContent: String(d.getDate()) }), d.toLocaleDateString("es-ES", { month: "short" }).replace(/\./g, ""));
+    const nom = Object.assign(document.createElement("span"), { className: "nom", textContent: x.nombre });
+    if (x.en_curso) nom.append(Object.assign(document.createElement("span"), { className: "ahora", textContent: "ahora" }));
+    const sub = Object.assign(document.createElement("span"), { className: "sub", textContent: `${fmtDia(d)} · ${fmtHora(d)}${x.lugar ? ` · ${x.lugar}` : ""}` });
+    const tipos = Number(x.tipos) || 0, vendidas = Number(x.vendidas) || 0, impresas = Number(x.talonario) || 0;
+    const caja = Object.assign(document.createElement("span"), { className: "sub" + (tipos ? " caja" : "") });
+    caja.textContent = !tipos ? (x.pasado ? "Sin entradas" : "Sin entradas todavía")
+      : [`${fmtNum(vendidas)} ${vendidas === 1 ? "ha entrado" : "han entrado"} · ${eurosCortos(x.importe_cent)} en caja`, impresas ? `${fmtNum(impresas)} impresas` : `${fmtNum(x.cantidad)} a la venta`].join(" · ");
+    li.append(f, nom, sub, caja);
+    if (tipos || !x.pasado) {
+      const acc = document.createElement("span"); acc.className = "acc";
+      const b = Object.assign(document.createElement("button"), { type: "button", className: "btn" + (!tipos ? " principal" : ""), textContent: tipos ? "Ver" : "Preparar" });
+      b.setAttribute("aria-label", `${tipos ? "Ver las entradas de" : "Preparar las entradas de"} ${x.nombre}`);
+      b.onclick = () => abrirHojaEntradas(x);
+      acc.appendChild(b); li.classList.add("solo-resumen"); li.appendChild(acc);
+    }
+    ul.appendChild(li);
+  }
   async function abrirHojaEntradas(e) {
     const n = negocioPromo(); if (!n) return;
-    cerrarResumen();
     const pedido = hojaAbierta = { negocio: n.id, evento: e.id, datos: null };
     const caja = $("hojaEntradas"), m = $("entMsg");
-    $("eventosInicio").hidden = true; caja.hidden = false; $("entCuerpo").hidden = true;
+    $("entInicio").hidden = true; caja.hidden = false; $("entCuerpo").hidden = true;
     $("entTitulo").textContent = `Entradas · ${e.nombre}`; $("entSub").textContent = "";
     m.className = "msg"; m.textContent = "Cargando las entradas…"; m.hidden = false;
     caja.scrollIntoView({ block: "start" }); caja.focus({ preventScroll: true });
@@ -2239,7 +2288,6 @@
   });
   async function abrirResumen(q) {
     const n = negocioPromo(); if (!n) return;
-    if (hojaAbierta) { hojaAbierta = null; $("hojaEntradas").hidden = true; }
     const pedido = { negocio: n.id, evento: q.evento || null, dia: q.dia || null };
     resumenAbierto = pedido;
     const caja = $("resumenPuerta"), m = $("resMsg");
@@ -3608,7 +3656,7 @@
   };
   $("pass").addEventListener("keydown", (ev) => { if (ev.key === "Enter") $("entrar").click(); });
   $("email").addEventListener("keydown", (ev) => { if (ev.key === "Enter") $("pass").focus(); });
-  function reiniciarPanel() { cerrarPuerta(); haySocios = false; todosNegocios = []; negocioActivoId = null; misNegociosTodos = []; guardarLocal(CLAVE_NEGOCIO_ACTIVO, null); document.body.classList.remove("eligiendo"); $("elegirNegocio").hidden = true; $("cambiarNegocio").hidden = true; document.body.classList.remove("varios-negocios"); funcionesTodas = FUNCIONES_TODAS.slice(); terminarConfiguracion(); $("btnPuerta").hidden = true; $("btnPuerta").classList.remove("principal"); $("btnEscanear").hidden = false; $("ficha").hidden = true; misNegocios = []; elegirModoLista("clientes"); $("pestanasClientes").hidden = true; pagoComprobado = false; $("avisoPago").hidden = true; document.querySelectorAll("#secciones [data-dueno]").forEach((b) => { b.hidden = true; }); verVista("clientes"); }
+  function reiniciarPanel() { cerrarPuerta(); haySocios = false; todosNegocios = []; negocioActivoId = null; misNegociosTodos = []; guardarLocal(CLAVE_NEGOCIO_ACTIVO, null); document.body.classList.remove("eligiendo"); $("elegirNegocio").hidden = true; $("cambiarNegocio").hidden = true; document.body.classList.remove("varios-negocios"); funcionesTodas = FUNCIONES_TODAS.slice(); terminarConfiguracion(); $("btnPuerta").hidden = true; $("btnPuerta").classList.remove("principal"); $("btnEscanear").hidden = false; $("ficha").hidden = true; misNegocios = []; elegirModoLista("clientes"); $("pestanasClientes").hidden = true; pagoComprobado = false; $("avisoPago").hidden = true; document.querySelectorAll("#secciones [data-dueno]").forEach((b) => { b.hidden = true; }); $("navEntradas").hidden = true; verVista("clientes"); }
   $("salir").onclick = async () => { await cerrarSesion(); reiniciarPanel(); pintar(); };
   $("salirCuenta").onclick = () => $("salir").click();
   $("verificar").onclick = verificar;

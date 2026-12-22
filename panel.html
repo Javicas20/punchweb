@@ -253,6 +253,8 @@
   .lista-eventos li.curso{border-color:var(--tinta,#1b2e27);box-shadow:0 0 0 3px rgba(27,46,39,.08)}
   .lista-eventos .ahora{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;background:var(--tinta,#1b2e27);color:#fff;font-size:11px;font-weight:600;vertical-align:1px}
   @media (max-width:430px){.lista-eventos li{grid-template-columns:auto minmax(0,1fr)}.lista-eventos .acc{grid-column:1/-1;grid-row:auto;justify-content:flex-end}}
+  .ent-partidos .sub.caja{color:var(--tinta,#1b2e27);font-weight:600}
+  .ent-sin-partidos{display:grid;gap:10px;justify-items:start}
   .pasados summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--suave);padding:6px 0}
   /* Resumen de la puerta */
   .aviso-plan{margin:0;padding:12px 14px;border-radius:14px;background:#f3f6f4;font-size:14px;color:var(--suave)}
@@ -771,6 +773,7 @@
       <button type="button" data-vista="inicio" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/></svg><span>Inicio</span></button>
       <button type="button" data-vista="clientes" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.3c2.1.7 3.5 2.8 3.5 5.7"/></svg><span id="navClientes">Clientes</span></button>
       <button type="button" data-vista="tarjeta" data-dueno hidden><svg viewBox="0 0 24 24" aria-hidden="true" id="navTarjetaIcono"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><circle cx="7.5" cy="14.5" r="1.4"/><circle cx="12" cy="14.5" r="1.4"/><circle cx="16.5" cy="14.5" r="1.4"/><path d="M6 9h6"/></svg><span id="navTarjeta">Tarjeta</span></button>
+      <button type="button" data-vista="entradas" id="navEntradas" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h14a1.5 1.5 0 0 1 1.5 1.5V10a2 2 0 0 0 0 4v2.5A1.5 1.5 0 0 1 19 18H5a1.5 1.5 0 0 1-1.5-1.5V14a2 2 0 0 0 0-4z"/><path d="M15 6.5v2M15 11v2M15 15.5v2"/></svg><span>Entradas</span></button>
       <button type="button" data-vista="plan" data-dueno hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg><span>Plan y pagos</span></button>
       <button type="button" data-vista="cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Cuenta</span></button>
     </nav>
@@ -1083,40 +1086,61 @@
           </div>
           <div class="res-tip" id="resTip" hidden></div>
         </section>
-        <section class="resumen-puerta hoja-entradas" id="hojaEntradas" aria-labelledby="entTitulo" tabindex="-1" hidden>
-          <button class="enlace-texto volver" type="button" id="entCerrar">← Volver a los eventos</button>
-          <div class="res-cab"><h3 id="entTitulo">Entradas</h3><p class="res-sub" id="entSub"></p></div>
-          <p class="msg" id="entMsg" role="status"></p>
-          <div class="ent-cuerpo" id="entCuerpo" hidden>
-            <p class="aviso-plan" id="entAviso" hidden>Las entradas de partido (talonario con QR, venta en la puerta y caja) vienen desde el plan Socios Plus (75 €). <button class="enlace-texto" type="button" id="entVerPlanes">Ver los planes</button></p>
-            <p class="ayuda" id="entVacio" hidden>Este partido no tiene entradas.</p>
-            <dl class="res-cifras" id="entCaja" hidden>
-              <div><dt>Vendidas</dt><dd class="n" id="entVendidas"></dd><dd class="d">han entrado al campo</dd></div>
-              <div><dt>En caja</dt><dd class="n" id="entImporte"></dd><dd class="d" id="entImporteSub"></dd></div>
-            </dl>
-            <ul class="ent-tipos" id="entTipos"></ul>
-            <p class="ayuda" id="entAyuda" hidden>Imprime el talonario y vende las entradas en la taquilla como siempre: cada una se escanea en la puerta y vale para este partido y una sola vez. En caja cuenta lo que ha entrado, al precio de cada entrada.</p>
-            <div class="ent-opcion" id="entOpcion" hidden>
-              <label class="casilla ancho" for="entVentaPuerta"><input id="entVentaPuerta" type="checkbox"><span>También cobramos en la misma puerta</span></label>
-              <p class="ayuda">Solo si la taquilla está en la puerta. Aparece «+1» para apuntar a quien paga allí sin entrada, aquí y en el modo puerta de tu móvil. Vale para todos los partidos.</p>
-              <p class="msg" id="entVentaPuertaMsg" role="status"></p>
-            </div>
-            <button class="btn" type="button" id="entEditarBtn" hidden>Cambiar tipos, precios y cantidades</button>
-            <form class="ent-editor" id="entEditor" novalidate hidden>
-              <h4>Qué entradas vendes en este partido</h4>
-              <p class="ent-copiar" id="entCopiar" hidden><span id="entCopiarTexto"></span> <button class="btn" type="button" id="entCopiarBtn">Copiarlas</button></p>
-              <div class="ent-filas" id="entFilas"></div>
-              <button class="btn" type="button" id="entAnadir">Añadir otro tipo</button>
-              <p class="ent-total" id="entTotal" aria-live="polite"></p>
-              <p class="ayuda">La cantidad es el tope: nunca se imprimen ni se venden más entradas de ese tipo. La zona es opcional (Tribuna, Fondo…). El cobro lo hace el club, en efectivo o por Bizum.</p>
-              <div class="botones-fila"><button class="btn principal" type="submit" id="entGuardar">Guardar las entradas</button><button class="btn" type="button" id="entCancelar" hidden>Cancelar</button></div>
-              <p class="msg" id="entMsgEditor" role="status"></p>
-            </form>
-          </div>
-        </section>
       </div>
     </section>
 
+    </div>
+
+    <!-- Entradas de partido (club de OnceMore Socios desde Socios Plus; solo el administrador) -->
+    <div class="vista vista-estrecha" id="vistaEntradas" hidden>
+      <section class="ajustes vidrio" id="entradas" aria-labelledby="tituloEntradas">
+        <div class="cab"><h2 id="tituloEntradas">Entradas de partido</h2></div>
+        <div id="entInicio">
+          <p class="ayuda">Elige un partido para poner sus entradas (tipos, zonas y precios), imprimir el talonario para la taquilla y ver la caja. En la puerta se escanean con el modo puerta, igual que los carnets.</p>
+          <p class="msg" id="entListaMsg" role="status"></p>
+          <div class="lista-regalos" id="entListas" hidden>
+            <h3>Próximos partidos</h3>
+            <ul class="lista-eventos ent-partidos" id="entProxUl"></ul>
+            <p class="ayuda" id="entSinProx" hidden>No hay ningún partido próximo.</p>
+            <details class="pasados" id="entPasados" hidden><summary>Pasados</summary><ul class="lista-eventos ent-partidos" id="entPasadosUl"></ul></details>
+          </div>
+          <div class="ent-sin-partidos" id="entSinPartidos" hidden>
+            <p class="ayuda">Todavía no hay partidos. Crea el partido en «Eventos» y vuelve aquí para preparar sus entradas.</p>
+            <button class="btn principal" type="button" id="entIrEventos">Crear un partido</button>
+          </div>
+        </div>
+          <section class="resumen-puerta hoja-entradas" id="hojaEntradas" aria-labelledby="entTitulo" tabindex="-1" hidden>
+            <button class="enlace-texto volver" type="button" id="entCerrar">← Volver a los partidos</button>
+            <div class="res-cab"><h3 id="entTitulo">Entradas</h3><p class="res-sub" id="entSub"></p></div>
+            <p class="msg" id="entMsg" role="status"></p>
+            <div class="ent-cuerpo" id="entCuerpo" hidden>
+              <p class="aviso-plan" id="entAviso" hidden>Las entradas de partido (talonario con QR, venta en la puerta y caja) vienen desde el plan Socios Plus (75 €). <button class="enlace-texto" type="button" id="entVerPlanes">Ver los planes</button></p>
+              <p class="ayuda" id="entVacio" hidden>Este partido no tiene entradas.</p>
+              <dl class="res-cifras" id="entCaja" hidden>
+                <div><dt>Vendidas</dt><dd class="n" id="entVendidas"></dd><dd class="d">han entrado al campo</dd></div>
+                <div><dt>En caja</dt><dd class="n" id="entImporte"></dd><dd class="d" id="entImporteSub"></dd></div>
+              </dl>
+              <ul class="ent-tipos" id="entTipos"></ul>
+              <p class="ayuda" id="entAyuda" hidden>Imprime el talonario y vende las entradas en la taquilla como siempre: cada una se escanea en la puerta y vale para este partido y una sola vez. En caja cuenta lo que ha entrado, al precio de cada entrada.</p>
+              <div class="ent-opcion" id="entOpcion" hidden>
+                <label class="casilla ancho" for="entVentaPuerta"><input id="entVentaPuerta" type="checkbox"><span>También cobramos en la misma puerta</span></label>
+                <p class="ayuda">Solo si la taquilla está en la puerta. Aparece «+1» para apuntar a quien paga allí sin entrada, aquí y en el modo puerta de tu móvil. Vale para todos los partidos.</p>
+                <p class="msg" id="entVentaPuertaMsg" role="status"></p>
+              </div>
+              <button class="btn" type="button" id="entEditarBtn" hidden>Cambiar tipos, precios y cantidades</button>
+              <form class="ent-editor" id="entEditor" novalidate hidden>
+                <h4>Qué entradas vendes en este partido</h4>
+                <p class="ent-copiar" id="entCopiar" hidden><span id="entCopiarTexto"></span> <button class="btn" type="button" id="entCopiarBtn">Copiarlas</button></p>
+                <div class="ent-filas" id="entFilas"></div>
+                <button class="btn" type="button" id="entAnadir">Añadir otro tipo</button>
+                <p class="ent-total" id="entTotal" aria-live="polite"></p>
+                <p class="ayuda">La cantidad es el tope: nunca se imprimen ni se venden más entradas de ese tipo. La zona es opcional (Tribuna, Fondo…). El cobro lo hace el club, en efectivo o por Bizum.</p>
+                <div class="botones-fila"><button class="btn principal" type="submit" id="entGuardar">Guardar las entradas</button><button class="btn" type="button" id="entCancelar" hidden>Cancelar</button></div>
+                <p class="msg" id="entMsgEditor" role="status"></p>
+              </form>
+            </div>
+          </section>
+      </section>
     </div>
 
     <!-- Plan y pagos (solo dueños) -->
@@ -1314,6 +1338,6 @@
   </div>
 </div>
 
-<script src="panel.js?v=73"></script>
+<script src="panel.js?v=74"></script>
 </body>
 </html>
