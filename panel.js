@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "76";
+  const VERSION = "77";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -650,7 +650,8 @@
           Object.assign(document.createElement("span"), { textContent: `${e.en_curso ? "En curso" : esHoy ? "Hoy" : masUno(diaMadridLargo(e.empieza_en))} · ${horaMadrid(e.empieza_en)}${e.lugar ? ` · ${e.lugar}` : ""}` }));
       } else ev.append(Object.assign(document.createElement("span"), { textContent: "No hay ningún partido programado. La puerta registra las entradas del día." }));
       cifra.textContent = "";
-      cifra.append(Object.assign(document.createElement("b"), { textContent: fmtNum(res.entradas) }), `${Number(res.entradas) === 1 ? "socio ha entrado" : "socios han entrado"} hoy`);
+      const conEnt = Number(res.con_entrada) || 0;
+      cifra.append(Object.assign(document.createElement("b"), { textContent: fmtNum(res.entradas) }), `${Number(res.entradas) === 1 ? "socio ha entrado" : "socios han entrado"} hoy${conEnt ? ` y ${fmtNum(conEnt)} con entrada del partido` : ""}`);
     } catch (e) {
       cifra.textContent = e.message === "pago_pendiente" ? "El club tiene un pago de OnceMore pendiente: la puerta no puede registrar entradas. Avisa al club." : "Sin conexión: puedes abrir la puerta igualmente con la lista guardada.";
     }
@@ -2312,6 +2313,8 @@
   }
   function pintarResumen(d) {
     const p = d.periodo || {}, entradas = Number(d.entradas) || 0, socios = Number(d.socios) || 0;
+    // Entradas de partido (talonario o «+1»): cuentan como gente que ha entrado, aparte de los socios
+    const conEntrada = Number(d.con_entrada) || 0, total = entradas + conEntrada;
     const esEvento = p.tipo === "evento";
     if (esEvento) {
       $("resTitulo").textContent = p.nombre;
@@ -2321,11 +2324,22 @@
       $("resSub").textContent = "Todas las entradas de ese día, haya evento o no.";
     }
     // Cifras
-    $("resEntradas").textContent = fmtNum(entradas);
-    $("resEntradasSub").textContent = socios ? `${Math.round((entradas / socios) * 100)} % de ${fmtNum(socios)} socios` : "sin socios al día";
-    $("resEntradasSub").title = socios ? `De ${fmtNum(socios)} socios al día en esa fecha` : "";
+    const pct = socios ? `${Math.round((entradas / socios) * 100)} % de ${fmtNum(socios)} socios` : "sin socios al día";
+    $("resEntradas").textContent = fmtNum(total);
+    $("resEntradasSub").textContent = conEntrada ? `${fmtNum(entradas)} ${entradas === 1 ? "socio" : "socios"} · ${fmtNum(conEntrada)} con entrada` : pct;
+    $("resEntradasSub").title = socios ? `Socios: ${pct} al día en esa fecha` : "";
+    // Caja de las entradas de partido (la taquilla no la recibe)
+    const caja = $("resCaja"); caja.textContent = ""; caja.hidden = !conEntrada;
+    if (conEntrada) {
+      caja.append(Object.assign(document.createElement("span"), { textContent: `${fmtNum(conEntrada)} ${conEntrada === 1 ? "persona ha entrado" : "personas han entrado"} con entrada del partido${d.caja_cent != null ? ` · ${eurosCortos(d.caja_cent)} en caja` : ""}` }));
+      if (esEvento && misNegocios.length && !$("navEntradas").hidden) {
+        const b = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: "Ver las entradas" });
+        b.onclick = () => { verVista("entradas"); abrirHojaEntradas({ id: p.id, nombre: p.nombre }); };
+        caja.appendChild(b);
+      }
+    }
     $("resPrimera").textContent = fmtNum(d.primera_vez);
-    const franjas = (d.franjas || []).map((f) => ({ t: Date.parse(f.t), n: Number(f.n) }));
+    const franjas = (d.franjas || []).map((f) => ({ t: Date.parse(f.t), s: Number(f.n) || 0, e: Number(f.e) || 0 })).map((f) => Object.assign(f, { n: f.s + f.e }));
     const punta = franjas.reduce((a, f) => (!a || f.n > a.n ? f : a), null);
     $("resPunta").textContent = punta ? horaMadrid(punta.t) : "—";
     $("resPuntaSub").textContent = punta ? `${fmtNum(punta.n)} en 15 min` : "nadie entró";
@@ -2337,16 +2351,16 @@
     const g = $("resFranjas"); g.textContent = "";
     const tabla = $("resTablaFranjas"); tabla.textContent = "";
     if (franjas.length) {
-      const Q = 15 * 60000, porT = new Map(franjas.map((f) => [f.t, f.n]));
+      const Q = 15 * 60000, porT = new Map(franjas.map((f) => [f.t, f]));
       let desde = franjas[0].t - Q, hasta = franjas[franjas.length - 1].t + Q;
       const inicio = esEvento ? Math.floor(Date.parse(p.empieza_en) / Q) * Q : null;
       if (inicio !== null) { desde = Math.min(desde, inicio - Q); hasta = Math.max(hasta, inicio); }
       while ((hasta - desde) / Q > 95) desde += Q;
-      const cols = []; for (let t = desde; t <= hasta; t += Q) cols.push({ t, n: porT.get(t) || 0 });
+      const cols = []; for (let t = desde; t <= hasta; t += Q) { const f = porT.get(t); cols.push({ t, n: f ? f.n : 0, s: f ? f.s : 0, e: f ? f.e : 0 }); }
       const max = Math.max(1, ...cols.map((c) => c.n));
       cols.forEach((c, i) => {
         const fin = horaMadrid(c.t + Q), ini = horaMadrid(c.t);
-        const col = barra(g, c.n, max, `${ini}–${fin}: ${fmtNum(c.n)} ${c.n === 1 ? "entrada" : "entradas"}`);
+        const col = barra(g, c.n, max, `${ini}–${fin}: ${fmtNum(c.n)} ${c.n === 1 ? "entrada" : "entradas"}${c.e ? ` (${fmtNum(c.s)} ${c.s === 1 ? "socio" : "socios"}, ${fmtNum(c.e)} con entrada)` : ""}`);
         if (!c.n) col.classList.add("cero");
         if (punta && c.t === punta.t) { col.classList.add("destaca"); etiquetaValor(col, c.n, max); }
         // Hora debajo de cada hora en punto (y en la primera columna)
@@ -2390,6 +2404,7 @@
     const evo = d.evolucion || [], ge = $("resEvolucion"), te = $("resTablaEvo"); ge.textContent = ""; te.textContent = "";
     $("resEvoTitulo").textContent = esEvento ? "Este evento y los anteriores" : "Los últimos 14 días";
     $("resTablaEvoCol").textContent = esEvento ? "Evento" : "Día";
+    evo.forEach((x) => { x.n = (Number(x.n) || 0) + (Number(x.e) || 0); });   // socios + entradas de partido
     const maxE = Math.max(1, ...evo.map((x) => Number(x.n)));
     evo.forEach((x, i) => {
       const nombre = esEvento ? `${x.nombre} (${diaCorto(x.cuando)})` : masUno(diaMadridLargo(x.cuando + "T12:00:00Z"));
