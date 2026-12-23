@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "81";
+  const VERSION = "83";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -700,8 +700,8 @@
   const PLANES_LINEA = { fidelizacion: ["semilla", "tallo", "brote", "raiz"], socios: ["socios_base", "socios_medio", "socios_plus", "socios_pro"] };
   const NOMBRE_LINEA = { fidelizacion: "OnceMore Fidelización", socios: "OnceMore Socios" };
   const lineaDe = (n) => (n && n.linea) || (PLANES_LINEA.socios.includes(n && n.plan) ? "socios" : "fidelizacion");
-  // Entradas de partido: desde Socios Plus (75 €) y en la prueba gratis
-  const PLANES_ENTRADAS = ["gratis", "socios_plus", "socios_pro"];
+  // Entradas de partido: desde el plan Socios (55 €) y en la prueba gratis
+  const PLANES_ENTRADAS = ["gratis", "socios_medio", "socios_plus", "socios_pro"];
   const planConEntradas = (n) => !!n && lineaDe(n) === "socios" && PLANES_ENTRADAS.includes(n.plan);
   // El modo puerta (y su resumen) es de OnceMore Socios, también en su prueba gratis; la base de datos lo exige también
   // (un negocio guardado sin la línea, de antes del cambio, lo decide el servidor)
@@ -761,7 +761,7 @@
   // Pago anual: 12 meses por el precio de 10
   const PRECIO_ANUAL = (k) => PRECIO_PLAN[k] * 10;
   const EXTRA_PLAN = { semilla: "Sellos, bonos, puntos, regalos y promociones", tallo: "Más clientes, lo mismo incluido", brote: "Con un cambio de diseño al año", raiz: "Lo mismo, para muchos más clientes",
-    socios_base: "Carnets, cuotas, puerta, eventos y promociones", socios_medio: "Lo mismo, para más socios", socios_plus: "Con taquilla y entradas, y un cambio de diseño al año", socios_pro: "Lo mismo que Plus, para más socios" };
+    socios_base: "Carnets, cuotas, puerta, eventos y promociones", socios_medio: "Para más socios, con taquilla y entradas", socios_plus: "Lo mismo que Socios, con un cambio de diseño al año", socios_pro: "Lo mismo que Plus, para más socios" };
   const EXTRA_GRATIS = { fidelizacion: "Para probar, sin modo puerta", socios: "Para probar, con modo puerta" };
   const stripeActivo = {}, stripePlanes = {};
   let periodoPago = "mensual";
@@ -1108,7 +1108,7 @@
     $("navTarjetaIcono").innerHTML = club ? ICONO_EVENTOS : ICONO_TARJETA;
     $("tabPromoTexto").textContent = club ? "Avisos" : "Promociones";
     $("secciones").querySelector('[data-vista="inicio"]').hidden = !(club && dueno);
-    // «Entradas»: solo el administrador de un club con un plan que las incluye (Socios Plus, Pro o la prueba)
+    // «Entradas»: solo el administrador de un club con un plan que las incluye (Socios, Plus, Pro o la prueba)
     $("navEntradas").hidden = !(club && dueno && planConEntradas(activo));
     if (vistaActual === "entradas" && $("navEntradas").hidden) verVista("tarjeta");
     $("btnAltaSocio").hidden = !(dueno && f.includes("socios"));
@@ -1938,11 +1938,11 @@
   }
 
   // ── Entradas de partido: tipos con precio y cantidad, venta en taquilla con ticket, «+1» en la puerta y caja ──
-  // Solo el dueño (los eventos solo los ve el dueño). Desde Socios Plus (75 €) y en la prueba gratis.
+  // Solo el dueño (los eventos solo los ve el dueño). Desde el plan Socios (55 €) y en la prueba gratis.
   const eurosCortos = (c) => euros(c).replace(",00 €", " €");
   const TEXTO_ENTRADAS = {
     no_autorizado: "Solo el administrador del club puede hacer esto.",
-    plan_sin_entradas: "Las entradas de partido vienen desde el plan Socios Plus (75 €). El administrador del club puede cambiarlo en «Plan y pagos».",
+    plan_sin_entradas: "Las entradas de partido vienen desde el plan Socios (55 €). El administrador del club puede cambiarlo en «Plan y pagos».",
     sin_cupo: "Ya están todas las entradas de ese tipo. Sube la cantidad en «Cambiar tipos, precios y cantidades» si quieres vender más.",
     evento_pasado: "Ese partido ya ha terminado: no se pueden sacar más entradas.",
     evento_anulado: "Ese evento está anulado.",
@@ -2321,11 +2321,14 @@
       while ((hasta - desde) / Q > 95) desde += Q;
       const cols = []; for (let t = desde; t <= hasta; t += Q) { const f = porT.get(t); cols.push({ t, n: f ? f.n : 0, s: f ? f.s : 0, e: f ? f.e : 0 }); }
       const max = Math.max(1, ...cols.map((c) => c.n));
+      // Número encima de cada barra con gente si caben (unos 17 px por columna); si no, solo en la hora punta
+      const todas = ($("resumenPuerta").clientWidth || 320) / cols.length >= 17;
       cols.forEach((c, i) => {
         const fin = horaMadrid(c.t + Q), ini = horaMadrid(c.t);
         const col = barra(g, c.n, max, `${ini}–${fin}: ${fmtNum(c.n)} ${c.n === 1 ? "entrada" : "entradas"}${c.e ? ` (${fmtNum(c.s)} ${c.s === 1 ? "socio" : "socios"}, ${fmtNum(c.e)} con entrada)` : ""}`);
         if (!c.n) col.classList.add("cero");
         if (punta && c.t === punta.t) { col.classList.add("destaca"); etiquetaValor(col, c.n, max); }
+        else if (c.n && todas) etiquetaValor(col, c.n, max);
         // Hora debajo de cada hora en punto (y en la primera columna)
         const mins = Number(new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", minute: "2-digit" }).format(new Date(c.t)));
         const cada = cols.length > 40 ? 2 : 1, hora = Number(ini.slice(0, 2));

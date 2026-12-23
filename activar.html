@@ -317,7 +317,7 @@
       datos = d;
       $("negocio").textContent = d.negocio; $("email").textContent = d.email; $("usuario").value = d.email;
       if (d.rol === "admin") $("intro").textContent = "Vas a administrar OnceMore: dar de alta negocios e invitar a sus dueños. Crea una contraseña para entrar.";
-      if (d.rol === "taquilla") { $("intro").textContent = ""; $("intro").append("Vas a llevar la puerta de ", Object.assign(document.createElement("b"), { textContent: d.negocio }), ": escanear los carnets de los socios en los partidos y eventos. Crea una contraseña para entrar."); }
+      if (d.rol === "taquilla") { $("intro").textContent = ""; $("intro").append("Vas a llevar la puerta de ", Object.assign(document.createElement("b"), { textContent: d.negocio }), ": escanear los carnets y las entradas en los partidos y eventos y, si el club tiene entradas, vender en la taquilla. Crea una contraseña para entrar."); }
       $("cargando").hidden = true; $("form").hidden = false; $("pass").focus();
     } catch { estado("Sin conexión", "No hemos podido comprobar tu invitación. Revisa internet y vuelve a abrir el enlace.", false, "Reintentar"); $("estadoBoton").href = `${location.pathname}?i=${token}`; }
   })();
