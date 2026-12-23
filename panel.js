@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "77";
+  const VERSION = "78";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -638,6 +638,7 @@
     $("taqDia").textContent = masUno(diaMadridLargo(new Date().toISOString()));
     if (!planConPuerta(n)) { ev.textContent = ""; cifra.textContent = MSG_PLAN_PUERTA; $("taqAbrir").disabled = true; return; }
     $("taqAbrir").disabled = false;
+    cargarTaquilla(n, "taquilla");
     try {
       const [eventos, res] = await Promise.all([rpcDatos("eventos_negocio", { p_negocio: n.id }), rpcDatos("resumen_puerta", { p_negocio: n.id })]);
       if (negocioActivoId !== n.id) return;
@@ -1969,6 +1970,7 @@
   async function pintarPartidosEntradas() {
     const n = negocioPromo(); if (!n) return;
     if (hojaAbierta && hojaAbierta.negocio !== n.id) cerrarHojaEntradas();
+    cargarTaquilla(n, "admin");
     const m = $("entListaMsg");
     if ($("entListas").hidden && $("entSinPartidos").hidden) { m.className = "msg"; m.textContent = "Cargando los partidos…"; }
     try {
@@ -2051,11 +2053,12 @@
       const partes = [`${fmtNum(x.cantidad)} en total`];
       if (x.talonario) partes.push(`${fmtNum(x.talonario)} impresas, ${fmtNum(x.talonario_entradas)} han entrado`);
       if (x.puerta) partes.push(`${fmtNum(x.puerta)} vendida${x.puerta === 1 ? "" : "s"} en la puerta`);
+      if (x.taquilla) partes.push(`${fmtNum(x.taquilla)} en taquilla, ${fmtNum(x.taquilla_entradas)} han entrado`);
       partes.push(`quedan ${fmtNum(x.quedan)}`);
       const cuenta = Object.assign(document.createElement("p"), { className: "ent-cuenta", textContent: partes.join(" · ") });
       const barra = Object.assign(document.createElement("div"), { className: "ent-barra" });
       barra.setAttribute("aria-hidden", "true");
-      const usadas = Number(x.vendidas) || 0, impresas = (Number(x.talonario) || 0) - (Number(x.talonario_entradas) || 0);
+      const usadas = Number(x.vendidas) || 0, impresas = (Number(x.talonario) || 0) - (Number(x.talonario_entradas) || 0) + (Number(x.taquilla) || 0) - (Number(x.taquilla_entradas) || 0);
       barra.append(Object.assign(document.createElement("i"), { className: "usadas" }), Object.assign(document.createElement("i"), { className: "impresas" }));
       barra.children[0].style.width = `${Math.min(100, usadas / x.cantidad * 100)}%`;
       barra.children[1].style.width = `${Math.min(100, impresas / x.cantidad * 100)}%`;
@@ -2116,7 +2119,7 @@
     campo("e-cant", "Cantidad", { type: "number", min: 1, max: 20000, step: 1, inputMode: "numeric", placeholder: "200" }, x ? x.cantidad : "").dataset.c = "cantidad";
     const q = Object.assign(document.createElement("button"), { type: "button", className: "btn peligro e-quitar", textContent: "Quitar" });
     q.setAttribute("aria-label", `Quitar el tipo ${n}`);
-    if (x && (x.talonario || x.puerta)) { q.disabled = true; q.title = "Ya hay entradas de este tipo"; }
+    if (x && (x.talonario || x.puerta || x.taquilla)) { q.disabled = true; q.title = "Ya hay entradas de este tipo"; }
     q.onclick = () => { f.remove(); renumerarEditor(); totalEditor(); const u = filasEditor().pop(); (u ? u.querySelector("input") : $("entAnadir")).focus(); };
     f.appendChild(q);
     $("entFilas").appendChild(f);
@@ -2602,6 +2605,183 @@
   const usuarioActual = () => { try { return JSON.parse(atob(sesion.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub || null; } catch { return null; } };
   const leerLocal = (clave, defecto) => { try { const v = JSON.parse(localStorage.getItem(clave) || "null"); return v == null ? defecto : v; } catch { return defecto; } };
   const guardarLocal = (clave, valor) => { try { if (valor == null) localStorage.removeItem(clave); else localStorage.setItem(clave, JSON.stringify(valor)); } catch {} };
+
+  // ── Taquilla: venta con número y entrada impresa con QR ─────────────────
+  // Se vende para el partido en curso. La entrada lleva el número (4 cifras) y un QR con ese número y el partido;
+  // en la puerta se escanea (o se teclea el número) y entra el grupo entero. OnceMore no cobra: el club cobra como siempre.
+  const taq = { datos: null, negocio: null, marcado: new Map(), ultima: null };
+  const TEXTO_TAQUILLA = {
+    otro_evento: "El partido ya no está en curso. Recarga la página.",
+    sin_cupo: "No quedan tantas entradas de ese tipo.",
+    demasiadas_entradas: "Como mucho 50 entradas en una misma venta.",
+    sin_numeros: "No quedan números libres para este partido.",
+    venta_usada: "No se puede anular: ya han entrado con esa entrada.",
+    anular_solo_admin: "Pasados 30 minutos, solo el administrador del club puede anularla.",
+    venta_anulada: "Esa venta ya estaba anulada.",
+    venta_no_encontrada: "No se encuentra esa venta.",
+  };
+  const textoTaquilla = (e) => TEXTO_TAQUILLA[e && e.message] || textoEntradas(e);
+  const papelTicket = () => (String(leerLocal("punch-papel-ticket", "80")) === "58" ? "58" : "80");
+  const urlEntradaTaquilla = (codigo, evento) => `https://www.oncemore.es/entrada.html?v=${codigo}&e=${evento}`;
+  // Ticket de taquilla en el QR: https://www.oncemore.es/entrada.html?v=<4 cifras>&e=<partido>
+  const ventaDeTexto = (texto) => {
+    try {
+      const u = new URL(texto.trim()); if (!/\/entrada(\.html)?$/.test(u.pathname)) return null;
+      const v = u.searchParams.get("v") || "", e = u.searchParams.get("e") || "";
+      return /^\d{4}$/.test(v) && /^\d{1,18}$/.test(e) ? { codigo: v, evento: Number(e) } : null;
+    } catch { return null; }
+  };
+
+  // donde: "admin" (arriba de la sección Entradas) o "taquilla" (pantalla de la cuenta de taquilla); sin él, solo recarga
+  async function cargarTaquilla(n, donde) {
+    const s = $("taqVenta");
+    if (donde === "admin") $("vistaEntradas").insertBefore(s, $("entradas"));
+    else if (donde === "taquilla") $("vistaTaquilla").appendChild(s);
+    if (!n || !planConEntradas(n)) { s.hidden = true; taq.datos = null; return; }
+    try {
+      const d = await rpcDatos("taquilla_hoy", { p_negocio: n.id });
+      if (negocioActivoId && negocioActivoId !== n.id) return;
+      if (!d.evento || !d.tipos.length) { s.hidden = true; taq.datos = null; return; }
+      if (!taq.datos || taq.datos.evento.id !== d.evento.id || (taq.negocio && taq.negocio.id !== n.id)) { taq.marcado.clear(); taq.ultima = null; }
+      taq.datos = d; taq.negocio = n; s.hidden = false;
+      pintarVentaTaquilla();
+    } catch (e) {
+      if (!taq.datos) s.hidden = true;
+      else { $("taqVMsg").className = "msg error"; $("taqVMsg").textContent = e.message === "red" ? "Sin conexión: la taquilla necesita internet para vender." : textoTaquilla(e); }
+    }
+  }
+  function pintarVentaTaquilla() {
+    const d = taq.datos; if (!d) return;
+    $("taqVEvento").textContent = `${d.evento.nombre} · ${horaMadrid(d.evento.empieza_en)}`;
+    const ul = $("taqVTipos"); ul.textContent = "";
+    let personas = 0, importe = 0;
+    for (const t of d.tipos) {
+      const k = taq.marcado.get(t.id) || 0, quedan = Number(t.quedan) || 0, etiqueta = [t.nombre, t.zona].filter(Boolean).join(" · ");
+      personas += k; importe += k * t.precio_cent;
+      const li = document.createElement("li"); if (k) li.className = "marcado";
+      const nom = Object.assign(document.createElement("span"), { className: "t-nom" });
+      nom.append(Object.assign(document.createElement("b"), { textContent: etiqueta }),
+        Object.assign(document.createElement("span"), { textContent: `${eurosCortos(t.precio_cent)} · ${quedan ? `quedan ${fmtNum(quedan)}` : "agotadas"}` }));
+      const paso = Object.assign(document.createElement("span"), { className: "taq-paso" });
+      const menos = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: "−", disabled: !k });
+      const mas = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: "+", disabled: k >= quedan || personas >= 50 });
+      menos.setAttribute("aria-label", `Una ${etiqueta} menos`); mas.setAttribute("aria-label", `Una ${etiqueta} más`);
+      const out = Object.assign(document.createElement("output"), { textContent: String(k) }); out.setAttribute("aria-label", `${k} de ${etiqueta}`);
+      menos.onclick = () => cambiarTaquilla(t.id, -1, "menos"); mas.onclick = () => cambiarTaquilla(t.id, 1, "mas");
+      menos.dataset.tipo = mas.dataset.tipo = t.id; menos.dataset.lado = "menos"; mas.dataset.lado = "mas";
+      paso.append(menos, out, mas); li.append(nom, paso); ul.appendChild(li);
+    }
+    $("taqVTotal").textContent = personas ? `${fmtNum(personas)} ${personas === 1 ? "entrada" : "entradas"} · ${euros(importe)}` : "Nada marcado";
+    $("taqVVender").disabled = !personas; $("taqVBorrar").hidden = !personas;
+    const u = taq.ultima; $("taqVUltima").hidden = !u;
+    if (u) {
+      $("taqVNum").textContent = u.codigo;
+      $("taqVUltimaTxt").textContent = `${u.resumen} · ${euros(u.total_cent)} · ${u.personas === 1 ? "entra 1 persona" : `entran ${u.personas} personas`}`;
+    }
+    // Ventas del partido (la cuenta de taquilla solo ve las suyas)
+    const c = d.caja || {};
+    $("taqVCaja").textContent = `${d.todas ? "" : "Tuyas: "}${fmtNum(c.ventas || 0)} · ${euros(c.total_cent || 0)}`;
+    const lista = $("taqVLista"); lista.textContent = "";
+    if (!d.ventas.length) lista.appendChild(Object.assign(document.createElement("li"), { className: "vacio", textContent: "Todavía no hay ventas." }));
+    for (const v of d.ventas) {
+      const li = document.createElement("li"); if (v.anulada) li.className = "anulada";
+      const txt = Object.assign(document.createElement("span"), { className: "v-txt" });
+      const estado = v.anulada ? "anulada" : v.entraron >= v.personas ? `entró a las ${horaMadrid(v.entrada_en)}`
+        : v.entraron ? `han entrado ${v.entraron} de ${v.personas}` : "sin usar";
+      txt.append(Object.assign(document.createElement("span"), { textContent: v.resumen }),
+        Object.assign(document.createElement("small"), { textContent: `${horaMadrid(v.creado_en)} · ${euros(v.total_cent)} · ${estado}` }));
+      const acc = Object.assign(document.createElement("span"), { className: "v-acc" });
+      if (!v.anulada && !v.entraron) {
+        const r = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: "Imprimir" });
+        r.setAttribute("aria-label", `Volver a imprimir la entrada ${v.codigo}`); r.onclick = () => imprimirTicket(v);
+        acc.appendChild(r);
+        if (d.todas || (v.mia && Date.now() - Date.parse(v.creado_en) < 30 * 60000)) {
+          const a = Object.assign(document.createElement("button"), { type: "button", className: "btn peligro", textContent: "Anular" });
+          a.setAttribute("aria-label", `Anular la venta ${v.codigo}`); a.onclick = () => anularVentaTaquilla(v, a);
+          acc.appendChild(a);
+        }
+      }
+      li.append(Object.assign(document.createElement("b"), { textContent: v.codigo }), txt, acc);
+      lista.appendChild(li);
+    }
+  }
+  function cambiarTaquilla(tipo, delta, lado) {
+    const t = taq.datos && taq.datos.tipos.find((x) => x.id === tipo); if (!t) return;
+    const k = Math.max(0, Math.min(Number(t.quedan) || 0, (taq.marcado.get(tipo) || 0) + delta));
+    if (k) taq.marcado.set(tipo, k); else taq.marcado.delete(tipo);
+    $("taqVMsg").textContent = "";
+    pintarVentaTaquilla();
+    // El foco se queda en el mismo botón (o en el otro si este se ha desactivado)
+    const b = $("taqVTipos").querySelector(`button[data-tipo="${tipo}"][data-lado="${lado}"]`);
+    const otro = $("taqVTipos").querySelector(`button[data-tipo="${tipo}"][data-lado="${lado === "mas" ? "menos" : "mas"}"]`);
+    ((b && !b.disabled) ? b : otro || $("taqVVender")).focus();
+  }
+  $("taqVBorrar").addEventListener("click", () => { taq.marcado.clear(); $("taqVMsg").textContent = ""; pintarVentaTaquilla(); $("taqVTipos").querySelector("button:not([disabled])")?.focus(); });
+  $("taqVVender").addEventListener("click", async () => {
+    const d = taq.datos, n = taq.negocio; if (!d || !n) return;
+    const lineas = Array.from(taq.marcado, ([tipo, k]) => ({ tipo, n: k })).filter((x) => x.n > 0);
+    if (!lineas.length) return;
+    const b = $("taqVVender"), m = $("taqVMsg");
+    b.disabled = true; m.className = "msg"; m.textContent = "Preparando la entrada…";
+    try {
+      const [v] = await Promise.all([rpcDatos("vender_taquilla", { p_negocio: n.id, p_evento: d.evento.id, p_lineas: lineas }), cargarQRLib()]);
+      taq.marcado.clear(); taq.ultima = v; m.textContent = "";
+      pintarVentaTaquilla();
+      await imprimirTicket(v);
+      cargarTaquilla(n);
+    } catch (e) {
+      m.className = "msg error"; m.textContent = e.message === "red" ? "Sin conexión: no se ha vendido. Vuelve a intentarlo." : textoTaquilla(e);
+      b.disabled = false;
+      if (e.message === "sin_cupo") cargarTaquilla(n);
+    }
+  });
+  $("taqVReimprimir").addEventListener("click", () => { if (taq.ultima) imprimirTicket(taq.ultima); });
+  $("taqVPapel").value = papelTicket();
+  $("taqVPapel").addEventListener("change", (e) => guardarLocal("punch-papel-ticket", e.target.value));
+  async function anularVentaTaquilla(v, boton) {
+    const n = taq.negocio; if (!n) return;
+    if (!confirm(`¿Anular la venta ${v.codigo} (${v.resumen})? La entrada impresa dejará de valer en la puerta.`)) return;
+    boton.disabled = true;
+    try {
+      await rpcDatos("anular_venta_taquilla", { p_negocio: n.id, p_venta: v.id });
+      if (taq.ultima && taq.ultima.id === v.id) taq.ultima = null;
+      $("taqVMsg").className = "msg ok"; $("taqVMsg").textContent = `Venta ${v.codigo} anulada.`;
+      await cargarTaquilla(n);
+    } catch (e) { boton.disabled = false; $("taqVMsg").className = "msg error"; $("taqVMsg").textContent = textoTaquilla(e); }
+  }
+  // Recarga la lista cada minuto mientras se ve (para ver qué ventas han entrado ya)
+  setInterval(() => { if (taq.negocio && !$("taqVenta").hidden && !document.hidden && $("taqVenta").offsetParent) cargarTaquilla(taq.negocio); }, 60000);
+
+  // Entrada impresa para la impresora de tickets (térmica de 80 o 58 mm): se imprime con el diálogo del navegador
+  async function imprimirTicket(v) {
+    const d = taq.datos, n = taq.negocio; if (!d || !n) return;
+    await cargarQRLib();
+    const papel = papelTicket(), caja = $("ticketImpresion"); caja.textContent = "";
+    const t = Object.assign(document.createElement("div"), { className: `ticket p${papel}` });
+    const ev = d.evento;
+    t.append(Object.assign(document.createElement("h1"), { textContent: n.nombre }),
+      Object.assign(document.createElement("p"), { className: "t-ev", textContent: `${ev.nombre}\n${masUno(diaMadridLargo(ev.empieza_en))} · ${horaMadrid(ev.empieza_en)}${ev.lugar ? ` · ${ev.lugar}` : ""}` }),
+      Object.assign(document.createElement("p"), { className: "t-tit", textContent: "ENTRADA" }));
+    t.querySelector(".t-ev").style.whiteSpace = "pre-line";
+    const tabla = document.createElement("table");
+    const fila = (a, b, clase) => { const tr = tabla.insertRow(); if (clase) tr.className = clase; tr.insertCell().textContent = a; tr.insertCell().textContent = b; };
+    for (const l of v.lineas || []) fila(`${l.n} × ${[l.nombre, l.zona].filter(Boolean).join(" ")}`, euros(l.n * l.precio_cent));
+    if (!(v.lineas || []).length) fila(v.resumen, "");
+    fila("Total", euros(v.total_cent), "t-tot");
+    const qr = qrcode(0, "M"); qr.addData(urlEntradaTaquilla(v.codigo, ev.id)); qr.make();
+    const img = Object.assign(document.createElement("img"), { src: qr.createDataURL(8, 0), alt: "" });
+    t.append(tabla, img,
+      Object.assign(document.createElement("p"), { className: "t-num", textContent: v.codigo }),
+      Object.assign(document.createElement("p"), { className: "t-pers", textContent: `${v.personas === 1 ? "Entra 1 persona" : `Entran ${v.personas} personas`}. Vale solo para este partido.` }),
+      Object.assign(document.createElement("p"), { className: "t-pie", textContent: `Vendida a las ${horaMadrid(v.creado_en)} · Justificante de acceso, no es factura.` }));
+    caja.appendChild(t);
+    try { await img.decode(); } catch {}
+    document.body.classList.add("imprimiendo-ticket");
+    const quitar = () => document.body.classList.remove("imprimiendo-ticket");
+    window.addEventListener("afterprint", quitar, { once: true });
+    window.print();
+    setTimeout(quitar, 1500);
+  }
   // Cola de entradas sin subir: [{ serie, cuando, negocio, usuario }]
   const pendientesPuerta = () => { const p = leerLocal(CLAVE_PUERTA, []); return Array.isArray(p) ? p : []; };
   const guardarPendientes = (p) => guardarLocal(CLAVE_PUERTA, p.length ? p : null);
@@ -2947,6 +3127,62 @@
     const p = pendientesPuerta(); p.push({ codigo, cuando, negocio: puerta.negocio.id, usuario: usuarioActual(), evento: ev.id }); guardarPendientes(p);
     return Object.assign(base, { resultado: "ok" });
   }
+  // Ticket de taquilla: por QR (con su partido) o tecleando el número. Entra el grupo entero. Necesita conexión.
+  async function procesarVentaTaquilla(codigo, evento) {
+    const yo = puerta; if (!yo || yo.ocupado) return;
+    yo.ocupado = true; textoPuerta("Comprobando la entrada…");
+    try {
+      let d;
+      try {
+        d = await rpcPuerta("puerta_venta_taquilla", { p_negocio: yo.negocio.id, p_codigo: codigo, p_evento: evento || null });
+        yo.enLinea = true;
+      } catch (e) {
+        if (e.message !== "red" && e.message !== "sin_sesion") throw e;
+        if (e.message === "sin_sesion") yo.sinSesion = true; else yo.enLinea = false;
+        if (puerta === yo) mostrarResultadoPuerta("error", "Sin conexión", `Nº ${codigo}`, "Las entradas de taquilla se comprueban con internet. Vuelve a probar cuando vuelva la red.");
+        return;
+      }
+      if (puerta !== yo) return;
+      if (d.resultado === "ok") yo.hoy += Number(d.entran) || 0;
+      pintarRespuestaVenta(d || { resultado: "no_encontrada" }, codigo);
+    } catch (e) {
+      if (puerta !== yo) return;
+      mostrarResultadoPuerta("error", "No se pudo comprobar", "", "Vuelve a escanear la entrada o escribe su número.");
+    } finally { if (puerta === yo) { yo.ocupado = false; pintarPuertaEstado(); } }
+  }
+  function pintarRespuestaVenta(d, codigo) {
+    const num = `Nº ${d.codigo || codigo}`;
+    switch (d.resultado) {
+      case "ok": {
+        const entran = Number(d.entran) || 0, antes = (Number(d.personas) || 0) - entran;
+        return mostrarResultadoPuerta("ok", entran === 1 ? "Adelante" : `Entran ${entran}`, d.resumen,
+          [num, antes > 0 ? `${antes} ya ${antes === 1 ? "había entrado" : "habían entrado"}` : "", d.evento].filter(Boolean).join(" · "));
+      }
+      case "ya_entro": return mostrarResultadoPuerta("aviso", "Esta entrada ya ha entrado", d.resumen, `${num}. Entró a las ${horaMadrid(d.entrada_en)}. Si son otras personas, es una copia de la entrada.`);
+      case "anulada": return mostrarResultadoPuerta("error", "Entrada anulada", d.resumen, `${num}. La taquilla la anuló: no vale.`);
+      case "otro_evento": return mostrarResultadoPuerta("error", "Entrada de otro partido", d.evento || "", d.evento_empieza_en ? `Es para el ${cuandoEvento(d.evento_empieza_en)}. No vale para hoy.` : "No vale para este partido.");
+      case "sin_evento": return mostrarResultadoPuerta("error", "No hay ningún partido ahora", "", "Las entradas de taquilla valen durante su partido.");
+      case "pago_pendiente": return mostrarResultadoPuerta("error", "Pago de OnceMore pendiente", "", "No se pueden registrar entradas hasta resolverlo en «Plan y pagos».");
+      case "plan_sin_puerta": return mostrarResultadoPuerta("error", "Tu plan no incluye la puerta", "", MSG_PLAN_PUERTA);
+      default: return mostrarResultadoPuerta("error", "Número no válido", num, `No es una entrada de la taquilla de hoy de ${puerta.negocio.nombre}.`);
+    }
+  }
+  function abrirNumeroPuerta(abrir) {
+    const f = $("puertaNumero"); f.hidden = !abrir;
+    $("puertaNumeroBtn").setAttribute("aria-expanded", String(abrir));
+    if (abrir) { $("puertaVenta").hidden = true; $("puertaVender").setAttribute("aria-expanded", "false"); $("puertaNumeroIn").value = ""; $("puertaNumeroIn").focus(); }
+  }
+  $("puertaNumeroBtn").addEventListener("click", () => abrirNumeroPuerta($("puertaNumero").hidden));
+  $("puertaNumeroCerrar").addEventListener("click", () => { abrirNumeroPuerta(false); $("puertaNumeroBtn").focus(); });
+  $("puertaNumeroIn").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4); });
+  $("puertaNumero").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const v = $("puertaNumeroIn").value.trim();
+    if (!/^\d{4}$/.test(v)) { $("puertaNumeroIn").focus(); return; }
+    abrirNumeroPuerta(false);
+    await procesarVentaTaquilla(v, null);
+  });
+
   async function procesarEntradaPartido(codigo) {
     const yo = puerta;
     yo.ocupado = true; textoPuerta("Comprobando la entrada…");
@@ -2978,6 +3214,9 @@
   // Venta en la puerta («+1»): solo el dueño, con un partido en curso que tenga tipos de entrada
   async function pintarVentaPuerta() {
     const yo = puerta, b = $("puertaVender");
+    // «Número»: para teclear la entrada de taquilla si su QR no se lee (cualquier cuenta de la puerta)
+    $("puertaNumeroBtn").hidden = !(yo && yo.negocio && planConEntradas(yo.negocio) && eventoActivo());
+    if ($("puertaNumeroBtn").hidden) abrirNumeroPuerta(false);
     if (!yo || !yo.negocio) { b.hidden = true; return; }
     const ev = eventoActivo(), dueno = misNegocios.find((x) => x.id === yo.negocio.id);
     if (!ev || !dueno || !planConEntradas(dueno) || !yo.enLinea) { b.hidden = true; $("puertaVenta").hidden = true; return; }
@@ -3052,16 +3291,18 @@
       const paso = async () => {
         if (puerta !== yo || yo.vuelta !== vuelta) return;
         // Con la venta en la puerta abierta no se lee nada: el dueño está cobrando
-        if (!yo.ocupado && !yo.resultadoVisible && $("puertaVenta").hidden && v.readyState >= 2 && v.videoWidth) {
+        if (!yo.ocupado && !yo.resultadoVisible && $("puertaVenta").hidden && $("puertaNumero").hidden && v.readyState >= 2 && v.videoWidth) {
           const texto = await yo.leerQR(v);
           if (puerta === yo && texto) {
             const serie = serieDeTexto(texto), codigo = serie ? null : codigoEntradaDeTexto(texto), ahora = Date.now();
+            const venta = serie || codigo ? null : ventaDeTexto(texto);
             // El mismo carnet sigue delante de la cámara: no se vuelve a leer en unos segundos
             const clave = serie || codigo || texto;
             if (!(clave === yo.ultima && ahora - yo.ultimaEn < 4000)) {
               yo.ultima = clave; yo.ultimaEn = ahora;
               if (serie) await procesarCarnet(serie);
               else if (codigo) await procesarEntradaPartido(codigo);
+              else if (venta) await procesarVentaTaquilla(venta.codigo, venta.evento);
               else mostrarResultadoPuerta("error", "Ese QR no es un carnet ni una entrada", "", "Pide el carnet del móvil (Apple Wallet o Google Wallet) o la entrada del partido.");
             }
           }
@@ -3671,7 +3912,7 @@
   };
   $("pass").addEventListener("keydown", (ev) => { if (ev.key === "Enter") $("entrar").click(); });
   $("email").addEventListener("keydown", (ev) => { if (ev.key === "Enter") $("pass").focus(); });
-  function reiniciarPanel() { cerrarPuerta(); haySocios = false; todosNegocios = []; negocioActivoId = null; misNegociosTodos = []; guardarLocal(CLAVE_NEGOCIO_ACTIVO, null); document.body.classList.remove("eligiendo"); $("elegirNegocio").hidden = true; $("cambiarNegocio").hidden = true; document.body.classList.remove("varios-negocios"); funcionesTodas = FUNCIONES_TODAS.slice(); terminarConfiguracion(); $("btnPuerta").hidden = true; $("btnPuerta").classList.remove("principal"); $("btnEscanear").hidden = false; $("ficha").hidden = true; misNegocios = []; elegirModoLista("clientes"); $("pestanasClientes").hidden = true; pagoComprobado = false; $("avisoPago").hidden = true; document.querySelectorAll("#secciones [data-dueno]").forEach((b) => { b.hidden = true; }); $("navEntradas").hidden = true; verVista("clientes"); }
+  function reiniciarPanel() { cerrarPuerta(); haySocios = false; todosNegocios = []; negocioActivoId = null; misNegociosTodos = []; guardarLocal(CLAVE_NEGOCIO_ACTIVO, null); document.body.classList.remove("eligiendo"); $("elegirNegocio").hidden = true; $("cambiarNegocio").hidden = true; document.body.classList.remove("varios-negocios"); funcionesTodas = FUNCIONES_TODAS.slice(); terminarConfiguracion(); $("btnPuerta").hidden = true; $("btnPuerta").classList.remove("principal"); $("btnEscanear").hidden = false; $("ficha").hidden = true; misNegocios = []; elegirModoLista("clientes"); $("pestanasClientes").hidden = true; pagoComprobado = false; $("avisoPago").hidden = true; document.querySelectorAll("#secciones [data-dueno]").forEach((b) => { b.hidden = true; }); $("navEntradas").hidden = true; $("taqVenta").hidden = true; taq.datos = null; taq.negocio = null; taq.ultima = null; taq.marcado.clear(); verVista("clientes"); }
   $("salir").onclick = async () => { await cerrarSesion(); reiniciarPanel(); pintar(); };
   $("salirCuenta").onclick = () => $("salir").click();
   $("verificar").onclick = verificar;

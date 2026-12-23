@@ -256,6 +256,62 @@
   .ent-partidos .sub.caja{color:var(--tinta,#1b2e27);font-weight:600}
   .res-caja{margin:0;padding:11px 14px;border-radius:14px;background:#eef3f0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;font-weight:600;font-size:14.5px}
   .res-caja .btn{padding:8px 13px;font-size:14px;border-radius:11px}
+  /* Taquilla */
+  .taq-tipos{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .taq-tipos li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(29,42,36,.05)}
+  .taq-tipos li.marcado{background:#e3eee8;box-shadow:inset 0 0 0 2px #557b6b}
+  .taq-tipos .t-nom{display:grid;min-width:0}
+  .taq-tipos .t-nom b{font-size:1.05rem}
+  .taq-tipos .t-nom span{font-size:.86rem;color:var(--suave,#5b6b63)}
+  .taq-paso{display:flex;align-items:center;gap:6px}
+  .taq-paso .btn{width:48px;height:48px;padding:0;font-size:1.35rem;font-weight:700;border-radius:12px}
+  .taq-paso output{min-width:2.2ch;text-align:center;font-size:1.3rem;font-weight:700;font-variant-numeric:tabular-nums}
+  .taq-pie{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:4px}
+  .taq-total{margin:0;flex:1 1 12rem;font-weight:600;font-size:1.05rem}
+  .taq-pie .btn.principal{padding:14px 20px;font-size:1.02rem}
+  .taq-ultima{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 16px;padding:14px 16px;border-radius:16px;background:#1f2a24;color:#fff}
+  .taq-ultima div{display:grid}
+  .taq-ultima div span{font-size:.8rem;opacity:.75}
+  .taq-ultima b{font-size:2.4rem;line-height:1;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+  .taq-ultima p{margin:0;font-size:.95rem}
+  .taq-ultima .btn{background:rgba(255,255,255,.12);color:#fff;border-color:transparent}
+  @media (max-width:560px){.taq-ultima{grid-template-columns:auto minmax(0,1fr)}.taq-ultima .btn{grid-column:1/-1}}
+  .taq-ventas summary{cursor:pointer;display:flex;justify-content:space-between;gap:10px;font-weight:600;padding:6px 0}
+  .taq-ventas ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+  .taq-ventas li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:8px 10px;border-radius:12px;background:rgba(29,42,36,.05);font-size:.92rem}
+  .taq-ventas li > b{font-size:1.1rem;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+  .taq-ventas li .v-txt{display:grid;min-width:0}
+  .taq-ventas li .v-txt small{color:var(--suave,#5b6b63)}
+  .taq-ventas li.anulada{opacity:.55}
+  .taq-ventas li.anulada > b{text-decoration:line-through}
+  .taq-ventas li .v-acc{display:flex;gap:6px}
+  .taq-ventas li .btn{padding:7px 11px;font-size:13.5px;border-radius:10px}
+  .taq-ventas .vacio{background:none;display:block;color:var(--suave,#5b6b63)}
+  .taq-papel{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--suave,#5b6b63)}
+  .taq-papel select{width:auto;padding:6px 8px}
+  .puerta-numero .numero-fila{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .puerta-numero input{font-size:2rem;text-align:center;letter-spacing:.3em;font-variant-numeric:tabular-nums;padding:10px}
+  #ticketImpresion{display:none}
+  @page ticket{margin:0}
+  @media print{
+    body.imprimiendo-ticket > *:not(#ticketImpresion){display:none !important}
+    body.imprimiendo-ticket{background:#fff !important}
+    body.imprimiendo-ticket #ticketImpresion{display:block;page:ticket}
+  }
+  .ticket{width:72mm;margin:0 auto;padding:3mm 0 6mm;color:#000;background:#fff;font:11pt/1.3 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;text-align:center}
+  .ticket.p58{width:48mm;font-size:9.5pt}
+  .ticket h1{font-size:1.25em;margin:0 0 1mm}
+  .ticket .t-ev{margin:0 0 3mm}
+  .ticket .t-tit{margin:0;padding:1.5mm 0;border-top:1.5px solid #000;border-bottom:1.5px solid #000;font-weight:700;letter-spacing:.2em}
+  .ticket table{width:100%;border-collapse:collapse;margin:2mm 0;text-align:left}
+  .ticket td{padding:.6mm 0;vertical-align:top}
+  .ticket td:last-child{text-align:right;white-space:nowrap;padding-left:2mm}
+  .ticket tr.t-tot td{border-top:1px dashed #000;padding-top:1.2mm;font-weight:700}
+  .ticket img{display:block;width:46mm;height:46mm;margin:2mm auto 1mm;image-rendering:pixelated}
+  .ticket.p58 img{width:38mm;height:38mm}
+  .ticket .t-num{font-size:2.2em;font-weight:800;letter-spacing:.12em;margin:0}
+  .ticket .t-pers{margin:1mm 0 2mm;font-weight:600}
+  .ticket .t-pie{margin:0;font-size:.78em}
   .ent-sin-partidos{display:grid;gap:10px;justify-items:start}
   .pasados summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--suave);padding:6px 0}
   /* Resumen de la puerta */
@@ -825,7 +881,7 @@
           Abrir la puerta
         </button>
         <p class="ayuda">Escanea el carnet de cada socio. Si se va la cobertura, la puerta sigue funcionando con la lista guardada y sube las entradas sola cuando vuelve.</p>
-        <p class="ayuda">Tu cuenta es de taquilla: solo da acceso a la puerta. Para cualquier otra cosa, habla con el club.</p>
+        <p class="ayuda">Tu cuenta es de taquilla: da acceso a la puerta y, si el club tiene entradas, a vender en la taquilla. Para cualquier otra cosa, habla con el club.</p>
       </section>
     </div>
 
@@ -1099,6 +1155,30 @@
 
     <!-- Entradas de partido (club de OnceMore Socios desde Socios Plus; solo el administrador) -->
     <div class="vista vista-estrecha" id="vistaEntradas" hidden>
+      <!-- Venta en taquilla: se mueve a la pantalla de la taquilla si la cuenta es de taquilla -->
+      <section class="ajustes vidrio taq-venta" id="taqVenta" aria-labelledby="tituloTaqVenta" hidden>
+        <div class="cab"><h2 id="tituloTaqVenta">Taquilla</h2><span class="etiqueta" id="taqVEvento"></span></div>
+        <p class="ayuda">Marca lo que compra, cobra y pulsa «Vender e imprimir». La entrada sale con un QR: en la puerta se escanea y entra el grupo entero.</p>
+        <ul class="taq-tipos" id="taqVTipos"></ul>
+        <div class="taq-pie">
+          <p class="taq-total" id="taqVTotal" role="status">Nada marcado</p>
+          <button class="btn" type="button" id="taqVBorrar" hidden>Borrar</button>
+          <button class="btn principal" type="button" id="taqVVender" disabled>Vender e imprimir</button>
+        </div>
+        <p class="msg" id="taqVMsg" role="status"></p>
+        <div class="taq-ultima" id="taqVUltima" hidden>
+          <div><span>Número</span><b id="taqVNum"></b></div>
+          <p id="taqVUltimaTxt"></p>
+          <button class="btn" type="button" id="taqVReimprimir">Volver a imprimir</button>
+        </div>
+        <details class="taq-ventas" id="taqVVentas">
+          <summary><span>Ventas de este partido</span><span id="taqVCaja"></span></summary>
+          <ul id="taqVLista"></ul>
+        </details>
+        <label class="taq-papel">Papel de la impresora
+          <select id="taqVPapel"><option value="80">80 mm</option><option value="58">58 mm</option></select>
+        </label>
+      </section>
       <section class="ajustes vidrio" id="entradas" aria-labelledby="tituloEntradas">
         <div class="cab"><h2 id="tituloEntradas">Entradas de partido</h2></div>
         <div id="entInicio">
@@ -1274,6 +1354,7 @@
   <div class="puerta-barra vidrio">
     <div><b id="puertaNegocio"></b><span id="puertaCuenta">0 entradas hoy</span></div>
     <span class="puerta-red" id="puertaRed" role="status">En línea</span>
+    <button class="btn" id="puertaNumeroBtn" type="button" aria-expanded="false" aria-controls="puertaNumero" hidden>Número</button>
     <button class="btn" id="puertaVender" type="button" aria-expanded="false" aria-controls="puertaVenta" hidden>Vender</button>
     <button class="btn" id="puertaSalir">Salir</button>
   </div>
@@ -1286,6 +1367,11 @@
     <p class="venta-total" id="puertaVentaTotal"></p>
     <p class="venta-msg" id="puertaVentaMsg" role="status"></p>
   </div>
+  <form class="puerta-venta puerta-numero vidrio" id="puertaNumero" hidden>
+    <div class="venta-cab"><label for="puertaNumeroIn"><b>Número de la entrada</b></label><button class="btn" type="button" id="puertaNumeroCerrar">Cerrar</button></div>
+    <p class="venta-ayuda">Si el QR del ticket de taquilla no se lee, escribe el número que lleva impreso.</p>
+    <div class="numero-fila"><input id="puertaNumeroIn" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="0000" required><button class="btn principal" type="submit">Comprobar</button></div>
+  </form>
   <div class="puerta-elegir vidrio" id="puertaElegir" hidden><p>¿De qué negocio es esta puerta?</p><div id="puertaElegirLista"></div></div>
   <button class="puerta-resultado" id="puertaResultado" type="button" hidden aria-live="assertive">
     <strong id="puertaTitulo"></strong>
@@ -1344,6 +1430,7 @@
   </div>
 </div>
 
-<script src="panel.js?v=77"></script>
+<div id="ticketImpresion" aria-hidden="true"></div>
+<script src="panel.js?v=78"></script>
 </body>
 </html>
