@@ -768,6 +768,63 @@
     #vistaClientes > section.gestion{grid-column:3;grid-row:1/span 20;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
     #vistaClientes:has(> .aviso-pago:not([hidden])) > section.gestion{grid-row:2/span 20}
   }
+
+  /* ── Pantallas grandes (ordenador): todo el ancho, varias columnas y sin listas con barra propia ── */
+  @media (min-width:1200px){
+    .contenedor{max-width:1480px}
+    .vista-estrecha{max-width:none}
+    .vista-estrecha .ajustes{padding:28px 30px}
+    /* Clientes / Socios: la lista crece con la página; la ficha sigue a la vista */
+    #vistaClientes > section.clientes #lista{max-height:none;overflow:visible;padding-right:0}
+    #vistaClientes > section.clientes{position:static}
+    #vistaClientes > section.gestion{position:static;max-height:none;overflow:visible}
+    /* Inicio del club: resumen arriba; próximo evento y asistencia, uno al lado del otro */
+    #vistaInicio:not([hidden]){display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;align-items:stretch}
+    #vistaInicio > section{grid-column:1/-1}
+    #vistaInicio > section:nth-of-type(2){grid-column:1/span 5;align-content:start}
+    #vistaInicio > section:nth-of-type(3){grid-column:6/-1;align-content:start}
+    #vistaInicio .cifras{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+    /* Pantallas con texto y formulario: explicación a la izquierda, formulario a la derecha */
+    #ajustes:not([hidden]),#promociones:not([hidden]),#regalos:not([hidden]),#funciones:not([hidden]){grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:44px;align-items:start}
+    #ajustes > *,#promociones > *,#regalos > *,#funciones > *{grid-column:1}
+    #ajustes > form,#promociones > form,#regalos > form,#funciones > form{grid-column:2;grid-row:1/span 6}
+    #regalos > .lista-regalos{grid-column:1/-1;grid-row:auto}
+    #regalos > .lista-regalos ul,#eventosLista > ul,.ent-partidos{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:10px}
+    #ajustes .tipos{grid-template-columns:repeat(3,minmax(0,1fr))}
+    #promociones .vista-aviso{padding:16px 18px}
+    /* Eventos: crear a la izquierda, la lista a la derecha */
+    #socios > .cab{grid-column:1/-1}
+    #eventosInicio:not([hidden]){grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:44px;align-items:start}
+    #eventosInicio > *{grid-column:1}
+    #eventosInicio > #eventosLista{grid-column:2;grid-row:1/span 8;border-top:0;padding-top:0}
+    #eventosLista > ul{grid-template-columns:minmax(0,1fr)}
+    /* Resumen de un partido: cifras en una fila */
+    .res-cifras{grid-template-columns:repeat(4,minmax(0,1fr))}
+    /* Entradas: la taquilla y los partidos, uno al lado del otro; la hoja de un partido, a todo lo ancho */
+    #vistaEntradas:not([hidden]){display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:18px;align-items:start}
+    #vistaEntradas > section{grid-column:1/-1}
+    #vistaEntradas > #taqVenta:not([hidden]){grid-column:1}
+    #vistaEntradas:has(> #taqVenta:not([hidden])) > #entradas{grid-column:2}
+    #vistaEntradas:has(#hojaEntradas:not([hidden])) > #entradas{grid-column:1/-1;order:-1}
+    #vistaEntradas:has(#hojaEntradas:not([hidden])) > #taqVenta{grid-column:1/-1}
+    #vistaEntradas:has(> #taqVenta:not([hidden])) .ent-partidos{grid-template-columns:minmax(0,1fr)}
+    .taq-tipos{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+    .ent-tipos{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
+    /* Taquilla (cuenta de taquilla): la puerta y la venta, lado a lado */
+    #vistaTaquilla:not([hidden]){display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;align-items:start}
+    #vistaTaquilla > section{grid-column:1/-1}
+    #vistaTaquilla:has(> #taqVenta:not([hidden])) > section.taquilla{grid-column:1}
+    #vistaTaquilla > #taqVenta{grid-column:2}
+    /* Plan: el tuyo a la izquierda, los planes a la derecha */
+    #vistaPlan:not([hidden]){display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:18px;align-items:start}
+    /* Cuenta: dos columnas */
+    #vistaCuenta:not([hidden]){display:block;columns:2;column-gap:18px}
+    #vistaCuenta > *{break-inside:avoid;margin-bottom:18px}
+    #vistaCuenta > #funciones:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr)}
+    #vistaCuenta > #funciones > *,#vistaCuenta > #funciones > form{grid-column:1;grid-row:auto}
+    #vistaCuenta > #salirCuenta{column-span:all;width:auto;justify-self:center;margin:4px auto 0;display:block;min-width:340px}
+    #subTarjeta{max-width:none}
+  }
 </style>
 <link rel="stylesheet" href="tema-app.css">
 </head>
@@ -1182,7 +1239,7 @@
       <section class="ajustes vidrio" id="entradas" aria-labelledby="tituloEntradas">
         <div class="cab"><h2 id="tituloEntradas">Entradas de partido</h2></div>
         <div id="entInicio">
-          <p class="ayuda">Elige un partido para poner sus entradas (tipos, zonas y precios) y ver la caja. Durante el partido se venden en la «Taquilla», que aparece arriba: cada venta sale impresa con un QR que se escanea en la puerta, igual que los carnets.</p>
+          <p class="ayuda">Elige un partido para poner sus entradas (tipos, zonas y precios) y ver la caja. Durante el partido se venden en la «Taquilla» de esta pantalla: cada venta sale impresa con un QR que se escanea en la puerta, igual que los carnets.</p>
           <p class="msg" id="entListaMsg" role="status"></p>
           <div class="lista-regalos" id="entListas" hidden>
             <h3>Próximos partidos</h3>
@@ -1207,7 +1264,7 @@
                 <div><dt>En caja</dt><dd class="n" id="entImporte"></dd><dd class="d" id="entImporteSub"></dd></div>
               </dl>
               <ul class="ent-tipos" id="entTipos"></ul>
-              <p class="ayuda" id="entAyuda" hidden>Las entradas se venden en la «Taquilla» (arriba), desde 6 horas antes del partido. Cada venta sale impresa con un QR: vale para este partido y una sola vez, y entra el grupo entero. En caja cuenta todo lo vendido. Funciona con cualquier impresora de tickets de 80 o 58 mm.</p>
+              <p class="ayuda" id="entAyuda" hidden>Las entradas se venden en la «Taquilla» de esta pantalla, desde 6 horas antes del partido. Cada venta sale impresa con un QR: vale para este partido y una sola vez, y entra el grupo entero. En caja cuenta todo lo vendido. Funciona con cualquier impresora de tickets de 80 o 58 mm.</p>
               <div class="ent-opcion" id="entOpcion" hidden>
                 <label class="casilla ancho" for="entVentaPuerta"><input id="entVentaPuerta" type="checkbox"><span>También cobramos en la misma puerta</span></label>
                 <p class="ayuda">Solo si la taquilla está en la puerta. Aparece «+1» para apuntar a quien paga allí sin entrada, aquí y en el modo puerta de tu móvil. Vale para todos los partidos.</p>
@@ -1431,6 +1488,6 @@
 </div>
 
 <div id="ticketImpresion" aria-hidden="true"></div>
-<script src="panel.js?v=79"></script>
+<script src="panel.js?v=80"></script>
 </body>
 </html>
