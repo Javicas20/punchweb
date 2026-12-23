@@ -54,7 +54,7 @@
 
     // Índice lateral: marca el apartado que se está leyendo
     var enlaces = Array.prototype.slice.call(document.querySelectorAll(".indice a[href^='#']"));
-    if (enlaces.length && "IntersectionObserver" in window) {
+    if (enlaces.length && "IntersectionObserver" in window && !document.querySelector("[data-doc-panel]")) {
       var porId = {};
       enlaces.forEach(function (a) { porId[a.getAttribute("href").slice(1)] = a; });
       var visibles = {};
@@ -97,5 +97,76 @@
     }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", precios); else precios();
+
+  // Guía y funciones: pestañas Fidelización / Socios y, en la guía, un capítulo cada vez con «Anterior» y «Siguiente».
+  // Sin JavaScript se ve todo seguido. La dirección (#socios, #puerta…) elige la línea y el capítulo.
+  function documentacion() {
+    var pestanas = Array.prototype.slice.call(document.querySelectorAll("[data-doc-linea]"));
+    var paneles = Array.prototype.slice.call(document.querySelectorAll("[data-doc-panel]"));
+    if (!pestanas.length || !paneles.length) return;
+    document.documentElement.classList.add("doc-js");
+    var caps = function (panel) { return Array.prototype.slice.call(panel.querySelectorAll("section.cap[id]")); };
+    // Botones «Anterior» y «Siguiente» al final de cada capítulo
+    paneles.forEach(function (panel) {
+      var lista = caps(panel);
+      lista.forEach(function (c, i) {
+        var nav = document.createElement("nav"); nav.className = "cap-nav"; nav.setAttribute("aria-label", "Capítulos");
+        [[lista[i - 1], "ant", "Anterior"], [lista[i + 1], "sig", "Siguiente"]].forEach(function (x) {
+          if (!x[0]) { nav.appendChild(document.createElement("span")); return; }
+          var a = document.createElement("a"); a.href = "#" + x[0].id; a.className = x[1];
+          var t = x[0].querySelector("h2"); a.innerHTML = "<small></small><b></b>";
+          a.querySelector("small").textContent = x[2]; a.querySelector("b").textContent = t ? t.textContent : "";
+          nav.appendChild(a);
+        });
+        c.appendChild(nav);
+      });
+    });
+    function mostrar(destino, desplazar) {
+      var objetivo = destino ? document.getElementById(destino) : null;
+      var panel = null, cap = null;
+      if (objetivo) {
+        if (objetivo.hasAttribute("data-doc-panel")) panel = objetivo;
+        else { panel = objetivo.closest("[data-doc-panel]"); cap = objetivo.closest("section.cap"); }
+      }
+      if (!panel) panel = paneles[0];
+      var linea = panel.getAttribute("data-doc-panel");
+      paneles.forEach(function (p) { p.hidden = p !== panel; });
+      pestanas.forEach(function (a) { if (a.getAttribute("data-doc-linea") === linea) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+      var lista = caps(panel);
+      if (lista.length) {
+        if (!cap) cap = lista[0];
+        lista.forEach(function (c) { c.hidden = c !== cap; });
+        Array.prototype.forEach.call(panel.querySelectorAll(".indice a[href^='#']"), function (a) {
+          var si = a.getAttribute("href") === "#" + cap.id; a.classList.toggle("activo", si);
+          if (si) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+        });
+      }
+      if (desplazar) {
+        var foco = objetivo && objetivo !== cap && objetivo !== panel && !objetivo.matches("section.cap") ? objetivo : (cap || panel).querySelector("h2") || panel;
+        if (!foco.hasAttribute("tabindex")) foco.setAttribute("tabindex", "-1");
+        var arriba = foco.getBoundingClientRect().top + window.pageYOffset - 110;
+        // Con el índice al lado (ordenador), arriba de las pestañas; con el índice encima (móvil), directamente al capítulo
+        var alLado = cap && window.matchMedia("(min-width: 961px)").matches;
+        var y = objetivo && objetivo !== cap && !objetivo.hasAttribute("data-doc-panel") ? arriba
+          : alLado || !cap ? (document.querySelector(".doc-lineas") || panel).getBoundingClientRect().top + window.pageYOffset - 100
+          : cap.getBoundingClientRect().top + window.pageYOffset - 90;
+        window.scrollTo(0, Math.max(0, y));
+        try { foco.focus({ preventScroll: true }); } catch (e) { foco.focus(); }
+      }
+    }
+    pestanas.forEach(function (a) {
+      a.addEventListener("click", function (e) { e.preventDefault(); var l = a.getAttribute("data-doc-linea"); try { history.pushState(null, "", "#" + l); } catch (x) {} mostrar(l, false); });
+    });
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[href^='#']");
+      if (!a || a.hasAttribute("data-doc-linea") || a.classList.contains("saltar")) return;
+      var id = a.getAttribute("href").slice(1), el = id && document.getElementById(id);
+      if (!el || !el.closest("[data-doc-panel]")) return;
+      e.preventDefault(); try { history.pushState(null, "", "#" + id); } catch (x) {} mostrar(id, true);
+    });
+    addEventListener("popstate", function () { mostrar(location.hash.slice(1), true); });
+    mostrar(location.hash.slice(1), !!location.hash && !/^#(fidelizacion|socios)$/.test(location.hash));
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", documentacion); else documentacion();
 
 })();

@@ -258,7 +258,11 @@
   .res-caja .btn{padding:8px 13px;font-size:14px;border-radius:11px}
   /* Taquilla */
   #vistaEntradas[data-tab="taq"] > #entradas,#vistaEntradas[data-tab="partidos"] > #taqVenta{display:none}
-  .taq-cab-der{display:flex;align-items:center;gap:8px;min-width:0}
+  .taq-cab-der{display:flex;align-items:center;gap:8px;min-width:0;flex:0 1 auto}
+  .taq-cab-der .etiqueta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .taq-cab-der .btn{flex:none}
+  #taqVenta > *,#taqVenta .cab > h2{min-width:0}
+  #taqVenta .cab > h2{flex:none}
   .taq-cuerpo{display:grid;gap:14px}
   .taq-tipos{list-style:none;margin:0;padding:0;display:grid;gap:8px}
   .taq-tipos li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(29,42,36,.05)}
@@ -498,6 +502,12 @@
   .puerta-elegir{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);padding:18px;border-radius:22px;background:var(--vidrio-fuerte);display:grid;gap:10px}
   .puerta-elegir p{margin:0;font-weight:700;text-align:center}
   .puerta-elegir>div{display:grid;gap:8px;max-height:50vh;overflow:auto}
+  #puertaZonaBtn{white-space:nowrap;max-width:42vw;overflow:hidden;text-overflow:ellipsis}
+  .puerta-zona{text-align:left}
+  .puerta-zona .venta-cab{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .puerta-zona .venta-ayuda{margin:0;font-size:.88rem;opacity:.85}
+  .puerta-zona #puertaZonaLista .btn{display:grid;gap:2px;justify-items:start;text-align:left;padding:12px 14px}
+  .puerta-zona #puertaZonaLista .btn span{font-size:.82rem;font-weight:400;opacity:.8}
   #btnPuerta{margin-top:10px}
   .escaner{position:fixed;top:0;right:0;bottom:0;left:0;z-index:80;background:#000;display:flex;flex-direction:column}
   .escaner video{flex:1;width:100%;min-height:0;object-fit:cover}
@@ -976,6 +986,7 @@
           <label class="campo ancho" for="sNombre">Nombre y apellidos<input id="sNombre" maxlength="60" placeholder="Nombre del socio" autocomplete="off"></label>
           <label class="campo ancho" for="sCorreo">Correo (opcional)<input id="sCorreo" type="email" maxlength="200" placeholder="Le enviamos el carnet aquí" autocomplete="off" inputmode="email"></label>
           <label class="campo" for="sModalidad">Modalidad (opcional)<input id="sModalidad" maxlength="40" placeholder="Cuota mensual" autocomplete="off"></label>
+          <label class="campo" for="sZona">Zona (opcional)<input id="sZona" maxlength="40" placeholder="Tribuna" autocomplete="off" aria-describedby="sZonaAyuda"><span class="ayuda" id="sZonaAyuda">Solo si el campo tiene una puerta por zona. Vacía: entra por cualquier puerta.</span></label>
           <label class="campo" for="sMeses">Cuota pagada<select id="sMeses" data-hasta="sHastaCampo"><option value="1" selected>1 mes</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12">1 año</option><option value="fecha">Hasta una fecha (temporada)</option></select></label>
           <label class="campo" for="sHasta" id="sHastaCampo" hidden>Válido hasta<input id="sHasta" type="date"></label>
           <button class="btn principal ancho" type="submit" id="crearSocio">Dar de alta al socio</button>
@@ -989,13 +1000,14 @@
       </div>
 
       <div class="sub-socio" id="subLista" role="tabpanel" aria-labelledby="tabSocioLista" hidden>
-        <p class="ayuda">Pega la lista de socios (una persona por línea, con su nombre y su correo) o sube el archivo CSV que guardas desde Excel. A cada uno le llega su carnet por correo.</p>
+        <p class="ayuda">Pega la lista de socios (una persona por línea, con su nombre y su correo; si quieres, detrás la modalidad y la zona) o sube el archivo CSV que guardas desde Excel. A cada uno le llega su carnet por correo.</p>
         <form id="formLista" novalidate>
           <label class="campo ancho" for="lTexto"><span>Lista de socios <span class="contador" id="lContador"></span></span><textarea id="lTexto" rows="6" spellcheck="false" autocomplete="off" placeholder="Ana Pérez Gil, ana@correo.com&#10;Luis Gómez; luis@correo.com; Cuota anual"></textarea></label>
           <div class="ancho archivo-fila"><label class="btn" for="lArchivo">Subir un archivo CSV</label><input id="lArchivo" type="file" accept=".csv,.txt,text/csv,text/plain" class="oculto"><span class="ayuda" id="lArchivoNombre">En Excel: Archivo › Guardar como › CSV.</span></div>
           <label class="campo" for="lMeses">Cuota pagada<select id="lMeses" data-hasta="lHastaCampo"><option value="1">1 mes</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12" selected>1 año</option><option value="fecha">Hasta una fecha (temporada)</option></select></label>
           <label class="campo" for="lHasta" id="lHastaCampo" hidden>Válido hasta<input id="lHasta" type="date"></label>
           <label class="campo" for="lModalidad">Modalidad (si la lista no la trae)<input id="lModalidad" maxlength="40" placeholder="Abono temporada" autocomplete="off"></label>
+          <label class="campo" for="lZona">Zona (si la lista no la trae)<input id="lZona" maxlength="40" placeholder="Tribuna" autocomplete="off"></label>
           <label class="casilla ancho" for="lPermiso"><input id="lPermiso" type="checkbox"><span>Son socios de mi club y me han dado su correo para recibir el carnet.</span></label>
           <button class="btn principal ancho" type="submit" id="revisarLista">Revisar la lista</button>
           <p class="msg ancho" id="msgLista" role="status"></p>
@@ -1338,7 +1350,7 @@
       </section>
       <section class="ajustes vidrio" id="seguridad" aria-labelledby="tituloSeguridad">
         <div class="cab"><h3 id="tituloSeguridad">Seguridad</h3></div>
-        <p class="resumen">Para entrar pedimos tu contraseña y un código que llega a tu correo. Te lo pediremos cada 30 días, o antes si no usas el panel en 10 días.</p>
+        <p class="resumen">Para entrar pedimos tu contraseña y un código que llega a tu correo. Te lo pediremos cada 7 días, o antes si no usas el panel en 3 días.</p>
         <div class="seg-bloque">
           <b>¿Has perdido el móvil o se ha ido alguien del equipo?</b>
           <p>Cierra la sesión en todos los móviles y ordenadores donde se haya entrado con tu cuenta. Tendrás que volver a entrar aquí también.</p>
@@ -1353,7 +1365,7 @@
       <section class="ajustes vidrio" aria-labelledby="tituloAyuda">
         <div class="cab"><h3 id="tituloAyuda">¿Necesitas ayuda?</h3></div>
         <p class="resumen">En la guía de uso tienes paso a paso cómo sellar, canjear, recuperar tarjetas y cambiar las reglas. Para cambiar el diseño, el equipo o cualquier otra duda, escríbenos.</p>
-        <a class="btn" style="text-decoration:none" href="guia.html" target="_blank" rel="noopener">Abrir la guía de uso</a>
+        <a class="btn" style="text-decoration:none" id="enlaceGuia" href="guia.html" target="_blank" rel="noopener">Abrir la guía de uso</a>
         <a class="btn" style="text-decoration:none" href="mailto:javier@marwanai.com?subject=Ayuda%20con%20OnceMore">Escribir a javier@marwanai.com</a>
       </section>
       <button class="btn ancho" id="salirCuenta">Cerrar sesión en este dispositivo</button>
@@ -1414,6 +1426,7 @@
   <div class="puerta-barra vidrio">
     <div><b id="puertaNegocio"></b><span id="puertaCuenta">0 entradas hoy</span></div>
     <span class="puerta-red" id="puertaRed" role="status">En línea</span>
+    <button class="btn" id="puertaZonaBtn" type="button" aria-expanded="false" aria-controls="puertaZona" hidden>Puerta: todas</button>
     <button class="btn" id="puertaNumeroBtn" type="button" aria-expanded="false" aria-controls="puertaNumero" hidden>Número</button>
     <button class="btn" id="puertaVender" type="button" aria-expanded="false" aria-controls="puertaVenta" hidden>Vender</button>
     <button class="btn" id="puertaSalir">Salir</button>
@@ -1432,6 +1445,11 @@
     <p class="venta-ayuda">Si el QR del ticket de taquilla no se lee, escribe el número que lleva impreso.</p>
     <div class="numero-fila"><input id="puertaNumeroIn" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="0000" required><button class="btn principal" type="submit">Comprobar</button></div>
   </form>
+  <div class="puerta-elegir puerta-zona vidrio" id="puertaZona" role="group" aria-labelledby="puertaZonaTitulo" hidden>
+    <div class="venta-cab"><b id="puertaZonaTitulo">¿Qué puerta es esta?</b><button class="btn" type="button" id="puertaZonaCerrar">Cerrar</button></div>
+    <p class="venta-ayuda">Si el club tiene una puerta por zona, elige la tuya: solo pasarán los socios y las entradas de esa zona, y los que no tienen zona.</p>
+    <div id="puertaZonaLista"></div>
+  </div>
   <div class="puerta-elegir vidrio" id="puertaElegir" hidden><p>¿De qué negocio es esta puerta?</p><div id="puertaElegirLista"></div></div>
   <button class="puerta-resultado" id="puertaResultado" type="button" hidden aria-live="assertive">
     <strong id="puertaTitulo"></strong>
@@ -1491,6 +1509,6 @@
 </div>
 
 <div id="ticketImpresion" aria-hidden="true"></div>
-<script src="panel.js?v=83"></script>
+<script src="panel.js?v=86"></script>
 </body>
 </html>

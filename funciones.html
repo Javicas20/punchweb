@@ -12,7 +12,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/fuentes/fuentes.css">
-<link rel="stylesheet" href="web.css?v=8">
+<link rel="stylesheet" href="web.css?v=9">
 <script src="web.js"></script>
 </head>
 <body>
@@ -38,12 +38,20 @@
 <header class="portada-pagina">
   <div class="env">
     <h1>Todo lo que hace OnceMore.</h1>
-    <p class="entrada">Cuatro herramientas sobre la misma tarjeta en el móvil de tus clientes. Activas solo las que usa tu negocio y el panel se ordena para enseñarte eso y nada más.</p>
+    <p class="entrada">Dos productos con el mismo panel: OnceMore Fidelización, para que tus clientes vuelvan, y OnceMore Socios, para llevar los socios, la puerta y la taquilla de un club. Elige el tuyo.</p>
   </div>
 </header>
-<div class="seccion" style="padding-top:64px">
-  <div class="env con-indice">
-    <nav class="indice" aria-label="En esta página"><h2>En esta página</h2><ol><li><a href="#fidelidad">Sellos, bonos y puntos</a></li><li><a href="#promociones">Promociones</a></li><li><a href="#regalo">Tarjetas regalo</a></li><li><a href="#socios">Carnets de socio</a></li><li><a href="#puerta">Modo puerta y eventos</a></li><li><a href="#entradas">Taquilla y entradas</a></li><li><a href="#panel">El panel y tu equipo</a></li><li><a href="#configuracion">Funciones según tu negocio</a></li><li><a href="#seguridad">Seguridad y datos</a></li></ol></nav>
+<div class="seccion" style="padding-top:56px">
+  <div class="env">
+  <div class="doc-lineas">
+    <nav class="lineas" aria-label="Elige tu producto">
+      <a href="#fidelizacion" data-doc-linea="fidelizacion"><b>OnceMore Fidelización</b><span>Para peluquerías, cafeterías, tiendas y estética</span></a>
+      <a href="#socios" data-doc-linea="socios"><b>OnceMore Socios</b><span>Para clubes, peñas, gimnasios y academias</span></a>
+    </nav>
+  </div>
+  <div data-doc-panel="fidelizacion" id="fidelizacion">
+  <div class="con-indice">
+    <nav class="indice" aria-label="Funciones de OnceMore Fidelización"><h2>En esta parte</h2><ol><li><a href="#fidelidad">Sellos, bonos y puntos</a></li><li><a href="#promociones">Promociones</a></li><li><a href="#regalo">Tarjetas regalo</a></li><li><a href="#panel">El panel y tu equipo</a></li><li><a href="#seguridad">Seguridad y datos</a></li></ol></nav>
     <div>
       <section class="apartado" id="fidelidad" aria-labelledby="t-fidelidad">
         <h2 id="t-fidelidad">Tarjeta de sellos, bono de sesiones o puntos</h2>
@@ -63,8 +71,9 @@
 
       <section class="apartado" id="promociones" aria-labelledby="t-promociones">
         <h2 id="t-promociones">Promociones</h2>
-        <p class="entrada">Un mensaje corto que llega como notificación al móvil de todos los clientes que tienen tu tarjeta y de los socios que tienen tu carnet, en iPhone y en Android.</p>
+        <p class="entrada">Un mensaje corto que llega como notificación al móvil de todos los clientes que tienen tu tarjeta, en iPhone y en Android.</p>
         <dl class="rasgos"><div><dt>Dos al mes</dt><dd>Pocas y buenas: «Doble sello este viernes» o «2×1 en arreglo de barba hasta el domingo». El contador vuelve a 2 cada día 1.</dd></div><div><dt>Se queda en la tarjeta</dt><dd>Además del aviso, el texto queda escrito en la tarjeta para que lo vean al abrirla.</dd></div><div><dt>Sin listas de correo</dt><dd>No necesitas el teléfono ni el correo de nadie: llega a quien tenga la tarjeta guardada.</dd></div><div><dt>El cliente decide</dt><dd>Quien no quiera recibirlas puede desactivar los avisos de la tarjeta en su móvil.</dd></div></dl>
+        <a class="enlace-guia" href="guia.html#promociones">Cómo se envía una promoción</a>
       </section>
 
       <section class="apartado" id="regalo" aria-labelledby="t-regalo">
@@ -79,43 +88,11 @@
         <a class="enlace-guia" href="guia.html#regalo">Cómo se crean y se cobran</a>
       </section>
 
-      <section class="apartado" id="socios" aria-labelledby="t-socios">
-        <h2 id="t-socios">Carnets de socio</h2>
-        <p class="entrada">Para gimnasios, academias, clubes y asociaciones. Cada socio lleva en el móvil su carnet con su nombre, su número y el próximo partido o evento.</p>
-        <div class="figura"><div class="pase p-socio" role="img" aria-label="Ejemplo de carnet de socio con el próximo partido">
-  <div class="cab-p"><span class="marca-pase">Tu club</span><span class="der"><span class="k">Socio nº</span><span class="v">128</span></span></div>
-  <div class="franja"><span class="nombre"><small>Socia</small>Lucía Martín</span></div>
-  <div class="campos"><div><span class="k">Próximo, sáb 21:00</span><span class="v">Jornada 14</span></div></div>
-</div></div>
-        <dl class="rasgos"><div><dt>Cuota al día</dt><dd>Guardas hasta cuándo tiene pagada la cuota, por meses o hasta el final de la temporada. La cuota la sigues cobrando tú.</dd></div><div><dt>Altas con una lista</dt><dd>Pegas la lista o subes el CSV de Excel con nombre y correo: cada socio recibe su carnet por correo. Hasta 2.000 de una vez.</dd></div><div><dt>Renovaciones</dt><dd>Al renovar, la fecha nueva le llega sola al móvil con un aviso.</dd></div><div><dt>Quién está al día</dt><dd>Una lista con tus socios, cuántos están al día y quién tiene la cuota vencida, primero.</dd></div></dl>
-        <a class="enlace-guia" href="guia.html#socios">Cómo se dan de alta los socios</a>
-      </section>
-
-      <section class="apartado" id="puerta" aria-labelledby="t-puerta">
-        <h2 id="t-puerta">Modo puerta y eventos</h2>
-        <p class="entrada">Para controlar la entrada en partidos, clases o eventos con mucha gente. La cámara se queda abierta y basta con enseñarle cada carnet. Viene en todos los planes de <a href="socios.html">OnceMore Socios</a>.</p>
-        <dl class="rasgos"><div><dt>Verde, ámbar o rojo</dt><dd>Verde si puede pasar, ámbar si ese carnet ya ha entrado y rojo si la cuota ha vencido o el carnet no es válido.</dd></div><div><dt>Una entrada por evento</dt><dd>Si hay un partido o evento a esa hora, cada carnet entra una vez en ese evento; si no, una vez al día.</dd></div><div><dt>Resumen de cada evento</dt><dd>Cuántos socios entraron, a qué hora llegó más gente, quién no pudo pasar y por qué, y cómo va comparado con los anteriores.</dd></div><div><dt>Sin cobertura</dt><dd>Al abrirse descarga la lista de socios. Si se va la conexión sigue funcionando y sube las entradas cuando vuelve.</dd></div><div><dt>Varias puertas a la vez</dt><dd>Lo pueden usar el administrador y su equipo desde varios móviles al mismo tiempo. Para quien solo lleva la puerta hay cuentas de taquilla, que no ven la lista de socios ni las cuotas.</dd></div><div><dt>Próximo evento en el carnet</dt><dd>Creas cada partido con su día, hora y lugar. El carnet muestra el próximo y cambia solo cuando pasa.</dd></div><div><dt>Asistencia</dt><dd>En cada evento ves cuántos socios han entrado.</dd></div></dl>
-        <a class="enlace-guia" href="guia.html#socios">Cómo se usa la puerta</a>
-      </section>
-
-      <section class="apartado" id="entradas" aria-labelledby="t-entradas">
-        <h2 id="t-entradas">Taquilla y entradas</h2>
-        <p class="entrada">Para el público que no es socio: afición, familias y visitantes. En la taquilla se marca lo que compra cada uno y sale una entrada impresa con un QR que se escanea en la puerta, con el mismo móvil de los carnets. Desde el plan Socios de <a href="socios.html">OnceMore Socios</a>.</p>
-        <dl class="rasgos"><div><dt>Tipos y precios por partido</dt><dd>General, niño, visitante… con su zona, su precio y cuántas hay. Se copian del partido anterior con un botón.</dd></div><div><dt>Una entrada por compra</dt><dd>Dos de general y una de niño salen en un solo ticket, con un número de 4 cifras y un QR. Entra el grupo entero, una sola vez.</dd></div><div><dt>Cualquier impresora de tickets</dt><dd>Funciona con las de 80 o 58 mm desde el navegador. Te recomendamos un modelo o te la llevamos configurada.</dd></div><div><dt>Número a mano</dt><dd>Si el QR no se lee, en la puerta se teclea el número de la entrada.</dd></div><div><dt>La caja de cada partido</dt><dd>Cuántas se han vendido, cuánto hay en caja y cuántos han entrado. Cada persona de la taquilla ve sus ventas para cuadrar al cerrar.</dd></div><div><dt>El dinero es del club</dt><dd>Cobras tú, en efectivo o con tu datáfono. OnceMore no cobra las entradas: solo lleva el control.</dd></div></dl>
-        <a class="enlace-guia" href="guia.html#entradas">Cómo se venden, paso a paso</a>
-      </section>
-
       <section class="apartado" id="panel" aria-labelledby="t-panel">
         <h2 id="t-panel">El panel y tu equipo</h2>
         <p class="entrada">Una web que se abre en el móvil, la tablet o el ordenador del mostrador. Se puede guardar en la pantalla de inicio y abrir como una app.</p>
         <dl class="rasgos"><div><dt>Propietario y trabajador</dt><dd>El propietario lo ve y lo cambia todo. El trabajador da de alta, sella, canjea y cobra, pero no toca las reglas ni el plan.</dd></div><div><dt>Ficha de cada cliente</dt><dd>Sus sellos, su historial de visitas con la hora y quién lo atendió, y las acciones para corregir un error.</dd></div><div><dt>Varios negocios</dt><dd>Si llevas más de un negocio, al entrar eliges con cuál trabajas y solo ves sus clientes. Cambias con un botón.</dd></div><div><dt>Plan y pagos</dt><dd>Tus tarjetas activas, tu plan y hasta cuándo está pagado, en una sola pantalla.</dd></div></dl>
-      </section>
-
-      <section class="apartado" id="configuracion" aria-labelledby="t-config">
-        <h2 id="t-config">Funciones según tu negocio</h2>
-        <p class="entrada">El panel enseña solo lo que usas. Con OnceMore Fidelización ves sellos, promociones y tarjetas regalo; con OnceMore Socios, los carnets, el modo puerta y los eventos. Una peluquería no ve el modo puerta; un club no ve los sellos.</p>
-        <dl class="rasgos"><div><dt>OnceMore Fidelización</dt><dd>Tarjeta de fidelidad, promociones y tarjetas regalo. Para peluquerías, cafeterías y tiendas.</dd></div><div><dt>OnceMore Socios</dt><dd>Carnets de socio con eventos y modo puerta, y promociones. Si también sellas o vendes bonos, puedes añadir la tarjeta de fidelidad.</dd></div><div><dt>Cuando quieras, en Cuenta</dt><dd>Puedes activar o quitar funciones. Lo que ocultas no se borra y las tarjetas de tus clientes siguen funcionando.</dd></div></dl>
-        <a class="enlace-guia" href="guia.html#funciones">Cómo elegir las funciones del panel</a>
+        <a class="enlace-guia" href="guia.html#f-panel">El panel por dentro, con capturas</a>
       </section>
 
       <section class="apartado" id="seguridad" aria-labelledby="t-seguridad">
@@ -126,7 +103,63 @@
       </section>
     </div>
   </div>
+  </div>
+  <div data-doc-panel="socios" id="p-socios">
+  <div class="con-indice">
+    <nav class="indice" aria-label="Funciones de OnceMore Socios"><h2>En esta parte</h2><ol><li><a href="#socios">Carnets de socio</a></li><li><a href="#puerta">Modo puerta y eventos</a></li><li><a href="#entradas">Taquilla y entradas</a></li><li><a href="#avisos">Avisos a los socios</a></li><li><a href="#panel-club">El panel del club</a></li><li><a href="#s-seguridad">Seguridad y datos</a></li></ol></nav>
+    <div>
+      <section class="apartado" id="socios" aria-labelledby="t-socios">
+        <h2 id="t-socios">Carnets de socio</h2>
+        <p class="entrada">Para gimnasios, academias, clubes y asociaciones. Cada socio lleva en el móvil su carnet con su nombre, su número y el próximo partido o evento.</p>
+        <div class="figura"><div class="pase p-socio" role="img" aria-label="Ejemplo de carnet de socio con el próximo partido">
+  <div class="cab-p"><span class="marca-pase">Tu club</span><span class="der"><span class="k">Socio nº</span><span class="v">128</span></span></div>
+  <div class="franja"><span class="nombre"><small>Socia</small>Lucía Martín</span></div>
+  <div class="campos"><div><span class="k">Próximo, sáb 21:00</span><span class="v">Jornada 14</span></div></div>
+</div></div>
+        <dl class="rasgos"><div><dt>Cuota al día</dt><dd>Guardas hasta cuándo tiene pagada la cuota, por meses o hasta el final de la temporada. La cuota la sigues cobrando tú.</dd></div><div><dt>Altas con una lista</dt><dd>Pegas la lista o subes el CSV de Excel con nombre y correo: cada socio recibe su carnet por correo. Hasta 2.000 de una vez.</dd></div><div><dt>Renovaciones</dt><dd>Al renovar, la fecha nueva le llega sola al móvil con un aviso.</dd></div><div><dt>Quién está al día</dt><dd>Una lista con tus socios, cuántos están al día y quién tiene la cuota vencida, primero.</dd></div></dl>
+        <a class="enlace-guia" href="guia.html#s-altas">Cómo se dan de alta los socios</a>
+      </section>
+
+      <section class="apartado" id="puerta" aria-labelledby="t-puerta">
+        <h2 id="t-puerta">Modo puerta y eventos</h2>
+        <p class="entrada">Para controlar la entrada en partidos, clases o eventos con mucha gente. La cámara se queda abierta y basta con enseñarle cada carnet. Viene en todos los planes de <a href="socios.html">OnceMore Socios</a>.</p>
+        <dl class="rasgos"><div><dt>Verde, ámbar o rojo</dt><dd>Verde si puede pasar, ámbar si ese carnet ya ha entrado y rojo si la cuota ha vencido o el carnet no es válido.</dd></div><div><dt>Una entrada por evento</dt><dd>Si hay un partido o evento a esa hora, cada carnet entra una vez en ese evento; si no, una vez al día.</dd></div><div><dt>Resumen de cada evento</dt><dd>Cuántos socios entraron, a qué hora llegó más gente, quién no pudo pasar y por qué, y cómo va comparado con los anteriores.</dd></div><div><dt>Sin cobertura</dt><dd>Al abrirse descarga la lista de socios. Si se va la conexión sigue comprobando los carnets y sube las entradas cuando vuelve. Las entradas de taquilla necesitan conexión.</dd></div><div><dt>Varias puertas a la vez</dt><dd>Lo pueden usar el administrador y su equipo desde varios móviles al mismo tiempo. Para quien solo lleva la puerta hay cuentas de taquilla, que no ven la lista de socios ni las cuotas.</dd></div><div><dt>Próximo evento en el carnet</dt><dd>Creas cada partido con su día, hora y lugar. El carnet muestra el próximo y cambia solo cuando pasa.</dd></div><div><dt>Asistencia</dt><dd>En cada evento ves cuántos socios han entrado.</dd></div></dl>
+        <a class="enlace-guia" href="guia.html#puerta">Cómo se usa la puerta</a>
+      </section>
+
+      <section class="apartado" id="entradas" aria-labelledby="t-entradas">
+        <h2 id="t-entradas">Taquilla y entradas</h2>
+        <p class="entrada">Para el público que no es socio: afición, familias y visitantes. En la taquilla se marca lo que compra cada uno y sale una entrada impresa con un QR que se escanea en la puerta, con el mismo móvil de los carnets. Desde el plan Socios de <a href="socios.html">OnceMore Socios</a>.</p>
+        <dl class="rasgos"><div><dt>Tipos y precios por partido</dt><dd>General, niño, visitante… con su zona, su precio y cuántas hay. Se copian del partido anterior con un botón.</dd></div><div><dt>Una entrada por compra</dt><dd>Dos de general y una de niño salen en un solo ticket, con un número de 4 cifras y un QR. Entra el grupo entero, una sola vez.</dd></div><div><dt>Cualquier impresora de tickets</dt><dd>Funciona con las de 80 o 58 mm desde el navegador. Te recomendamos un modelo o te la llevamos configurada.</dd></div><div><dt>Número a mano</dt><dd>Si el QR no se lee, en la puerta se teclea el número de la entrada.</dd></div><div><dt>Una puerta por zona</dt><dd>Si Tribuna entra por una puerta y Fondo por otra, cada móvil elige la suya y rechaza los carnets y las entradas de la otra zona. Sin zona, se entra por cualquiera.</dd></div><div><dt>Con internet</dt><dd>La venta y la comprobación de las entradas de taquilla necesitan conexión, por wifi o con los datos del móvil. Los carnets de socio pasan también sin cobertura.</dd></div><div><dt>La caja de cada partido</dt><dd>Cuántas se han vendido, cuánto hay en caja y cuántos han entrado. Cada persona de la taquilla ve sus ventas para cuadrar al cerrar.</dd></div><div><dt>El dinero es del club</dt><dd>Cobras tú, en efectivo o con tu datáfono. OnceMore no cobra las entradas: solo lleva el control.</dd></div></dl>
+        <a class="enlace-guia" href="guia.html#entradas">Cómo se venden, paso a paso</a>
+      </section>
+
+      <section class="apartado" id="avisos" aria-labelledby="t-avisos">
+        <h2 id="t-avisos">Avisos a los socios</h2>
+        <p class="entrada">Un mensaje corto que llega como notificación al móvil de todos los socios que tienen el carnet guardado, en iPhone y en Android.</p>
+        <dl class="rasgos"><div><dt>Dos al mes</dt><dd>Para lo importante: «El domingo jugamos a las 12», la cena del club o que se acerca la renovación. El contador vuelve a 2 cada día 1.</dd></div><div><dt>Se queda en el carnet</dt><dd>Además del aviso, el texto queda escrito en el carnet para que lo vean al abrirlo.</dd></div><div><dt>Lo demás llega solo</dt><dd>El próximo partido y la fecha de la cuota se actualizan en el carnet sin gastar avisos.</dd></div><div><dt>Sin listas de difusión</dt><dd>No hace falta el teléfono de nadie ni grupos de WhatsApp: llega a quien tenga el carnet.</dd></div></dl>
+        <a class="enlace-guia" href="guia.html#s-avisos">Cómo se envía un aviso</a>
+      </section>
+
+      <section class="apartado" id="panel-club" aria-labelledby="t-panel-club">
+        <h2 id="t-panel-club">El panel del club y la gente de la puerta</h2>
+        <p class="entrada">Una web que se abre en el móvil, la tablet o el ordenador. En el móvil de la puerta, lo justo para escanear; en el ordenador, todo el club a pantalla completa.</p>
+        <dl class="rasgos"><div><dt>Inicio</dt><dd>Socios, cuántos están al día, cuotas vencidas, altas del mes, el próximo evento y la asistencia, de un vistazo.</dd></div><div><dt>Administrador del club</dt><dd>Lo ve todo: socios y cuotas, eventos, entradas y caja, avisos y plan.</dd></div><div><dt>Cuentas de taquilla</dt><dd>Hasta 10, para quien lleva la puerta o vende entradas. Solo ven la puerta del día y la venta; ni la lista de socios, ni las cuotas, ni los ajustes.</dd></div><div><dt>Varios clubes</dt><dd>Si llevas más de uno, eliges con cuál trabajas y en la puerta solo pasan sus socios.</dd></div></dl>
+        <a class="enlace-guia" href="guia.html#s-panel">El panel por dentro, con capturas</a>
+      </section>
+
+      <section class="apartado" id="s-seguridad" aria-labelledby="t-s-seguridad">
+        <h2 id="t-s-seguridad">Seguridad y datos</h2>
+        <p class="entrada">Guardamos lo mínimo para que funcione y lo protegemos como si fuera nuestro.</p>
+        <dl class="rasgos"><div><dt>Doble verificación</dt><dd>Para entrar en el panel hace falta la contraseña y un código que llega al correo.</dd></div><div><dt>Un registro que no se borra</dt><dd>Cada alta, renovación, entrada y venta queda apuntado con la hora y quién lo hizo. Nadie puede cambiarlo.</dd></div><div><dt>Solo su nombre</dt><dd>De tus socios guardamos su nombre y apellidos, nunca su teléfono. El correo, solo si le envías el carnet por correo.</dd></div><div><dt>En la Unión Europea</dt><dd>Los datos están alojados en la UE y no se usan para publicidad.</dd></div><div><dt>Sin cookies de seguimiento</dt><dd>Ni en esta web ni en el panel: solo lo imprescindible para mantener tu sesión.</dd></div><div><dt>Cada negocio, aislado</dt><dd>Cada club solo ve sus propios socios, y las cuentas de taquilla ni siquiera ven la lista.</dd></div></dl>
+        <a class="enlace-guia" href="privacidad.html">Política de privacidad</a>
+      </section>
+    </div>
+  </div>
+  </div>
+  </div>
 </div>
+
 <section class="final" id="contacto" aria-labelledby="tituloFinal">
   <div class="env">
     <div>
