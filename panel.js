@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "86";
+  const VERSION = "88";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -1883,6 +1883,7 @@
       $("eventosLista").hidden = !lista.length;
       $("eventosUl").previousElementSibling.hidden = !proximos.length;
       $("eventosPasados").hidden = !pasados.length;
+      $("eventosPasados").querySelector("summary").textContent = `Pasados (${pasados.length})`;
     } catch { $("eventosLista").hidden = true; }
   }
   function pintarPorTandas(lista, ul, mas, pasado) {
@@ -1992,7 +1993,7 @@
       for (const x of prox) filaPartidoEntradas(x, ulP);
       for (const x of pas) filaPartidoEntradas(x, ulA);
       $("entListas").hidden = !filas.length; $("entSinPartidos").hidden = !!filas.length;
-      $("entSinProx").hidden = !!prox.length; $("entPasados").hidden = !pas.length;
+      $("entSinProx").hidden = !!prox.length; $("entPasados").hidden = !pas.length; $("entPasados").querySelector("summary").textContent = `Pasados (${pas.length})`;
     } catch (e) {
       if ((negocioPromo() || {}).id !== n.id) return;
       m.className = "msg error"; m.textContent = e.message === "red" ? "Sin conexión: no se pudieron cargar los partidos." : textoEntradas(e);
@@ -3155,14 +3156,14 @@
         yo.zona = z; guardarLocal(CLAVE_PUERTA_ZONA, { negocio: yo.negocio.id, zona: z });
         abrirZonaPuerta(false); pintarPuertaEstado(); pintarListaVenta();
         textoPuerta(z ? `Puerta de ${z}: los socios y las entradas de otras zonas saldrán en rojo.` : "Todas las zonas: pasan todos.");
-        $("puertaZonaBtn").focus();
+        $("puertaMas").focus();
       };
       caja.appendChild(b);
     });
     caja.querySelector('[aria-pressed="true"]')?.focus();
   }
   $("puertaZonaBtn").addEventListener("click", () => abrirZonaPuerta($("puertaZona").hidden));
-  $("puertaZonaCerrar").addEventListener("click", () => { abrirZonaPuerta(false); $("puertaZonaBtn").focus(); });
+  $("puertaZonaCerrar").addEventListener("click", () => { abrirZonaPuerta(false); $("puertaMas").focus(); });
   function entradaPartidoSinRed(codigo) {
     const ev = eventoActivo();
     if (!ev) return { resultado: "otro_evento" };
@@ -3229,7 +3230,7 @@
     if (abrir) { $("puertaVenta").hidden = true; $("puertaVender").setAttribute("aria-expanded", "false"); $("puertaNumeroIn").value = ""; $("puertaNumeroIn").focus(); }
   }
   $("puertaNumeroBtn").addEventListener("click", () => abrirNumeroPuerta($("puertaNumero").hidden));
-  $("puertaNumeroCerrar").addEventListener("click", () => { abrirNumeroPuerta(false); $("puertaNumeroBtn").focus(); });
+  $("puertaNumeroCerrar").addEventListener("click", () => { abrirNumeroPuerta(false); $("puertaMas").focus(); });
   $("puertaNumeroIn").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4); });
   $("puertaNumero").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -3329,7 +3330,24 @@
     $("puertaVender").setAttribute("aria-expanded", String(!v.hidden));
     if (!v.hidden) { $("puertaVentaMsg").textContent = ""; pintarListaVenta(); const b = v.querySelector("button:not([disabled])"); if (b) b.focus(); }
   });
-  $("puertaVentaCerrar").addEventListener("click", () => { $("puertaVenta").hidden = true; $("puertaVender").setAttribute("aria-expanded", "false"); $("puertaVender").focus(); });
+  $("puertaVentaCerrar").addEventListener("click", () => { $("puertaVenta").hidden = true; $("puertaVender").setAttribute("aria-expanded", "false"); $("puertaMas").focus(); });
+
+  // «Opciones»: zona, número y venta en un solo botón, para que la barra no se corte en el móvil
+  const MENU_PUERTA = ["puertaZonaBtn", "puertaNumeroBtn", "puertaVender"];
+  function abrirMenuPuerta(abrir) {
+    $("puertaMenu").hidden = !abrir; $("puertaMas").setAttribute("aria-expanded", String(abrir));
+    if (abrir) { const b = MENU_PUERTA.map($).find((x) => !x.hidden); if (b) b.focus(); }
+  }
+  function pintarMasPuerta() {
+    const hay = MENU_PUERTA.some((id) => !$(id).hidden);
+    $("puertaMas").hidden = !hay; if (!hay) abrirMenuPuerta(false);
+  }
+  const vigilaMenu = new MutationObserver(pintarMasPuerta);
+  MENU_PUERTA.forEach((id) => vigilaMenu.observe($(id), { attributes: true, attributeFilter: ["hidden"] }));
+  $("puertaMas").addEventListener("click", () => abrirMenuPuerta($("puertaMenu").hidden));
+  $("puertaMenuCerrar").addEventListener("click", () => { abrirMenuPuerta(false); $("puertaMas").focus(); });
+  // Al elegir una opción se cierra el menú y se abre su cuadro (el botón ya ha hecho su trabajo)
+  $("puertaMenu").addEventListener("click", (e) => { if (MENU_PUERTA.some((id) => e.target.closest("#" + id))) abrirMenuPuerta(false); });
 
   async function encenderCamaraPuerta() {
     const yo = puerta;
@@ -3431,7 +3449,7 @@
     clearTimeout(puerta.relojResultado); clearInterval(puerta.relojLista);
     if (puerta.audio) { try { puerta.audio.close(); } catch {} }
     puerta = null;
-    $("puerta").hidden = true; $("puertaResultado").hidden = true; $("puertaElegir").hidden = true; $("puertaVenta").hidden = true; $("puertaVender").hidden = true; $("puertaZona").hidden = true; $("puertaZonaBtn").hidden = true;
+    $("puerta").hidden = true; $("puertaResultado").hidden = true; $("puertaElegir").hidden = true; $("puertaVenta").hidden = true; $("puertaVender").hidden = true; $("puertaZona").hidden = true; $("puertaZonaBtn").hidden = true; $("puertaMenu").hidden = true;
     if (esTaquilla()) { pintarTaquilla(); $("taqAbrir").focus(); }
     else if (!$("btnPuerta").hidden) $("btnPuerta").focus();
   }

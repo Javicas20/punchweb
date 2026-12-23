@@ -420,6 +420,10 @@
   .lista-eventos .acc .btn.res{white-space:nowrap}
   @media (max-width:430px){.lista-eventos li.solo-resumen{grid-template-columns:auto minmax(0,1fr) auto}.lista-eventos li.solo-resumen .acc{grid-column:3;grid-row:1/span 2}}
   .pasados[open] summary{margin-bottom:8px}
+  .pasados summary{display:inline-flex;align-items:center;gap:7px}
+  .pasados summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+  .pasados[open] summary::before{transform:rotate(45deg) translate(-2px,-2px)}
+  @media (prefers-reduced-motion:reduce){.pasados summary::before{transition:none}}
   .pasados li{opacity:.75}
   .error-texto{color:var(--error);font-weight:600}
   /* Uso del plan */
@@ -502,8 +506,10 @@
   .puerta-elegir{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);padding:18px;border-radius:22px;background:var(--vidrio-fuerte);display:grid;gap:10px}
   .puerta-elegir p{margin:0;font-weight:700;text-align:center}
   .puerta-elegir>div{display:grid;gap:8px;max-height:50vh;overflow:auto}
-  #puertaZonaBtn{white-space:nowrap;max-width:42vw;overflow:hidden;text-overflow:ellipsis}
+  #puertaZonaBtn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .puerta-zona{text-align:left}
+  .puerta-menu{text-align:left}
+  .puerta-menu .venta-cab{display:flex;justify-content:space-between;align-items:center;gap:10px}
   .puerta-zona .venta-cab{display:flex;justify-content:space-between;align-items:center;gap:10px}
   .puerta-zona .venta-ayuda{margin:0;font-size:.88rem;opacity:.85}
   .puerta-zona #puertaZonaLista .btn{display:grid;gap:2px;justify-items:start;text-align:left;padding:12px 14px}
@@ -1161,7 +1167,7 @@
           <h3>Próximos</h3>
           <ul id="eventosUl" class="lista-eventos"></ul>
           <button class="btn ver-mas" type="button" id="eventosMasProx" hidden>Ver más</button>
-          <details class="pasados" id="eventosPasados" hidden><summary>Pasados</summary><ul id="eventosPasadosUl" class="lista-eventos"></ul><button class="btn ver-mas" type="button" id="eventosMas" hidden>Ver más</button></details>
+          <details class="pasados" id="eventosPasados" open hidden><summary>Pasados</summary><ul id="eventosPasadosUl" class="lista-eventos"></ul><button class="btn ver-mas" type="button" id="eventosMas" hidden>Ver más</button></details>
         </div>
         <p class="aviso-plan" id="avisoPlanPuerta" hidden>El modo puerta y el resumen de cada evento (quién entró, a qué hora, quién no pasó) vienen en los planes de OnceMore Socios. <button class="enlace-texto" type="button" id="verPlanesPuerta">Ver los planes</button></p>
         <form class="dia-puerta" id="formDiaPuerta" novalidate>
@@ -1260,7 +1266,7 @@
             <h3>Próximos partidos</h3>
             <ul class="lista-eventos ent-partidos" id="entProxUl"></ul>
             <p class="ayuda" id="entSinProx" hidden>No hay ningún partido próximo.</p>
-            <details class="pasados" id="entPasados" hidden><summary>Pasados</summary><ul class="lista-eventos ent-partidos" id="entPasadosUl"></ul></details>
+            <details class="pasados" id="entPasados" open hidden><summary>Pasados</summary><ul class="lista-eventos ent-partidos" id="entPasadosUl"></ul></details>
           </div>
           <div class="ent-sin-partidos" id="entSinPartidos" hidden>
             <p class="ayuda">Todavía no hay partidos. Crea el partido en «Eventos» y vuelve aquí para preparar sus entradas.</p>
@@ -1426,10 +1432,16 @@
   <div class="puerta-barra vidrio">
     <div><b id="puertaNegocio"></b><span id="puertaCuenta">0 entradas hoy</span></div>
     <span class="puerta-red" id="puertaRed" role="status">En línea</span>
-    <button class="btn" id="puertaZonaBtn" type="button" aria-expanded="false" aria-controls="puertaZona" hidden>Puerta: todas</button>
-    <button class="btn" id="puertaNumeroBtn" type="button" aria-expanded="false" aria-controls="puertaNumero" hidden>Número</button>
-    <button class="btn" id="puertaVender" type="button" aria-expanded="false" aria-controls="puertaVenta" hidden>Vender</button>
+    <button class="btn" id="puertaMas" type="button" aria-expanded="false" aria-controls="puertaMenu" hidden>Opciones</button>
     <button class="btn" id="puertaSalir">Salir</button>
+  </div>
+  <div class="puerta-elegir puerta-menu vidrio" id="puertaMenu" role="group" aria-labelledby="puertaMenuTitulo" hidden>
+    <div class="venta-cab"><b id="puertaMenuTitulo">Opciones de la puerta</b><button class="btn" type="button" id="puertaMenuCerrar">Cerrar</button></div>
+    <div>
+      <button class="btn ancho" id="puertaZonaBtn" type="button" aria-expanded="false" aria-controls="puertaZona" hidden>Puerta: todas</button>
+      <button class="btn ancho" id="puertaNumeroBtn" type="button" aria-expanded="false" aria-controls="puertaNumero" hidden>Escribir el número de una entrada</button>
+      <button class="btn ancho" id="puertaVender" type="button" aria-expanded="false" aria-controls="puertaVenta" hidden>Vender en la puerta</button>
+    </div>
   </div>
   <p class="puerta-modo vidrio" id="puertaModo" hidden></p>
   <p class="puerta-msg vidrio" id="puertaMsg" role="status"></p>
@@ -1509,6 +1521,6 @@
 </div>
 
 <div id="ticketImpresion" aria-hidden="true"></div>
-<script src="panel.js?v=86"></script>
+<script src="panel.js?v=88"></script>
 </body>
 </html>
