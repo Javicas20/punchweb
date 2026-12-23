@@ -34,10 +34,11 @@
     } catch { return malo("No se pudo cargar la tarjeta. Revisa tu conexión y vuelve a abrir el enlace."); }
 
     const socio = d.clase === "socio";
+    const P = d.palabra || "Socio", p = P.toLowerCase();
     const raiz = document.documentElement;
     for (const [k, v] of [["--fondo", d.color_fondo], ["--texto", d.color_texto], ["--acento", d.color_etiquetas], ["--fondo-tarjeta", d.color_fondo], ["--texto-tarjeta", d.color_texto]]) raiz.style.setProperty(k, v);
     if (esClaro(d.color_fondo)) raiz.classList.add("claro");
-    document.title = `${socio ? "Carnet de socio" : "Tarjeta regalo"} · ${d.negocio}`;
+    document.title = `${socio ? `Carnet de ${p}` : "Tarjeta regalo"} · ${d.negocio}`;
 
     const cab = $("cab"), marca = $("tarjetaMarca");
     if (d.logo) {
@@ -70,13 +71,16 @@
 
   // Carnet de socio: número y nombre (la modalidad y hasta cuándo está al día no van en la tarjeta)
   function carnet(d) {
+    const P = d.palabra || "Socio", p = P.toLowerCase();
+    document.querySelectorAll(".contador")[0].textContent = `${P} nº`;
+    $("etiquetaSocio").textContent = P;
     const nombrePila = String(d.nombre || "").split(" ")[0];
-    $("titulo").textContent = nombrePila ? `${nombrePila}, este es tu carnet` : "Tu carnet de socio";
-    $("subtitulo").textContent = `Tu carnet de socio de ${d.negocio}. Guárdalo en la cartera del móvil y enséñalo al entrar.`;
+    $("titulo").textContent = nombrePila ? `${nombrePila}, este es tu carnet` : `Tu carnet de ${p}`;
+    $("subtitulo").textContent = `Tu carnet de ${p} de ${d.negocio}. Guárdalo en la cartera del móvil y enséñalo al entrar.`;
     $("saldo").textContent = d.numero;
     $("franja").src = d.franja;
     $("para").textContent = d.nombre;
-    $("vista").setAttribute("aria-label", `Carnet de socio número ${d.numero} de ${d.negocio}, a nombre de ${d.nombre}`);
+    $("vista").setAttribute("aria-label", `Carnet de ${p} número ${d.numero} de ${d.negocio}, a nombre de ${d.nombre}`);
     $("textoUso").textContent = `Enséñalo al entrar en ${d.negocio}${d.direccion ? ` (${d.direccion})` : ""}. Cuando renueves la cuota, la fecha se cambia sola en tu móvil. Es personal: guárdalo en un solo móvil.`
       + (d.al_dia ? "" : " Ahora mismo tu cuota está vencida: renuévala en el local.");
     $("contenido").hidden = false;
