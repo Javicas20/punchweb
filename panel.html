@@ -1182,7 +1182,7 @@
       <section class="ajustes vidrio" id="entradas" aria-labelledby="tituloEntradas">
         <div class="cab"><h2 id="tituloEntradas">Entradas de partido</h2></div>
         <div id="entInicio">
-          <p class="ayuda">Elige un partido para poner sus entradas (tipos, zonas y precios), imprimir el talonario para la taquilla y ver la caja. En la puerta se escanean con el modo puerta, igual que los carnets.</p>
+          <p class="ayuda">Elige un partido para poner sus entradas (tipos, zonas y precios) y ver la caja. Durante el partido se venden en la «Taquilla», que aparece arriba: cada venta sale impresa con un QR que se escanea en la puerta, igual que los carnets.</p>
           <p class="msg" id="entListaMsg" role="status"></p>
           <div class="lista-regalos" id="entListas" hidden>
             <h3>Próximos partidos</h3>
@@ -1200,14 +1200,14 @@
             <div class="res-cab"><h3 id="entTitulo">Entradas</h3><p class="res-sub" id="entSub"></p></div>
             <p class="msg" id="entMsg" role="status"></p>
             <div class="ent-cuerpo" id="entCuerpo" hidden>
-              <p class="aviso-plan" id="entAviso" hidden>Las entradas de partido (talonario con QR, venta en la puerta y caja) vienen desde el plan Socios Plus (75 €). <button class="enlace-texto" type="button" id="entVerPlanes">Ver los planes</button></p>
+              <p class="aviso-plan" id="entAviso" hidden>La taquilla y las entradas (entrada impresa con QR, control en la puerta y caja) vienen desde el plan Socios Plus (75 €). <button class="enlace-texto" type="button" id="entVerPlanes">Ver los planes</button></p>
               <p class="ayuda" id="entVacio" hidden>Este partido no tiene entradas.</p>
               <dl class="res-cifras" id="entCaja" hidden>
                 <div><dt>Vendidas</dt><dd class="n" id="entVendidas"></dd><dd class="d">han entrado al campo</dd></div>
                 <div><dt>En caja</dt><dd class="n" id="entImporte"></dd><dd class="d" id="entImporteSub"></dd></div>
               </dl>
               <ul class="ent-tipos" id="entTipos"></ul>
-              <p class="ayuda" id="entAyuda" hidden>Imprime el talonario y vende las entradas en la taquilla como siempre: cada una se escanea en la puerta y vale para este partido y una sola vez. En caja cuenta lo que ha entrado, al precio de cada entrada.</p>
+              <p class="ayuda" id="entAyuda" hidden>Las entradas se venden en la «Taquilla» (arriba), desde 6 horas antes del partido. Cada venta sale impresa con un QR: vale para este partido y una sola vez, y entra el grupo entero. En caja cuenta todo lo vendido. Funciona con cualquier impresora de tickets de 80 o 58 mm.</p>
               <div class="ent-opcion" id="entOpcion" hidden>
                 <label class="casilla ancho" for="entVentaPuerta"><input id="entVentaPuerta" type="checkbox"><span>También cobramos en la misma puerta</span></label>
                 <p class="ayuda">Solo si la taquilla está en la puerta. Aparece «+1» para apuntar a quien paga allí sin entrada, aquí y en el modo puerta de tu móvil. Vale para todos los partidos.</p>
@@ -1431,6 +1431,6 @@
 </div>
 
 <div id="ticketImpresion" aria-hidden="true"></div>
-<script src="panel.js?v=78"></script>
+<script src="panel.js?v=79"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "78";
+  const VERSION = "79";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -760,8 +760,8 @@
   const PRECIO_PLAN = { semilla: 20, tallo: 49, brote: 70, raiz: 99, socios_base: 32, socios_medio: 55, socios_plus: 75, socios_pro: 120 };
   // Pago anual: 12 meses por el precio de 10
   const PRECIO_ANUAL = (k) => PRECIO_PLAN[k] * 10;
-  const EXTRA_PLAN = { semilla: "Sellos, bonos, puntos, regalos y promociones", tallo: "Más clientes, lo mismo incluido", brote: "Con un cambio de diseño al año", raiz: "Con soporte prioritario",
-    socios_base: "Carnets, cuotas, puerta, eventos y promociones", socios_medio: "Lo mismo, para más socios", socios_plus: "Con entradas de partido y un cambio de diseño al año", socios_pro: "Con soporte prioritario" };
+  const EXTRA_PLAN = { semilla: "Sellos, bonos, puntos, regalos y promociones", tallo: "Más clientes, lo mismo incluido", brote: "Con un cambio de diseño al año", raiz: "Lo mismo, para muchos más clientes",
+    socios_base: "Carnets, cuotas, puerta, eventos y promociones", socios_medio: "Lo mismo, para más socios", socios_plus: "Con taquilla y entradas, y un cambio de diseño al año", socios_pro: "Lo mismo que Plus, para más socios" };
   const EXTRA_GRATIS = { fidelizacion: "Para probar, sin modo puerta", socios: "Para probar, con modo puerta" };
   const stripeActivo = {}, stripePlanes = {};
   let periodoPago = "mensual";
@@ -1937,7 +1937,7 @@
     } catch (err) { btn.disabled = false; aviso(TEXTO_SOCIOS[err.message] || MENSAJES[err.message] || "No se pudo anular: " + err.message, "error"); }
   }
 
-  // ── Entradas de partido: tipos con precio y cantidad, talonario en PDF, «+1» en la puerta y caja ──
+  // ── Entradas de partido: tipos con precio y cantidad, venta en taquilla con ticket, «+1» en la puerta y caja ──
   // Solo el dueño (los eventos solo los ve el dueño). Desde Socios Plus (75 €) y en la prueba gratis.
   const eurosCortos = (c) => euros(c).replace(",00 €", " €");
   const TEXTO_ENTRADAS = {
@@ -1995,10 +1995,10 @@
     const nom = Object.assign(document.createElement("span"), { className: "nom", textContent: x.nombre });
     if (x.en_curso) nom.append(Object.assign(document.createElement("span"), { className: "ahora", textContent: "ahora" }));
     const sub = Object.assign(document.createElement("span"), { className: "sub", textContent: `${fmtDia(d)} · ${fmtHora(d)}${x.lugar ? ` · ${x.lugar}` : ""}` });
-    const tipos = Number(x.tipos) || 0, vendidas = Number(x.vendidas) || 0, impresas = Number(x.talonario) || 0;
+    const tipos = Number(x.tipos) || 0, vendidas = Number(x.vendidas) || 0;
     const caja = Object.assign(document.createElement("span"), { className: "sub" + (tipos ? " caja" : "") });
     caja.textContent = !tipos ? (x.pasado ? "Sin entradas" : "Sin entradas todavía")
-      : [`${fmtNum(vendidas)} ${vendidas === 1 ? "ha entrado" : "han entrado"} · ${eurosCortos(x.importe_cent)} en caja`, impresas ? `${fmtNum(impresas)} impresas` : `${fmtNum(x.cantidad)} a la venta`].join(" · ");
+      : [`${fmtNum(vendidas)} ${vendidas === 1 ? "ha entrado" : "han entrado"} · ${eurosCortos(x.importe_cent)} en caja`, `${fmtNum(x.cantidad)} a la venta`].join(" · ");
     li.append(f, nom, sub, caja);
     if (tipos || !x.pasado) {
       const acc = document.createElement("span"); acc.className = "acc";
@@ -2038,7 +2038,7 @@
     const ev = d.evento, t = d.totales, vendible = d.disponible && !ev.pasado && !ev.anulado;
     $("entSub").textContent = `${masUno(diaMadridLargo(ev.empieza_en))} · ${horaMadrid(ev.empieza_en)}${ev.lugar ? ` · ${ev.lugar}` : ""}${ev.anulado ? " · anulado" : ev.pasado ? " · terminado" : ""}`;
     $("entCuerpo").hidden = false;
-    // Caja: lo que ha entrado (talonario escaneado + «+1»), al precio de cada entrada
+    // Caja: lo vendido en taquilla, más lo que ha entrado por el talonario antiguo o el «+1»
     $("entCaja").hidden = !d.tipos.length;
     $("entVendidas").textContent = fmtNum(t.vendidas);
     $("entImporte").textContent = eurosCortos(t.importe_cent);
@@ -2053,7 +2053,7 @@
       const partes = [`${fmtNum(x.cantidad)} en total`];
       if (x.talonario) partes.push(`${fmtNum(x.talonario)} impresas, ${fmtNum(x.talonario_entradas)} han entrado`);
       if (x.puerta) partes.push(`${fmtNum(x.puerta)} vendida${x.puerta === 1 ? "" : "s"} en la puerta`);
-      if (x.taquilla) partes.push(`${fmtNum(x.taquilla)} en taquilla, ${fmtNum(x.taquilla_entradas)} han entrado`);
+      if (x.taquilla) partes.push(`${fmtNum(x.taquilla)} en taquilla, ${fmtNum(x.taquilla_entradas)} ${Number(x.taquilla_entradas) === 1 ? "ha entrado" : "han entrado"}`);
       partes.push(`quedan ${fmtNum(x.quedan)}`);
       const cuenta = Object.assign(document.createElement("p"), { className: "ent-cuenta", textContent: partes.join(" · ") });
       const barra = Object.assign(document.createElement("div"), { className: "ent-barra" });
@@ -2063,15 +2063,13 @@
       barra.children[0].style.width = `${Math.min(100, usadas / x.cantidad * 100)}%`;
       barra.children[1].style.width = `${Math.min(100, impresas / x.cantidad * 100)}%`;
       li.append(cab, barra, cuenta);
-      if (vendible || x.talonario - x.talonario_entradas > 0) {
+      if (vendible) {
         const bs = Object.assign(document.createElement("div"), { className: "botones-fila" });
         const etiqueta = [x.nombre, x.zona].filter(Boolean).join(", ");
         const boton = (txt, aria, fn, clase) => {
           const b = Object.assign(document.createElement("button"), { type: "button", className: "btn" + (clase ? " " + clase : ""), textContent: txt });
           b.setAttribute("aria-label", aria); b.onclick = () => fn(x, b); bs.appendChild(b); return b;
         };
-        if (vendible && x.quedan > 0) boton("Imprimir talonario", `Imprimir talonario de ${etiqueta}`, imprimirTalonario, "principal");
-        if (x.talonario - x.talonario_entradas > 0 && !ev.pasado && !ev.anulado) boton("Volver a imprimir", `Volver a imprimir las entradas sin usar de ${etiqueta}`, reimprimirTalonario);
         if (vendible && d.venta_en_puerta && x.quedan > 0) boton("+1 en la puerta", `Apuntar una entrada de ${etiqueta} vendida en la puerta`, ventaPuerta);
         if (vendible && x.puerta > 0) boton("−1", `Deshacer la última venta en la puerta de ${etiqueta}`, anularVentaPuerta);
         if (bs.childNodes.length) li.appendChild(bs);
@@ -2094,7 +2092,7 @@
     try {
       await rpcDatos("ajustar_venta_en_puerta", { p_negocio: h.negocio, p_activa: activa });
       if (hojaAbierta !== h) return;
-      $("entVentaPuertaMsg").textContent = activa ? "Activada: ya puedes apuntar ventas con «+1»." : "Apagada: solo se venden las entradas del talonario.";
+      $("entVentaPuertaMsg").textContent = activa ? "Activada: ya puedes apuntar ventas con «+1»." : "Apagada: las entradas se venden solo en la taquilla.";
       await recargarHoja();
     } catch (e) { c.checked = !activa; $("entVentaPuertaMsg").textContent = textoEntradas(e); }
     finally { c.disabled = false; }
@@ -2178,51 +2176,12 @@
       const d = await rpcDatos("guardar_tipos_entrada", { p_negocio: h.negocio, p_evento: h.evento, p_tipos: tipos.map(({ fila, ...x }) => x) });
       if (hojaAbierta !== h) return;
       pintarHojaEntradas(d, false);
-      aviso("Entradas guardadas. Ya puedes imprimir el talonario de cada tipo.", "ok");
+      aviso("Entradas guardadas. Durante el partido se venden en la «Taquilla», arriba.", "ok");
       $("entTipos").scrollIntoView({ block: "nearest" });
     } catch (e) { m.className = "msg error"; m.textContent = textoEntradas(e); }
     finally { $("entGuardar").disabled = false; }
   });
 
-  // Talonario en PDF: en el móvil se comparte (imprimir, enviar); en el ordenador se descarga
-  async function bajarTalonario(cuerpo, btn, despues) {
-    const texto = btn.textContent; btn.disabled = true; btn.textContent = "Preparando el PDF…";
-    try {
-      if (!(await asegurarSesion())) throw new Error("sin_sesion");
-      const r = await fetch(`${SUPABASE_URL}/functions/v1/talonario`, { method: "POST", headers: { ...cabeceras(), "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
-      if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || `HTTP ${r.status}`); }
-      const nombre = (r.headers.get("content-disposition") || "").match(/filename="([^"]+)"/)?.[1] || "entradas.pdf";
-      const archivo = new File([await r.blob()], nombre, { type: "application/pdf" });
-      recargarHoja().catch(() => {});
-      if (matchMedia("(pointer:coarse)").matches && navigator.canShare?.({ files: [archivo] })) {
-        try { await navigator.share({ files: [archivo], title: nombre }); aviso(despues, "ok"); return; }
-        catch (e) { if (e.name === "AbortError") { aviso(despues, "ok"); return; } }
-      }
-      const url = URL.createObjectURL(archivo);
-      const a = Object.assign(document.createElement("a"), { href: url, download: nombre });
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      aviso(despues, "ok");
-    } catch (e) {
-      aviso(textoEntradas(e), "error");
-    } finally { btn.disabled = false; btn.textContent = texto; }
-  }
-  function imprimirTalonario(x, btn) {
-    const h = hojaAbierta; if (!h) return;
-    const max = Math.min(1000, x.quedan), sugerido = Math.min(max, 100);
-    const txt = prompt(`¿Cuántas entradas de «${[x.nombre, x.zona].filter(Boolean).join(" · ")}» imprimimos ahora?\n\nQuedan ${fmtNum(x.quedan)}. Puedes sacar más luego (hasta 1.000 cada vez).`, String(sugerido));
-    if (txt == null) return;
-    const n = Number(String(txt).trim());
-    if (!Number.isInteger(n) || n < 1 || n > max) { aviso(`Pon un número de 1 a ${fmtNum(max)}.`, "error"); return; }
-    bajarTalonario({ negocio: h.negocio, tipo: x.id, cantidad: n }, btn,
-      `Talonario listo: ${fmtNum(n)} entrada${n === 1 ? "" : "s"} de ${x.nombre}. Imprímelo y recorta por las líneas de puntos.`);
-  }
-  function reimprimirTalonario(x, btn) {
-    const h = hojaAbierta; if (!h) return;
-    const sin = x.talonario - x.talonario_entradas;
-    if (!confirm(`¿Volver a imprimir las ${fmtNum(sin)} entradas de «${x.nombre}» que todavía no han entrado?\n\nSon las mismas entradas (los mismos códigos): no se suman a la cantidad. Úsalo si perdiste el PDF o se estropeó el papel.`)) return;
-    bajarTalonario({ negocio: h.negocio, tipo: x.id, reimprimir: true }, btn, `PDF listo con las ${fmtNum(sin)} entradas de ${x.nombre} sin usar.`);
-  }
   async function ventaPuerta(x, btn) {
     const h = hojaAbierta; if (!h) return;
     btn.disabled = true;
@@ -2316,7 +2275,7 @@
   }
   function pintarResumen(d) {
     const p = d.periodo || {}, entradas = Number(d.entradas) || 0, socios = Number(d.socios) || 0;
-    // Entradas de partido (talonario o «+1»): cuentan como gente que ha entrado, aparte de los socios
+    // Entradas de partido (taquilla, «+1» o talonario antiguo): cuentan como gente que ha entrado, aparte de los socios
     const conEntrada = Number(d.con_entrada) || 0, total = entradas + conEntrada;
     const esEvento = p.tipo === "evento";
     if (esEvento) {
@@ -3224,7 +3183,7 @@
       const d = await rpcPuerta("entradas_evento", { p_negocio: yo.negocio.id, p_evento: ev.id }, 8000);
       if (puerta !== yo) return;
       yo.venta = { evento: ev.id, tipos: d.tipos || [] };
-      // Solo si el club la ha activado: casi siempre la taquilla está en otro sitio y basta con el talonario
+      // Solo si el club la ha activado: casi siempre la taquilla está en otro sitio
       b.hidden = !d.venta_en_puerta || !yo.venta.tipos.length;
       if (b.hidden) $("puertaVenta").hidden = true;
       if (!$("puertaVenta").hidden) pintarListaVenta();
