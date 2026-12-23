@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "80";
+  const VERSION = "81";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -2013,6 +2013,7 @@
     const n = negocioPromo(); if (!n) return;
     const pedido = hojaAbierta = { negocio: n.id, evento: e.id, datos: null };
     const caja = $("hojaEntradas"), m = $("entMsg");
+    elegirTabEntradas("partidos", true);
     $("entInicio").hidden = true; caja.hidden = false; $("entCuerpo").hidden = true;
     $("entTitulo").textContent = `Entradas · ${e.nombre}`; $("entSub").textContent = "";
     m.className = "msg"; m.textContent = "Cargando las entradas…"; m.hidden = false;
@@ -2568,7 +2569,27 @@
   // ── Taquilla: venta con número y entrada impresa con QR ─────────────────
   // Se vende para el partido en curso. La entrada lleva el número (4 cifras) y un QR con ese número y el partido;
   // en la puerta se escanea (o se teclea el número) y entra el grupo entero. OnceMore no cobra: el club cobra como siempre.
-  const taq = { datos: null, negocio: null, marcado: new Map(), ultima: null };
+  const taq = { datos: null, negocio: null, marcado: new Map(), ultima: null, tab: null, donde: "admin" };
+  // Pestañas de Entradas (solo administrador): «Taquilla» o «Partidos y caja»
+  function elegirTabEntradas(cual, elegida) {
+    if (elegida) taq.tab = cual;
+    const v = $("vistaEntradas"); v.dataset.tab = cual;
+    for (const b of document.querySelectorAll("#subEntradas [role=tab]")) { const si = b.dataset.tab === cual; b.setAttribute("aria-selected", String(si)); b.tabIndex = si ? 0 : -1; }
+  }
+  function ajustarTabsEntradas() {
+    const hay = !$("taqVenta").hidden && $("taqVenta").parentElement === $("vistaEntradas");
+    $("subEntradas").hidden = !hay;
+    if (!hay) return elegirTabEntradas("partidos");
+    elegirTabEntradas(taq.tab || (hojaAbierta || !taq.datos ? "partidos" : "taq"));
+  }
+  for (const b of document.querySelectorAll("#subEntradas [role=tab]")) {
+    b.addEventListener("click", () => elegirTabEntradas(b.dataset.tab, true));
+    b.addEventListener("keydown", (ev) => { if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return; const o = b.dataset.tab === "taq" ? "partidos" : "taq"; elegirTabEntradas(o, true); document.querySelector(`#subEntradas [data-tab="${o}"]`).focus(); ev.preventDefault(); });
+  }
+  $("taqVRecargar").addEventListener("click", async () => {
+    const b = $("taqVRecargar"); if (b.disabled || !taq.negocio) return; b.disabled = true;
+    try { await cargarTaquilla(taq.negocio, taq.donde); } finally { b.disabled = false; }
+  });
   const TEXTO_TAQUILLA = {
     otro_evento: "El partido ya no está en curso. Recarga la página.",
     sin_cupo: "No quedan tantas entradas de ese tipo.",
@@ -2592,22 +2613,36 @@
   };
 
   // donde: "admin" (arriba de la sección Entradas) o "taquilla" (pantalla de la cuenta de taquilla); sin él, solo recarga
+  // Sin partido a la venta (o sin red): la taquilla se queda con un aviso y el botón de actualizar
+  function taquillaVacia(texto, error) {
+    taq.datos = null; $("taqVEvento").textContent = ""; $("taqVCuerpo").hidden = true;
+    const p = $("taqVVacio"); p.hidden = false; p.textContent = texto; p.className = error ? "msg error" : "ayuda";
+  }
   async function cargarTaquilla(n, donde) {
     const s = $("taqVenta");
+    if (donde) taq.donde = donde;
     if (donde === "admin") $("vistaEntradas").insertBefore(s, $("entradas"));
     else if (donde === "taquilla") $("vistaTaquilla").appendChild(s);
-    if (!n || !planConEntradas(n)) { s.hidden = true; taq.datos = null; return; }
+    if (!n || !planConEntradas(n)) { s.hidden = true; taq.datos = null; ajustarTabsEntradas(); return; }
+    taq.negocio = n;
     try {
       const d = await rpcDatos("taquilla_hoy", { p_negocio: n.id });
       if (negocioActivoId && negocioActivoId !== n.id) return;
-      if (!d.evento || !d.tipos.length) { s.hidden = true; taq.datos = null; return; }
-      if (!taq.datos || taq.datos.evento.id !== d.evento.id || (taq.negocio && taq.negocio.id !== n.id)) { taq.marcado.clear(); taq.ultima = null; }
-      taq.datos = d; taq.negocio = n; s.hidden = false;
-      pintarVentaTaquilla();
+      s.hidden = false;
+      if (!d.evento) taquillaVacia("Ahora no hay ningún partido a la venta. La taquilla se abre sola 6 horas antes de cada partido que tenga entradas.");
+      else if (!d.tipos.length) taquillaVacia(`«${d.evento.nombre}» no tiene entradas preparadas. Ponlas en «Partidos y caja» y pulsa actualizar.`);
+      else {
+        if (!taq.datos || taq.datos.evento.id !== d.evento.id) { taq.marcado.clear(); taq.ultima = null; }
+        taq.datos = d; $("taqVVacio").hidden = true; $("taqVCuerpo").hidden = false;
+        pintarVentaTaquilla();
+      }
     } catch (e) {
-      if (!taq.datos) s.hidden = true;
-      else { $("taqVMsg").className = "msg error"; $("taqVMsg").textContent = e.message === "red" ? "Sin conexión: la taquilla necesita internet para vender." : textoTaquilla(e); }
+      s.hidden = false;
+      const t = e.message === "red" ? "Sin conexión: la taquilla necesita internet para vender. Pulsa actualizar cuando vuelva." : textoTaquilla(e);
+      if (!taq.datos) taquillaVacia(t, true);
+      else { $("taqVMsg").className = "msg error"; $("taqVMsg").textContent = t; }
     }
+    ajustarTabsEntradas();
   }
   function pintarVentaTaquilla() {
     const d = taq.datos; if (!d) return;
@@ -3871,7 +3906,7 @@
   };
   $("pass").addEventListener("keydown", (ev) => { if (ev.key === "Enter") $("entrar").click(); });
   $("email").addEventListener("keydown", (ev) => { if (ev.key === "Enter") $("pass").focus(); });
-  function reiniciarPanel() { cerrarPuerta(); haySocios = false; todosNegocios = []; negocioActivoId = null; misNegociosTodos = []; guardarLocal(CLAVE_NEGOCIO_ACTIVO, null); document.body.classList.remove("eligiendo"); $("elegirNegocio").hidden = true; $("cambiarNegocio").hidden = true; document.body.classList.remove("varios-negocios"); funcionesTodas = FUNCIONES_TODAS.slice(); terminarConfiguracion(); $("btnPuerta").hidden = true; $("btnPuerta").classList.remove("principal"); $("btnEscanear").hidden = false; $("ficha").hidden = true; misNegocios = []; elegirModoLista("clientes"); $("pestanasClientes").hidden = true; pagoComprobado = false; $("avisoPago").hidden = true; document.querySelectorAll("#secciones [data-dueno]").forEach((b) => { b.hidden = true; }); $("navEntradas").hidden = true; $("taqVenta").hidden = true; taq.datos = null; taq.negocio = null; taq.ultima = null; taq.marcado.clear(); verVista("clientes"); }
+  function reiniciarPanel() { cerrarPuerta(); haySocios = false; todosNegocios = []; negocioActivoId = null; misNegociosTodos = []; guardarLocal(CLAVE_NEGOCIO_ACTIVO, null); document.body.classList.remove("eligiendo"); $("elegirNegocio").hidden = true; $("cambiarNegocio").hidden = true; document.body.classList.remove("varios-negocios"); funcionesTodas = FUNCIONES_TODAS.slice(); terminarConfiguracion(); $("btnPuerta").hidden = true; $("btnPuerta").classList.remove("principal"); $("btnEscanear").hidden = false; $("ficha").hidden = true; misNegocios = []; elegirModoLista("clientes"); $("pestanasClientes").hidden = true; pagoComprobado = false; $("avisoPago").hidden = true; document.querySelectorAll("#secciones [data-dueno]").forEach((b) => { b.hidden = true; }); $("navEntradas").hidden = true; $("taqVenta").hidden = true; taq.datos = null; taq.negocio = null; taq.ultima = null; taq.marcado.clear(); taq.tab = null; verVista("clientes"); }
   $("salir").onclick = async () => { await cerrarSesion(); reiniciarPanel(); pintar(); };
   $("salirCuenta").onclick = () => $("salir").click();
   $("verificar").onclick = verificar;

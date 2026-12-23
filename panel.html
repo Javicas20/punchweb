@@ -257,6 +257,9 @@
   .res-caja{margin:0;padding:11px 14px;border-radius:14px;background:#eef3f0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;font-weight:600;font-size:14.5px}
   .res-caja .btn{padding:8px 13px;font-size:14px;border-radius:11px}
   /* Taquilla */
+  #vistaEntradas[data-tab="taq"] > #entradas,#vistaEntradas[data-tab="partidos"] > #taqVenta{display:none}
+  .taq-cab-der{display:flex;align-items:center;gap:8px;min-width:0}
+  .taq-cuerpo{display:grid;gap:14px}
   .taq-tipos{list-style:none;margin:0;padding:0;display:grid;gap:8px}
   .taq-tipos li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(29,42,36,.05)}
   .taq-tipos li.marcado{background:#e3eee8;box-shadow:inset 0 0 0 2px #557b6b}
@@ -800,14 +803,7 @@
     #eventosLista > ul{grid-template-columns:minmax(0,1fr)}
     /* Resumen de un partido: cifras en una fila */
     .res-cifras{grid-template-columns:repeat(4,minmax(0,1fr))}
-    /* Entradas: la taquilla y los partidos, uno al lado del otro; la hoja de un partido, a todo lo ancho */
-    #vistaEntradas:not([hidden]){display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:18px;align-items:start}
-    #vistaEntradas > section{grid-column:1/-1}
-    #vistaEntradas > #taqVenta:not([hidden]){grid-column:1}
-    #vistaEntradas:has(> #taqVenta:not([hidden])) > #entradas{grid-column:2}
-    #vistaEntradas:has(#hojaEntradas:not([hidden])) > #entradas{grid-column:1/-1;order:-1}
-    #vistaEntradas:has(#hojaEntradas:not([hidden])) > #taqVenta{grid-column:1/-1}
-    #vistaEntradas:has(> #taqVenta:not([hidden])) .ent-partidos{grid-template-columns:minmax(0,1fr)}
+    /* Entradas: cada pestaña a todo lo ancho */
     .taq-tipos{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
     .ent-tipos{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
     /* Taquilla (cuenta de taquilla): la puerta y la venta, lado a lado */
@@ -1211,10 +1207,16 @@
     </div>
 
     <!-- Entradas de partido (club de OnceMore Socios desde Socios Plus; solo el administrador) -->
-    <div class="vista vista-estrecha" id="vistaEntradas" hidden>
+    <div class="vista vista-estrecha" id="vistaEntradas" data-tab="partidos" hidden>
+      <div class="subnav" id="subEntradas" role="tablist" aria-label="Taquilla o partidos" hidden>
+        <button type="button" role="tab" id="tabEntTaq" data-tab="taq" aria-controls="taqVenta" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h14a1.5 1.5 0 0 1 1.5 1.5V10a2 2 0 0 0 0 4v2.5A1.5 1.5 0 0 1 19 18H5a1.5 1.5 0 0 1-1.5-1.5V14a2 2 0 0 0 0-4z"/><path d="M15 6.5v2M15 11v2M15 15.5v2"/></svg><span>Taquilla</span></button>
+        <button type="button" role="tab" id="tabEntPartidos" data-tab="partidos" aria-controls="entradas" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Partidos y caja</span></button>
+      </div>
       <!-- Venta en taquilla: se mueve a la pantalla de la taquilla si la cuenta es de taquilla -->
       <section class="ajustes vidrio taq-venta" id="taqVenta" aria-labelledby="tituloTaqVenta" hidden>
-        <div class="cab"><h2 id="tituloTaqVenta">Taquilla</h2><span class="etiqueta" id="taqVEvento"></span></div>
+        <div class="cab"><h2 id="tituloTaqVenta">Taquilla</h2><span class="taq-cab-der"><span class="etiqueta" id="taqVEvento"></span><button class="btn icono" type="button" id="taqVRecargar" title="Actualizar" aria-label="Actualizar la taquilla"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button></span></div>
+        <p class="ayuda" id="taqVVacio" hidden></p>
+        <div class="taq-cuerpo" id="taqVCuerpo">
         <p class="ayuda">Marca lo que compra, cobra y pulsa «Vender e imprimir». La entrada sale con un QR: en la puerta se escanea y entra el grupo entero.</p>
         <ul class="taq-tipos" id="taqVTipos"></ul>
         <div class="taq-pie">
@@ -1235,11 +1237,12 @@
         <label class="taq-papel">Papel de la impresora
           <select id="taqVPapel"><option value="80">80 mm</option><option value="58">58 mm</option></select>
         </label>
+        </div>
       </section>
       <section class="ajustes vidrio" id="entradas" aria-labelledby="tituloEntradas">
         <div class="cab"><h2 id="tituloEntradas">Entradas de partido</h2></div>
         <div id="entInicio">
-          <p class="ayuda">Elige un partido para poner sus entradas (tipos, zonas y precios) y ver la caja. Durante el partido se venden en la «Taquilla» de esta pantalla: cada venta sale impresa con un QR que se escanea en la puerta, igual que los carnets.</p>
+          <p class="ayuda">Elige un partido para poner sus entradas (tipos, zonas y precios) y ver la caja. Durante el partido se venden en la pestaña «Taquilla»: cada venta sale impresa con un QR que se escanea en la puerta, igual que los carnets.</p>
           <p class="msg" id="entListaMsg" role="status"></p>
           <div class="lista-regalos" id="entListas" hidden>
             <h3>Próximos partidos</h3>
@@ -1264,7 +1267,7 @@
                 <div><dt>En caja</dt><dd class="n" id="entImporte"></dd><dd class="d" id="entImporteSub"></dd></div>
               </dl>
               <ul class="ent-tipos" id="entTipos"></ul>
-              <p class="ayuda" id="entAyuda" hidden>Las entradas se venden en la «Taquilla» de esta pantalla, desde 6 horas antes del partido. Cada venta sale impresa con un QR: vale para este partido y una sola vez, y entra el grupo entero. En caja cuenta todo lo vendido. Funciona con cualquier impresora de tickets de 80 o 58 mm.</p>
+              <p class="ayuda" id="entAyuda" hidden>Las entradas se venden en la pestaña «Taquilla», desde 6 horas antes del partido. Cada venta sale impresa con un QR: vale para este partido y una sola vez, y entra el grupo entero. En caja cuenta todo lo vendido. Funciona con cualquier impresora de tickets de 80 o 58 mm.</p>
               <div class="ent-opcion" id="entOpcion" hidden>
                 <label class="casilla ancho" for="entVentaPuerta"><input id="entVentaPuerta" type="checkbox"><span>También cobramos en la misma puerta</span></label>
                 <p class="ayuda">Solo si la taquilla está en la puerta. Aparece «+1» para apuntar a quien paga allí sin entrada, aquí y en el modo puerta de tu móvil. Vale para todos los partidos.</p>
@@ -1488,6 +1491,6 @@
 </div>
 
 <div id="ticketImpresion" aria-hidden="true"></div>
-<script src="panel.js?v=80"></script>
+<script src="panel.js?v=81"></script>
 </body>
 </html>
