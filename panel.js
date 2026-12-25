@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "90";
+  const VERSION = "91";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -132,7 +132,9 @@
     const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: "POST", headers: { ...cabeceras(), "content-type": "application/json" }, body: JSON.stringify(args) });
     if (r.status === 401) throw new Error("sin_sesion");
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return r.json();
+    // Las funciones que no devuelven nada responden sin cuerpo (204): no es un error
+    const texto = await r.text();
+    return texto ? JSON.parse(texto) : null;
   }
   // "sin_red" si no se pudo preguntar (sin cobertura): no es motivo para cerrar la sesión
   async function estadoSesion() { try { return await rpc("comprobar_sesion"); } catch (e) { return e.message === "sin_sesion" ? "sin_sesion" : "sin_red"; } }
@@ -570,7 +572,7 @@
     try {
       await rpc("aceptar_condiciones", { p_negocio: id, p_version: VERSION_CONDICIONES });
       m.className = "msg ok"; m.textContent = "Gracias. Condiciones aceptadas.";
-      setTimeout(() => { if (condicionesNegocio === id) $("avisoCondiciones").hidden = true; }, 1800);
+      setTimeout(() => location.reload(), 1200);
     } catch {
       m.className = "msg error"; m.textContent = "No se pudo guardar. Vuelve a cargar el panel e inténtalo de nuevo."; b.disabled = false;
     }
