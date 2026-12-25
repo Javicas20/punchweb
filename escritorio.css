@@ -317,3 +317,23 @@ body.modo-taquilla .barra-taquilla .btn svg{width:24px;height:24px}
   /* Eventos: «+ Nuevo» para que el título quepa en una línea */
   .nuevo-evento .solo-ancho{display:none}
 }
+
+/* ── Móvil: taquilla ── */
+@media (max-width:999px){
+  /* Con un partido a la venta, la cuenta de taquilla ve primero la venta (la puerta tiene su botón abajo) */
+  #vistaTaquilla:not([hidden]){display:flex;flex-direction:column;gap:14px}
+  #vistaTaquilla > section{margin:0}
+  #vistaTaquilla:has(#taqVCuerpo:not([hidden])) > #taqVenta{order:-1}
+  /* El total y «Vender e imprimir» siempre a mano, pegados encima del menú de abajo */
+  .taq-pie{position:sticky;bottom:calc(86px + env(safe-area-inset-bottom));z-index:4;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin:6px -6px 0;padding:12px 14px;border-radius:18px;background:#fff;border:1px solid var(--linea);box-shadow:0 10px 28px rgba(27,46,39,.16)}
+  .taq-pie .taq-total{margin:0;font-weight:700;font-size:17px}
+  .taq-pie #taqVBorrar{padding:8px 14px;font-size:14px}
+  .taq-pie #taqVVender{grid-column:1/-1;width:100%}
+  .taq-pie:has(#taqVBorrar[hidden]) .taq-total{grid-column:1/-1}
+  /* Botones − y + algo más grandes para el dedo */
+  #taqVTipos .taq-paso .btn{min-width:46px;min-height:46px}
+}
+
+/* Taquilla: la barra «Escanear» no sale mientras se ve el botón «Abrir la puerta» */
+body.modo-taquilla .barra-taquilla.sobra{display:none!important}
+@media (max-width:999px){body.modo-taquilla:has(.barra-taquilla.sobra) .taq-pie{bottom:calc(12px + env(safe-area-inset-bottom))}}

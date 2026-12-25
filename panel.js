@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "96";
+  const VERSION = "97";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -4217,6 +4217,8 @@
     camTaq.innerHTML = svg(CAMARA).replace("<svg", '<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"') + "<span>Escanear</span>";
     camTaq.addEventListener("click", () => { verVista("taquilla"); $("taqAbrir").click(); });
     barraTaq.appendChild(camTaq); $("app").appendChild(barraTaq);
+    // Mientras «Abrir la puerta» se ve en pantalla, la barra sobra (los dos hacen lo mismo): solo sale al bajar
+    if (window.IntersectionObserver) new IntersectionObserver(([e]) => { barraTaq.classList.toggle("sobra", e.isIntersecting); }).observe($("taqAbrir"));
 
     const cerrar = (foco) => { hoja.hidden = fondo.hidden = true; mas.setAttribute("aria-expanded", "false"); if (foco) mas.focus(); };
     mas.addEventListener("click", () => {
@@ -4275,12 +4277,15 @@
   // Plan y pagos en el móvil: la explicación larga de los planes, plegada con «Leer más»
   // Cuenta: un círculo de perfil delante del correo (lo dibuja el CSS en el móvil)
   { const s = $("cuentaEmail").closest("section"); const a = document.createElement("span"); a.className = "avatar-cuenta"; a.setAttribute("aria-hidden", "true"); s.prepend(a); }
-  [$("ayudaPlanes"), document.querySelector("#entInicio > p.ayuda")].forEach((p, n) => {
+  [$("ayudaPlanes"), document.querySelector("#entInicio > p.ayuda"), document.querySelector("#taqVCuerpo > p.ayuda")].forEach((p, n) => {
     if (!p) return; if (!p.id) p.id = "ayudaPlegable" + n; p.classList.add("plegable");
     const b = Object.assign(document.createElement("button"), { type: "button", className: "enlace-texto leer-mas", textContent: "Leer más" });
     b.setAttribute("aria-controls", p.id); b.setAttribute("aria-expanded", "false");
     b.addEventListener("click", () => { const si = !p.classList.contains("abierta"); p.classList.toggle("abierta", si); b.setAttribute("aria-expanded", String(si)); b.textContent = si ? "Leer menos" : "Leer más"; });
     p.after(b);
+    // Si el texto ya cabe entero, «Leer más» sobra
+    const medir = () => { if (!p.classList.contains("abierta")) b.hidden = p.scrollHeight <= p.clientHeight + 2; };
+    if (window.ResizeObserver) new ResizeObserver(medir).observe(p);
   });
   // Ficha a pantalla completa en el ordenador: la flecha vuelve a la lista
   $("fichaVolver").addEventListener("click", () => {
