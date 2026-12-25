@@ -915,6 +915,7 @@
       <button type="button" data-vista="entradas" id="navEntradas" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h14a1.5 1.5 0 0 1 1.5 1.5V10a2 2 0 0 0 0 4v2.5A1.5 1.5 0 0 1 19 18H5a1.5 1.5 0 0 1-1.5-1.5V14a2 2 0 0 0 0-4z"/><path d="M15 6.5v2M15 11v2M15 15.5v2"/></svg><span>Entradas</span></button>
       <button type="button" data-vista="plan" data-dueno hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg><span>Plan y pagos</span></button>
       <button type="button" data-vista="cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Cuenta</span></button>
+      <div class="acciones-menu" id="accionesMenu" hidden></div>
     </nav>
 
     <section class="ajustes vidrio vista-estrecha" id="elegirNegocio" hidden aria-labelledby="tituloElegirNegocio">
@@ -1048,6 +1049,7 @@
     </section>
 
     <section class="ficha vidrio" id="ficha" hidden aria-live="polite">
+      <button type="button" class="volver-lista" id="fichaVolver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>Volver a la lista</span></button>
       <div class="cab">
         <div><div class="nom" id="fichaNombre"></div><div class="det" id="fichaDetalle"></div></div>
         <div class="cuenta" id="fichaCuenta"></div>
@@ -1539,6 +1541,6 @@
 </div>
 
 <div id="ticketImpresion" aria-hidden="true"></div>
-<script src="panel.js?v=92"></script>
+<script src="panel.js?v=93"></script>
 </body>
 </html>

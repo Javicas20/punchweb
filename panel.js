@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "92";
+  const VERSION = "93";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -498,9 +498,10 @@
     for (const [k, id] of Object.entries(VISTAS)) $(id).hidden = k !== v;
     document.querySelectorAll("#secciones button").forEach((b) => { if (b.dataset.vista === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     actualizarSelector();
+    if (window.colocarAccionesMenu) window.colocarAccionesMenu();
     if (v === "plan") { $("planActual").textContent = "Cargando…"; rellenarAjustes(); }
     if (v === "tarjeta") { $("msgAjustes").textContent = ""; $("msgPromo").textContent = ""; $("msgRegalo").textContent = ""; $("msgSocio").textContent = ""; verApartado(apartadoActual, false); }
-    if (v === "cuenta") pintarCuenta();
+    if (v === "cuenta") { if (typeof cuentaApp !== "undefined") cuentaApp.reiniciar(); pintarCuenta(); }
     if (v === "entradas") pintarPartidosEntradas();
     if (v === "inicio") pintarInicio();
     if (v === "taquilla") pintarTaquilla();
@@ -1957,13 +1958,29 @@
     eventoEditando = e.id;
     $("eNombre").value = e.nombre; $("eLugar").value = e.lugar || ""; $("eDia").value = fechaInput(d); $("eHora").value = `${dosCifras(d.getHours())}:${dosCifras(d.getMinutes())}`;
     $("guardarEvento").textContent = "Guardar los cambios"; $("cancelarEvento").hidden = false; $("msgEvento").textContent = "";
+    formEventoAbierto(true);
     $("formEvento").scrollIntoView({ behavior: "smooth", block: "start" }); $("eNombre").focus();
   }
   function limpiarEvento() {
     eventoEditando = null; $("eNombre").value = ""; $("eLugar").value = ""; $("eDia").value = "";
     $("guardarEvento").textContent = "Crear el evento"; $("cancelarEvento").hidden = true;
   }
-  $("cancelarEvento").addEventListener("click", () => { limpiarEvento(); $("msgEvento").textContent = ""; });
+  $("cancelarEvento").addEventListener("click", () => { limpiarEvento(); $("msgEvento").textContent = ""; formEventoAbierto(false); });
+  // El formulario de evento se abre con «Nuevo evento»; con la lista vacía se ve siempre
+  const botonNuevoEvento = Object.assign(document.createElement("button"), { type: "button", className: "btn nuevo-evento", id: "nuevoEvento" });
+  botonNuevoEvento.setAttribute("aria-controls", "formEvento");
+  $("socios").querySelector(".cab").appendChild(botonNuevoEvento);
+  function formEventoAbierto(si) {
+    $("eventosInicio").classList.toggle("con-form", si);
+    botonNuevoEvento.setAttribute("aria-expanded", String(si));
+    botonNuevoEvento.innerHTML = si ? '<span>Cerrar</span>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nuevo evento</span>';
+  }
+  botonNuevoEvento.addEventListener("click", () => {
+    const abrir = !$("eventosInicio").classList.contains("con-form");
+    if (!abrir) { limpiarEvento(); $("msgEvento").textContent = ""; }
+    formEventoAbierto(abrir); if (abrir) $("eNombre").focus();
+  });
+  formEventoAbierto(false);
   $("formEvento").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const n = negocioPromo(), m = $("msgEvento"); if (!n) return;
@@ -1985,6 +2002,7 @@
       limpiarEvento();
       m.className = "msg ancho ok";
       m.textContent = `${editando ? "Evento cambiado" : "Evento creado"}: ${nombre}, ${fmtDia(cuando)} a las ${fmtHora(cuando)}. Los carnets de tus socios se actualizan solos en unos minutos.`;
+      aviso(m.textContent, "ok"); formEventoAbierto(false);
       await pintarEventos();
     } catch (e) { m.className = "msg ancho error"; m.textContent = TEXTO_SOCIOS[e.message] || MENSAJES[e.message] || "No se pudo guardar: " + e.message; }
     finally { $("guardarEvento").disabled = false; }
@@ -4076,6 +4094,167 @@
   $("corte").onclick = () => { $("corte").hidden = true; };
   $("bienvenida").onclick = () => { $("bienvenida").hidden = true; };
   $("btnEscanear").onclick = abrirEscaner;
+
+  // Pantallas grandes: los botones de la puerta, escanear y dar de alta viven en el menú lateral (siempre a mano).
+  // Se mueven, no se copian: conservan su estado (ocultos o no) y lo que hacen. En el móvil vuelven a su sitio.
+  (() => {
+    const caja = $("accionesMenu"), origen = document.querySelector("#vistaClientes .escanear");
+    const botones = ["btnPuerta", "btnEscanear", "btnAltaSocio"].map($);
+    const grande = matchMedia("(min-width:1200px)");
+    const colocar = () => {
+      if (grande.matches) botones.forEach((b) => { if (!b.title) b.title = b.textContent.trim(); caja.appendChild(b); });
+      else botones.forEach((b) => origen.appendChild(b));
+      caja.hidden = !grande.matches || esTaquilla();
+    };
+    // Desde otra sección, primero se va a Socios y después actúa el botón
+    caja.addEventListener("click", (e) => { if (e.target.closest("button") && vistaActual !== "clientes") verVista("clientes"); }, true);
+    grande.addEventListener("change", colocar);
+    colocar();
+    window.colocarAccionesMenu = colocar;
+  })();
+  // Cuenta como en una app: arriba tu cuenta, debajo un menú; cada opción abre su pantalla con una flecha para volver.
+  // En el ordenador, el menú a la izquierda y la opción abierta a la derecha.
+  var cuentaApp = (() => {
+    const vista = $("vistaCuenta"), perfil = vista.querySelector('section[aria-labelledby="tituloCuenta"]');
+    const ayuda = vista.querySelector('section[aria-labelledby="tituloAyuda"]'); if (!ayuda.id) ayuda.id = "ayudaCuenta";
+    const ICONO = {
+      funciones: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><path d="M17 13.5v7M13.5 17h7"/>',
+      equipoTaquilla: '<path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h14a1.5 1.5 0 0 1 1.5 1.5V10a2 2 0 0 0 0 4v2.5A1.5 1.5 0 0 1 19 18H5a1.5 1.5 0 0 1-1.5-1.5V14a2 2 0 0 0 0-4z"/><path d="M15 6.5v2M15 11v2M15 15.5v2"/>',
+      seguridad: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><circle cx="12" cy="15.5" r="1.3"/>',
+      ayudaCuenta: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.6-2.4 2-2.4 3.6"/><path d="M12 17.2h.01"/>',
+    };
+    const OPCIONES = [
+      ["funciones", "Funciones del panel", "Qué usa tu negocio y qué ves en el panel"],
+      ["equipoTaquilla", "Taquilla", "Quién lleva la puerta en los partidos"],
+      ["seguridad", "Seguridad", "Sesiones abiertas y contraseña"],
+      ["ayudaCuenta", "Ayuda", "Guía de uso y contacto"],
+    ];
+    const menu = Object.assign(document.createElement("nav"), { className: "menu-cuenta vidrio" }); menu.setAttribute("aria-label", "Ajustes de la cuenta");
+    const volver = Object.assign(document.createElement("button"), { type: "button", className: "volver-cuenta" });
+    volver.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>Cuenta</span>';
+    perfil.after(menu); menu.after(volver);
+    const filas = OPCIONES.map(([id, titulo, sub]) => {
+      const sec = $(id); sec.classList.add("cuenta-sub");
+      const b = Object.assign(document.createElement("button"), { type: "button", className: "fila-cuenta" }); b.dataset.sec = id;
+      b.innerHTML = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONO[id]}</svg><span><b></b><small></small></span><svg class="flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>`;
+      b.querySelector("b").textContent = titulo; b.querySelector("small").textContent = sub;
+      b.addEventListener("click", () => abrir(id, true));
+      menu.appendChild(b);
+      return [b, sec];
+    });
+    const escritorio = matchMedia("(min-width:1200px)");
+    const visibles = () => filas.filter(([, s]) => !s.hidden);
+    function sincronizar() {
+      for (const [b, s] of filas) if (b.hidden !== s.hidden) b.hidden = s.hidden;
+      const abierta = vista.dataset.abierta;
+      if (abierta && $(abierta).hidden) delete vista.dataset.abierta;
+      // En el ordenador, mientras no elija, se ve la primera opción disponible
+      if (escritorio.matches && (!vista.dataset.abierta || vista.dataset.auto) && visibles().length && vista.dataset.abierta !== visibles()[0][1].id) abrir(visibles()[0][1].id, false, true);
+    }
+    function abrir(id, foco, auto) {
+      vista.dataset.abierta = id;
+      if (auto) vista.dataset.auto = "1"; else delete vista.dataset.auto;
+      for (const [b, s] of filas) { const si = s.id === id; s.classList.toggle("abierta", si); if (si) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }
+      if (!escritorio.matches) { window.scrollTo({ top: 0 }); if (foco) volver.focus(); }
+    }
+    function alMenu() {
+      const id = vista.dataset.abierta; delete vista.dataset.abierta; delete vista.dataset.auto;
+      filas.forEach(([b, s]) => { s.classList.remove("abierta"); b.removeAttribute("aria-current"); });
+      window.scrollTo({ top: 0 });
+      const b = menu.querySelector(`[data-sec="${id}"]`); if (b) b.focus();
+    }
+    volver.addEventListener("click", alMenu);
+    new MutationObserver(sincronizar).observe(vista, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
+    escritorio.addEventListener("change", () => { if (!escritorio.matches) alMenu(); sincronizar(); });
+    // Al entrar en Cuenta: en el móvil, siempre el menú
+    return { reiniciar() { if (!escritorio.matches) { delete vista.dataset.auto; delete vista.dataset.abierta; filas.forEach(([b, s]) => { s.classList.remove("abierta"); b.removeAttribute("aria-current"); }); } sincronizar(); } };
+  })();
+  // Menú de abajo en el móvil: si no caben todas las secciones, las últimas van a «Más».
+  // Quien solo escanea (trabajadores y taquilla) tiene en el centro un botón con la cámara.
+  (() => {
+    const nav = $("secciones"), estrecho = matchMedia("(max-width:999px)"), conMenuLateral = matchMedia("(min-width:1200px)");
+    const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+    const CAMARA = '<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.4-2h5.8l1.4 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.8" r="3.4"/>';
+    const mas = Object.assign(document.createElement("button"), { type: "button", className: "nav-mas", hidden: true });
+    mas.innerHTML = svg('<circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/>') + "<span>Más</span>";
+    mas.setAttribute("aria-haspopup", "true"); mas.setAttribute("aria-expanded", "false"); mas.setAttribute("aria-controls", "hojaMas");
+    const camara = Object.assign(document.createElement("button"), { type: "button", className: "nav-camara", hidden: true });
+    camara.innerHTML = '<i>' + svg(CAMARA) + '</i><span>Escanear</span>';
+    nav.append(camara, mas);
+    const hoja = Object.assign(document.createElement("div"), { className: "hoja-mas", id: "hojaMas", hidden: true });
+    hoja.setAttribute("role", "dialog"); hoja.setAttribute("aria-label", "Más secciones");
+    const fondo = Object.assign(document.createElement("div"), { className: "hoja-mas-fondo", hidden: true });
+    document.body.append(fondo, hoja);
+    // Taquilla: barra propia con el botón de escanear
+    const barraTaq = Object.assign(document.createElement("div"), { className: "barra-taquilla", hidden: true });
+    const camTaq = Object.assign(document.createElement("button"), { type: "button", className: "btn principal" });
+    camTaq.innerHTML = svg(CAMARA).replace("<svg", '<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"') + "<span>Escanear</span>";
+    camTaq.addEventListener("click", () => { verVista("taquilla"); $("taqAbrir").click(); });
+    barraTaq.appendChild(camTaq); $("app").appendChild(barraTaq);
+
+    const cerrar = (foco) => { hoja.hidden = fondo.hidden = true; mas.setAttribute("aria-expanded", "false"); if (foco) mas.focus(); };
+    mas.addEventListener("click", () => {
+      if (!hoja.hidden) return cerrar(true);
+      hoja.hidden = fondo.hidden = false; mas.setAttribute("aria-expanded", "true");
+      const primero = hoja.querySelector("button"); if (primero) primero.focus();
+    });
+    fondo.addEventListener("click", () => cerrar(false));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !hoja.hidden) cerrar(true); });
+    camara.addEventListener("click", () => {
+      verVista("clientes");
+      if (!$("btnPuerta").hidden) $("btnPuerta").click(); else $("btnEscanear").click();
+    });
+    function repartir() {
+      const secciones = [...nav.querySelectorAll(":scope > button[data-vista]")].filter((b) => !b.hidden);
+      const soloEscanea = !misNegocios.length && !esTaquilla() && (!$("btnPuerta").hidden || !$("btnEscanear").hidden);
+      const conCamara = soloEscanea && !conMenuLateral.matches;
+      if (camara.hidden === conCamara) camara.hidden = !conCamara;
+      const huecos = conCamara ? 4 : 5;
+      const sobran = estrecho.matches && secciones.length > huecos ? secciones.slice(huecos - 1) : [];
+      for (const b of secciones) { const va = sobran.includes(b); if (b.classList.contains("en-mas") !== va) b.classList.toggle("en-mas", va); }
+      if (mas.hidden === !!sobran.length) mas.hidden = !sobran.length;
+      const activa = sobran.some((b) => b.getAttribute("aria-current") === "page");
+      if (mas.classList.contains("activo") !== activa) mas.classList.toggle("activo", activa);
+      // La cámara en el centro del menú
+      const visibles = secciones.filter((b) => !sobran.includes(b)).length + (sobran.length ? 1 : 0);
+      // (solo en el menú de abajo del móvil; en el ordenador, el orden de siempre)
+      const mitad = Math.floor(visibles / 2), abajo = estrecho.matches;
+      secciones.forEach((b, i) => { const o = abajo ? String(i < mitad ? 0 : 2) : ""; if (b.style.order !== o) b.style.order = o; });
+      const oc = abajo ? "1" : "", om = abajo ? "3" : "";
+      if (camara.style.order !== oc) camara.style.order = oc; if (mas.style.order !== om) mas.style.order = om;
+      // Contenido de «Más»
+      const firma = sobran.map((b) => b.dataset.vista + (b.getAttribute("aria-current") || "")).join();
+      if (hoja.dataset.firma !== firma) {
+        hoja.dataset.firma = firma; hoja.textContent = "";
+        for (const b of sobran) {
+          const op = Object.assign(document.createElement("button"), { type: "button", className: "op-mas" });
+          op.append(b.querySelector("svg").cloneNode(true), Object.assign(document.createElement("span"), { textContent: b.textContent.trim() }));
+          if (b.getAttribute("aria-current") === "page") op.setAttribute("aria-current", "page");
+          op.addEventListener("click", () => { cerrar(false); b.click(); });
+          hoja.appendChild(op);
+        }
+        if (!sobran.length) cerrar(false);
+      }
+      const taq = esTaquilla();
+      if (barraTaq.hidden === taq) barraTaq.hidden = !taq;
+    }
+    const obs = new MutationObserver(repartir);
+    obs.observe(nav, { subtree: true, attributes: true, attributeFilter: ["hidden", "aria-current"] });
+    obs.observe($("btnPuerta"), { attributes: true, attributeFilter: ["hidden"] });
+    obs.observe($("btnEscanear"), { attributes: true, attributeFilter: ["hidden"] });
+    obs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    estrecho.addEventListener("change", repartir); conMenuLateral.addEventListener("change", repartir);
+    repartir();
+  })();
+  // Ficha a pantalla completa en el ordenador: la flecha vuelve a la lista
+  $("fichaVolver").addEventListener("click", () => {
+    const serie = fichaSerie;
+    $("ficha").hidden = true; fichaSerie = null;
+    document.querySelectorAll("li.cliente.activo").forEach((li) => li.classList.remove("activo"));
+    window.scrollTo({ top: 0 });
+    const li = serie && document.querySelector(`li.cliente[data-serie="${CSS.escape(serie)}"] > div:first-child`);
+    if (li) li.focus();
+  });
   $("cerrarEscaner").onclick = cerrarEscaner;
   // ── ¿Has olvidado tu contraseña? ──
   $("btnOlvido").onclick = () => {

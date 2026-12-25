@@ -7,8 +7,6 @@
   #app > .barra{grid-column:1/-1;grid-row:1}
   #app > .secciones{grid-column:1;grid-row:2/span 40}
 
-  /* Socios y clientes: con el menú al lado, columnas algo más estrechas para que la lista respire */
-  #vistaClientes:not([hidden]){grid-template-columns:minmax(0,400px) minmax(0,1fr)}
   /* Barra superior */
   .barra{padding:12px 14px 12px 22px;border-radius:20px}
   .barra .marca svg{transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
@@ -17,19 +15,19 @@
   /* Menú lateral */
   .secciones{position:sticky;top:18px;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:4px;
     min-height:min(560px,calc(100vh - 140px));padding:14px 12px;border-radius:22px;background:#fff;border:1px solid var(--filo);box-shadow:var(--sombra)}
-  .secciones button{position:relative;display:grid;grid-template-columns:38px minmax(0,1fr);align-items:center;gap:12px;
+  .secciones > button{position:relative;display:grid;grid-template-columns:38px minmax(0,1fr);align-items:center;gap:12px;
     justify-items:start;padding:7px 12px 7px 7px;border-radius:14px;font-size:15px;line-height:1.2;text-align:left;color:var(--suave);
     transition:background .25s ease,color .25s ease}
-  .secciones button svg{width:38px;height:38px;padding:9px;border-radius:12px;background:rgba(27,46,39,.05);stroke-width:1.7;
+  .secciones > button svg{width:38px;height:38px;padding:9px;border-radius:12px;background:rgba(27,46,39,.05);stroke-width:1.7;
     transition:background .3s ease,color .3s ease,box-shadow .3s ease}
-  .secciones button:hover{background:rgba(27,46,39,.035);color:var(--tinta)}
-  .secciones button:hover svg{background:var(--menta);color:var(--acento-osc)}
-  .secciones button[aria-current="page"]{background:linear-gradient(90deg,#e6efea,rgba(230,239,234,.35));color:var(--tinta)}
-  .secciones button[aria-current="page"] svg{background:var(--acento-osc);color:#fff;box-shadow:0 8px 18px rgba(63,99,85,.3)}
-  .secciones button::before{content:"";position:absolute;left:-12px;top:50%;width:4px;height:0;border-radius:0 4px 4px 0;background:var(--acento);
+  .secciones > button:hover{background:rgba(27,46,39,.035);color:var(--tinta)}
+  .secciones > button:hover svg{background:var(--menta);color:var(--acento-osc)}
+  .secciones > button[aria-current="page"]{background:linear-gradient(90deg,#e6efea,rgba(230,239,234,.35));color:var(--tinta)}
+  .secciones > button[aria-current="page"] svg{background:var(--acento-osc);color:#fff;box-shadow:0 8px 18px rgba(63,99,85,.3)}
+  .secciones > button::before{content:"";position:absolute;left:-12px;top:50%;width:4px;height:0;border-radius:0 4px 4px 0;background:var(--acento);
     transform:translateY(-50%);transition:height .35s cubic-bezier(.3,1.4,.5,1)}
-  .secciones button[aria-current="page"]::before{height:26px}
-  .secciones button:focus-visible{outline-offset:1px}
+  .secciones > button[aria-current="page"]::before{height:26px}
+  .secciones > button:focus-visible{outline-offset:1px}
 
   /* Pestañas internas (Reglas, Promociones, Regalos, Socios…) */
   .subnav button svg{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
@@ -72,23 +70,51 @@
   .btn:hover svg{transform:translateX(2px) scale(1.06)}
 }
 
-@media (min-width:1280px){
-  #vistaClientes:not([hidden]){grid-template-columns:minmax(0,290px) minmax(0,1fr) minmax(0,380px)}
-}
-@media (min-width:1600px){
-  #vistaClientes:not([hidden]){grid-template-columns:minmax(0,330px) minmax(0,1fr) minmax(0,440px)}
-}
 
 /* De 1.200 a 1.439 px: el menú se queda solo con los iconos y el nombre aparece al pasar el ratón */
 @media (min-width:1200px) and (max-width:1439px){
   #app:not([hidden]){grid-template-columns:76px minmax(0,1fr);column-gap:22px}
   .secciones{padding:12px 10px;align-items:center}
-  .secciones button{grid-template-columns:38px;padding:7px;gap:0}
-  .secciones button::before{left:-10px}
-  .secciones button > span{position:absolute;left:calc(100% + 12px);top:50%;transform:translate(-4px,-50%);padding:7px 11px;border-radius:10px;
+  .secciones > button{grid-template-columns:38px;padding:7px;gap:0}
+  .secciones > button::before{left:-10px}
+  .secciones > button > span{position:absolute;left:calc(100% + 12px);top:50%;transform:translate(-4px,-50%);padding:7px 11px;border-radius:10px;
     background:var(--tinta);color:#fff;font-size:13.5px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .18s ease,transform .18s ease;z-index:5;
     box-shadow:0 8px 20px rgba(20,40,30,.18)}
-  .secciones button:hover > span,.secciones button:focus-visible > span{opacity:1;transform:translate(0,-50%)}
+  .secciones > button:hover > span,.secciones > button:focus-visible > span{opacity:1;transform:translate(0,-50%)}
+}
+
+/* Socios y clientes en el ordenador: una sola columna.
+   Lista a todo lo ancho; al abrir un socio, su ficha ocupa el sitio de la lista y una flecha devuelve a ella. */
+.volver-lista,.acciones-menu{display:none}
+@media (min-width:1200px){
+  #vistaClientes:not([hidden]){display:flex;flex-direction:column;align-items:stretch;gap:18px}
+  #vistaClientes > section.escanear,#vistaClientes > section.ficha-vacia{display:none!important}
+  #vistaClientes > section{position:static!important;max-height:none!important;overflow:visible!important;grid-column:auto!important;grid-row:auto!important}
+  #vistaClientes:has(> #ficha:not([hidden])) > section.clientes,
+  #vistaClientes:has(> #gestionSocios:not([hidden])) > section.clientes{display:none}
+  #vistaClientes > #ficha{padding:28px 32px}
+  .volver-lista{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin:-6px 0 14px -8px;padding:8px 14px 8px 8px;border:0;border-radius:12px;
+    background:none;color:var(--acento-osc);font-weight:600;font-size:15px;transition:background .2s ease}
+  .volver-lista svg{width:20px;height:20px;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+  .volver-lista:hover{background:rgba(85,123,107,.1)}
+  .volver-lista:hover svg{transform:translateX(-3px)}
+  /* La lista: tarjetas en varias columnas */
+  #vistaClientes > section.clientes #lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
+  #vistaClientes > section.clientes #lista > li{margin:0}
+  #vistaClientes > section.clientes #buscar{max-width:520px}
+
+  /* Acciones en el menú lateral, separadas de las secciones */
+  .acciones-menu:not([hidden]){display:grid;gap:8px;margin-top:auto;padding-top:14px;border-top:1px solid var(--filo)}
+  .secciones .acciones-menu .btn{display:flex;flex:none;width:100%;max-width:none;align-items:center;justify-content:flex-start;gap:10px;padding:11px 12px;
+    border:1px solid var(--linea);border-radius:14px;background:#fff;color:var(--texto);font-size:14.5px;font-weight:600;line-height:1.2;text-align:left}
+  .secciones .acciones-menu .btn:hover{background:#f4f8f6;border-color:rgba(27,46,39,.2)}
+  .secciones .acciones-menu .btn.principal{background:var(--tinta);border-color:var(--tinta);color:#fff}
+  .secciones .acciones-menu .btn.principal:hover{background:#26413a}
+  .secciones .acciones-menu .btn svg{width:20px;height:20px;flex:none;padding:0;background:none;box-shadow:none;stroke:currentColor;fill:none}
+}
+@media (min-width:1200px) and (max-width:1439px){
+  .secciones .acciones-menu .btn{width:52px;height:52px;padding:0;justify-content:center;font-size:0;gap:0}
+  .secciones .acciones-menu .btn svg{width:22px;height:22px}
 }
 
 /* Movimiento: solo si la persona no ha pedido reducirlo */
@@ -101,24 +127,24 @@
   @keyframes om-entra{from{opacity:0;transform:translateY(10px)}}
 
   /* El icono de la sección elegida se dibuja solo */
-  .secciones button[aria-current="page"] svg.trazable > *{stroke-dasharray:1;animation:om-traza .75s cubic-bezier(.4,0,.2,1) backwards}
-  .secciones button[aria-current="page"] svg.trazable > :nth-child(2){animation-delay:.08s}
-  .secciones button[aria-current="page"] svg.trazable > :nth-child(3){animation-delay:.16s}
-  .secciones button[aria-current="page"] svg.trazable > :nth-child(n+4){animation-delay:.24s}
-  .secciones button[aria-current="page"] svg{animation:om-salta .55s cubic-bezier(.3,1.6,.5,1)}
+  .secciones > button[aria-current="page"] svg.trazable > *{stroke-dasharray:1;animation:om-traza .75s cubic-bezier(.4,0,.2,1) backwards}
+  .secciones > button[aria-current="page"] svg.trazable > :nth-child(2){animation-delay:.08s}
+  .secciones > button[aria-current="page"] svg.trazable > :nth-child(3){animation-delay:.16s}
+  .secciones > button[aria-current="page"] svg.trazable > :nth-child(n+4){animation-delay:.24s}
+  .secciones > button[aria-current="page"] svg{animation:om-salta .55s cubic-bezier(.3,1.6,.5,1)}
   @keyframes om-traza{from{stroke-dashoffset:1}}
   @keyframes om-salta{0%{transform:scale(.82)}60%{transform:scale(1.07)}100%{transform:none}}
 
   /* Al pasar el ratón, cada icono hace su gesto */
-  .secciones button svg > *{transition:transform .4s cubic-bezier(.3,1.6,.5,1);transform-box:fill-box;transform-origin:center}
-  .secciones button[data-vista="inicio"]:hover svg > :first-child{transform:translateY(-2px)}
-  .secciones button[data-vista="clientes"]:hover svg > :nth-child(3),.secciones button[data-vista="clientes"]:hover svg > :nth-child(4){transform:translateX(1.5px)}
-  .secciones button[data-vista="clientes"]:hover svg > :first-child{transform:translateY(-1.5px)}
-  .secciones button[data-vista="tarjeta"]:hover svg{transform:rotate(-7deg)}
-  .secciones button[data-vista="entradas"]:hover svg{transform:rotate(-10deg) scale(1.05)}
-  .secciones button[data-vista="plan"]:hover svg > :nth-child(3){transform:translateX(3px)}
-  .secciones button[data-vista="cuenta"]:hover svg > :nth-child(2){transform:scale(1.18)}
-  .secciones button svg{transition:background .3s ease,color .3s ease,box-shadow .3s ease,transform .4s cubic-bezier(.3,1.6,.5,1)}
+  .secciones > button svg > *{transition:transform .4s cubic-bezier(.3,1.6,.5,1);transform-box:fill-box;transform-origin:center}
+  .secciones > button[data-vista="inicio"]:hover svg > :first-child{transform:translateY(-2px)}
+  .secciones > button[data-vista="clientes"]:hover svg > :nth-child(3),.secciones > button[data-vista="clientes"]:hover svg > :nth-child(4){transform:translateX(1.5px)}
+  .secciones > button[data-vista="clientes"]:hover svg > :first-child{transform:translateY(-1.5px)}
+  .secciones > button[data-vista="tarjeta"]:hover svg{transform:rotate(-7deg)}
+  .secciones > button[data-vista="entradas"]:hover svg{transform:rotate(-10deg) scale(1.05)}
+  .secciones > button[data-vista="plan"]:hover svg > :nth-child(3){transform:translateX(3px)}
+  .secciones > button[data-vista="cuenta"]:hover svg > :nth-child(2){transform:scale(1.18)}
+  .secciones > button svg{transition:background .3s ease,color .3s ease,box-shadow .3s ease,transform .4s cubic-bezier(.3,1.6,.5,1)}
 
   /* Las barras de la gráfica crecen desde abajo, una tras otra */
   .grafica .col i{transform-origin:bottom;animation:om-crece .8s cubic-bezier(.2,.8,.2,1) backwards}
@@ -130,4 +156,91 @@
   /* El anillo de «Al día» se llena */
   #vistaInicio .cifra.anillo::before{animation:om-anillo 1s cubic-bezier(.2,.8,.2,1) .15s backwards}
   @keyframes om-anillo{from{opacity:0;transform:rotate(-90deg) scale(.7)}}
+}
+
+/* Cuenta como en una app (móvil y ordenador): tu cuenta arriba, un menú de opciones y cada opción en su propia pantalla */
+.menu-cuenta{display:grid;padding:6px;border-radius:20px}
+.fila-cuenta{display:grid;grid-template-columns:40px minmax(0,1fr) 18px;align-items:center;gap:14px;width:100%;padding:12px 12px;border:0;border-radius:14px;
+  background:none;color:var(--texto);text-align:left;transition:background .2s ease}
+.fila-cuenta + .fila-cuenta:not([hidden]){box-shadow:inset 0 1px 0 var(--filo)}
+.fila-cuenta:hover{background:rgba(27,46,39,.04)}
+.fila-cuenta .ico{width:40px;height:40px;padding:9px;border-radius:12px;background:#e6efea;color:var(--acento-osc)}
+.fila-cuenta b{display:block;font-size:15.5px;font-weight:600;color:var(--tinta,#1b2e27)}
+.fila-cuenta small{display:block;margin-top:2px;font-size:13px;line-height:1.35;color:var(--suave)}
+.fila-cuenta .flecha{width:18px;height:18px;color:var(--tenue);transition:transform .25s ease}
+.fila-cuenta:hover .flecha{transform:translateX(2px)}
+.volver-cuenta{display:none;align-items:center;gap:4px;align-self:flex-start;padding:8px 14px 8px 6px;border:0;border-radius:12px;background:none;color:var(--acento-osc);font-weight:600;font-size:15.5px}
+.volver-cuenta svg{width:22px;height:22px}
+.volver-cuenta:hover{background:rgba(85,123,107,.1)}
+#vistaCuenta .cuenta-sub{display:none!important}
+#vistaCuenta .cuenta-sub.abierta:not([hidden]){display:grid!important}
+#vistaCuenta #salirCuenta{color:var(--error);border-color:rgba(181,71,58,.3)}
+/* Móvil: con una opción abierta, solo esa pantalla y la flecha */
+@media (max-width:1199px){
+  #vistaCuenta[data-abierta] > .volver-cuenta{display:inline-flex}
+  #vistaCuenta[data-abierta] > section[aria-labelledby="tituloCuenta"],#vistaCuenta[data-abierta] > .menu-cuenta,#vistaCuenta[data-abierta] > #salirCuenta{display:none}
+}
+/* Ordenador: menú a la izquierda, la opción a la derecha */
+@media (min-width:1200px){
+  #vistaCuenta:not([hidden]){display:grid!important;columns:auto;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:18px;align-items:start}
+  #vistaCuenta > *{grid-column:1;margin:0!important;break-inside:auto}
+  #vistaCuenta > .cuenta-sub{grid-column:2;grid-row:1/span 6}
+  #vistaCuenta > #salirCuenta{column-span:none;min-width:0;width:100%;margin:0!important}
+  .fila-cuenta[aria-current]{background:linear-gradient(90deg,#e6efea,rgba(230,239,234,.4))}
+  .fila-cuenta[aria-current] .ico{background:var(--acento-osc);color:#fff;box-shadow:0 8px 18px rgba(63,99,85,.28)}
+  .fila-cuenta[aria-current] .flecha{color:var(--acento-osc)}
+}
+@media (min-width:1200px) and (prefers-reduced-motion:no-preference){
+  #vistaCuenta > .cuenta-sub.abierta{animation:om-entra .4s cubic-bezier(.2,.75,.2,1) backwards}
+}
+/* Negocio nuevo (primera pantalla): solo Funciones, como siempre, sin menú */
+body.configurando #vistaCuenta > #funciones.cuenta-sub:not([hidden]){display:grid!important;grid-column:1/-1;grid-row:auto}
+
+/* ── Eventos: la lista primero; el formulario se abre con «Nuevo evento» (o solo, si aún no hay eventos) ── */
+#socios > .cab{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.nuevo-evento{flex:none;padding:9px 14px;font-size:14.5px;gap:6px;white-space:nowrap}
+.nuevo-evento svg{width:18px;height:18px}
+#socios:has(#eventosLista[hidden]) .nuevo-evento,#socios:has(#resumenPuerta:not([hidden])) .nuevo-evento{display:none}
+#eventosInicio:not(.con-form):has(> #eventosLista:not([hidden])) > #formEvento,
+#eventosInicio:not(.con-form):has(> #eventosLista:not([hidden])) > p.ayuda{display:none}
+#eventosInicio.con-form > #formEvento{padding:16px;border-radius:18px;background:#f4f8f6;border:1px solid var(--filo)}
+@media (min-width:1200px){
+  #eventosInicio:not(.con-form):has(> #eventosLista:not([hidden])) > *{grid-column:1/-1;grid-row:auto}
+  #eventosInicio:not(.con-form) > #eventosLista > ul{grid-template-columns:repeat(auto-fill,minmax(440px,1fr))}
+  #eventosInicio > .dia-puerta{max-width:520px}
+}
+
+/* ── Menú de abajo en el móvil: «Más» y la cámara ── */
+.nav-mas,.nav-camara{display:none}
+@media (max-width:999px){
+  .secciones > button.en-mas{display:none}
+  .secciones > .nav-mas:not([hidden]),.secciones > .nav-camara:not([hidden]){display:grid}
+  .secciones > .nav-mas.activo{color:var(--tinta,#1b2e27);background:#e8f0ec}
+  .secciones > .nav-camara{color:var(--tinta,#1b2e27)}
+  .secciones > .nav-camara i{display:grid;place-items:center;width:52px;height:52px;margin-top:-22px;border-radius:50%;background:var(--tinta,#1b2e27);color:#fff;
+    box-shadow:0 8px 20px rgba(27,46,39,.3),0 0 0 4px #fff}
+  .secciones > .nav-camara i svg{width:26px;height:26px}
+  .secciones > .nav-camara:active i{transform:scale(.94)}
+}
+.hoja-mas-fondo{position:fixed;inset:0;z-index:60;background:rgba(20,32,27,.25)}
+.hoja-mas{position:fixed;z-index:61;right:max(10px,env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));width:min(280px,calc(100vw - 20px));
+  display:grid;gap:2px;padding:8px;border-radius:20px;background:#fff;border:1px solid var(--filo);box-shadow:0 18px 44px rgba(20,40,30,.2)}
+.hoja-mas[hidden],.hoja-mas-fondo[hidden]{display:none}
+.op-mas{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:0;border-radius:14px;background:none;color:var(--texto);font-size:15.5px;font-weight:600;text-align:left}
+.op-mas svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--acento-osc)}
+.op-mas:hover{background:rgba(27,46,39,.05)}
+.op-mas[aria-current]{background:#e8f0ec;color:var(--tinta,#1b2e27)}
+@media (prefers-reduced-motion:no-preference){.hoja-mas:not([hidden]){animation:om-hoja .22s cubic-bezier(.2,.8,.2,1)}}
+@keyframes om-hoja{from{opacity:0;transform:translateY(10px) scale(.98)}}
+
+/* ── Taquilla: un botón grande para escanear, siempre abajo ── */
+.barra-taquilla{display:none}
+body.modo-taquilla .barra-taquilla:not([hidden]){display:flex;justify-content:center;position:fixed;z-index:50;left:0;right:0;bottom:0;
+  padding:10px max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  background:linear-gradient(180deg,rgba(245,248,246,0),rgba(245,248,246,.96) 40%)}
+body.modo-taquilla .barra-taquilla .btn{width:min(420px,100%);min-height:58px;border-radius:18px;font-size:17px;gap:10px;box-shadow:0 12px 28px rgba(27,46,39,.28)}
+body.modo-taquilla .barra-taquilla .btn svg{width:24px;height:24px}
+@media (min-width:1200px){
+  body.modo-taquilla #app:not([hidden]){grid-template-columns:minmax(0,1fr)!important}
+  body.modo-taquilla #app > *{grid-column:1!important}
 }
