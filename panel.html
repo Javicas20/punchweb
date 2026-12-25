@@ -1455,7 +1455,7 @@
   <form class="puerta-venta puerta-numero vidrio" id="puertaNumero" hidden>
     <div class="venta-cab"><label for="puertaNumeroIn"><b>Número de la entrada</b></label><button class="btn" type="button" id="puertaNumeroCerrar">Cerrar</button></div>
     <p class="venta-ayuda">Si el QR del ticket de taquilla no se lee, escribe el número que lleva impreso.</p>
-    <div class="numero-fila"><input id="puertaNumeroIn" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="0000" required><button class="btn principal" type="submit">Comprobar</button></div>
+    <div class="numero-fila"><input id="puertaNumeroIn" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{4}([0-9]{2})?" placeholder="000000" required><button class="btn principal" type="submit">Comprobar</button></div>
   </form>
   <div class="puerta-elegir puerta-zona vidrio" id="puertaZona" role="group" aria-labelledby="puertaZonaTitulo" hidden>
     <div class="venta-cab"><b id="puertaZonaTitulo">¿Qué puerta es esta?</b><button class="btn" type="button" id="puertaZonaCerrar">Cerrar</button></div>
@@ -1521,6 +1521,6 @@
 </div>
 
 <div id="ticketImpresion" aria-hidden="true"></div>
-<script src="panel.js?v=88"></script>
+<script src="panel.js?v=89"></script>
 </body>
 </html>

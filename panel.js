@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "88";
+  const VERSION = "89";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -2623,7 +2623,7 @@
     try {
       const u = new URL(texto.trim()); if (!/\/entrada(\.html)?$/.test(u.pathname)) return null;
       const v = u.searchParams.get("v") || "", e = u.searchParams.get("e") || "";
-      return /^\d{4}$/.test(v) && /^\d{1,18}$/.test(e) ? { codigo: v, evento: Number(e) } : null;
+      return /^(\d{4}|\d{6})$/.test(v) && /^\d{1,18}$/.test(e) ? { codigo: v, evento: Number(e) } : null;
     } catch { return null; }
   };
 
@@ -3235,7 +3235,7 @@
   $("puertaNumero").addEventListener("submit", async (e) => {
     e.preventDefault();
     const v = $("puertaNumeroIn").value.trim();
-    if (!/^\d{4}$/.test(v)) { $("puertaNumeroIn").focus(); return; }
+    if (!/^(\d{4}|\d{6})$/.test(v)) { $("puertaNumeroIn").focus(); return; }
     abrirNumeroPuerta(false);
     await procesarVentaTaquilla(v, null);
   });
