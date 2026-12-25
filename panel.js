@@ -13,7 +13,7 @@
     tarjeta_anulada: "Esta tarjeta está anulada: no se puede sacar en PDF.",
     tarjeta_no_encontrada: "No existe esa tarjeta en tu negocio.",
     tarjeta_de_baja: "Este cliente está dado de baja: su tarjeta ya no se puede usar.",
-    pago_pendiente: "No se puede sellar: la suscripción tiene un pago pendiente. Escríbenos a javier@marwanai.com para renovarla.",
+    pago_pendiente: "No se puede sellar: la suscripción tiene un pago pendiente. Escríbenos a caserojavier3@gmail.com para renovarla.",
     no_autorizado: "Solo el dueño del negocio puede hacer esto.",
     premio_pendiente: "Esta tarjeta ya tiene el premio: canjéalo primero.",
     demasiado_pronto: "Se acaba de sellar. Espera 30 segundos antes de volver a sellar.",
@@ -764,7 +764,7 @@
   iconosTrazables();
   // Texto del aviso según el estado del pago (lo usan «Plan y pagos» y el aviso de la vista Clientes)
   function textoEstado(u, dueno = true, club = false) {
-    const contacto = dueno ? " Escríbenos a javier@marwanai.com." : club ? " Avisa al administrador del club." : " Avisa al dueño del negocio.";
+    const contacto = dueno ? " Escríbenos a caserojavier3@gmail.com." : club ? " Avisa al administrador del club." : " Avisa al dueño del negocio.";
     if (u.estado_pago === "gracia") return `Tu suscripción venció el ${fmtFecha(u.pagado_hasta)}. Tienes unos días para renovarla antes de que tus clientes no puedan crear tarjetas nuevas.` + contacto;
     if (u.estado_pago === "pausada") return "La suscripción está en pausa: tus clientes no pueden crear tarjetas nuevas. Las que ya tienen siguen funcionando." + contacto;
     if (u.estado_pago === "bloqueada") return "Suscripción sin pagar desde hace más de 15 días: no se puede sellar ni dar de alta tarjetas. Tus clientes conservan sus tarjetas y sus sellos." + contacto;
@@ -880,7 +880,7 @@
     }
     if (!conTarjeta || !planesLinea.some((k) => sePaga(k, "mensual"))) {
       const p = document.createElement("p"); p.className = "ayuda"; p.style.margin = "0";
-      const a = document.createElement("a"); a.href = "mailto:javier@marwanai.com?subject=Cambiar%20de%20plan%20en%20OnceMore"; a.textContent = "javier@marwanai.com";
+      const a = document.createElement("a"); a.href = "mailto:caserojavier3@gmail.com?subject=Cambiar%20de%20plan%20en%20OnceMore"; a.textContent = "caserojavier3@gmail.com";
       p.append("¿Quieres cambiar de plan? Escríbenos a ", a, " y lo cambiamos al momento.");
       ul.after(p); p.id = "notaPlanes"; document.querySelectorAll("#notaPlanes").forEach((x) => { if (x !== p) x.remove(); });
     } else document.querySelectorAll("#notaPlanes").forEach((x) => x.remove());
@@ -921,7 +921,7 @@
         return;
       }
     }
-    dialogoPago("tarde", "Tu pago se está procesando", "Stripe ya tiene tu pago, pero la confirmación está tardando. En unos minutos verás tu plan actualizado aquí. Si no, escríbenos a javier@marwanai.com.", "Entendido");
+    dialogoPago("tarde", "Tu pago se está procesando", "Stripe ya tiene tu pago, pero la confirmación está tardando. En unos minutos verás tu plan actualizado aquí. Si no, escríbenos a caserojavier3@gmail.com.", "Entendido");
   }
   function elegirTipo(t) {
     tipoElegido = t;
@@ -1613,7 +1613,7 @@
     correo_no_valido: "Ese correo no parece válido. Revísalo.",
     demasiadas_listas: "Ya has subido 3 listas hoy. Si falta alguien, dalo de alta en «Un socio» o prueba mañana.",
     suscripcion_inactiva: "No se pueden dar de alta socios con un pago pendiente o la suscripción pausada. Revisa «Plan y pagos».",
-    smtp_sin_configurar: "El envío de correos no está disponible ahora mismo. Escríbenos a javier@marwanai.com.",
+    smtp_sin_configurar: "El envío de correos no está disponible ahora mismo. Escríbenos a caserojavier3@gmail.com.",
     demasiados_enlaces: "A este socio ya se le han enviado 5 enlaces hoy. Prueba mañana.",
     fecha_no_valida: "Pon un día y una hora de hoy en adelante (como mucho dentro de un año).",
     demasiados_eventos: "Has creado muchos eventos hoy. Prueba mañana.",
@@ -3589,7 +3589,7 @@
     movimiento_no_encontrado: "No se encontró ese movimiento.",
     programa_sin_puntos: "El negocio ya no tiene programa de puntos.",
     no_es_de_puntos: "Esta tarjeta no es de puntos.",
-    pago_pendiente: "No se pueden sumar puntos: la suscripción tiene un pago pendiente. Escríbenos a javier@marwanai.com para renovarla.",
+    pago_pendiente: "No se pueden sumar puntos: la suscripción tiene un pago pendiente. Escríbenos a caserojavier3@gmail.com para renovarla.",
   };
   const msgPuntos = (e) => MENSAJES_PUNTOS[e.message] || MENSAJES[e.message] || e.message;
   async function accionPuntos(cuerpo) {
