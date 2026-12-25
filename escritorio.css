@@ -244,3 +244,29 @@ body.modo-taquilla .barra-taquilla .btn svg{width:24px;height:24px}
   body.modo-taquilla #app:not([hidden]){grid-template-columns:minmax(0,1fr)!important}
   body.modo-taquilla #app > *{grid-column:1!important}
 }
+
+/* ── Móvil: Inicio y Plan y pagos ── */
+.leer-mas{display:none}
+@media (max-width:999px){
+  /* Inicio: título y fecha sin apretarse; «Socios» a lo ancho y el resto en dos por dos */
+  #vistaInicio .cab{flex-wrap:wrap;row-gap:8px}
+  #vistaInicio .cab h2{flex:1 1 100%}
+  #inicioCifras{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #inicioCifras .cifra{padding:12px 14px}
+  #inicioCifras .cifra b{font-size:24px;line-height:1.1;margin:2px 0}
+  #inicioCifras .cifra:first-child{grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px}
+  #inicioCifras .cifra:first-child > span{grid-column:1}
+  #inicioCifras .cifra:first-child > b{grid-column:2;grid-row:1/span 2;font-size:34px}
+  #inicioCifras .cifra:first-child > small{grid-column:1;grid-row:2}
+  #vistaInicio .botones-fila .btn{width:100%}
+  /* Plan: explicación plegada y cada plan en una fila */
+  #ayudaPlanes.plegable:not(.abierta){display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .leer-mas{display:inline-block;justify-self:start;margin-top:-6px;padding:4px 0;font-size:14px;font-weight:600;color:var(--acento-osc)}
+  #listaPlanes{grid-template-columns:minmax(0,1fr);gap:8px}
+  #listaPlanes li{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:none;column-gap:12px;row-gap:2px;padding:12px 14px}
+  #listaPlanes li > *{grid-column:1/-1}
+  #listaPlanes li > .nombre{grid-column:1;grid-row:1;font-size:17px}
+  #listaPlanes li > .precio{grid-column:2;grid-row:1;align-self:center;white-space:nowrap}
+  #listaPlanes li > .tuyo,#listaPlanes li > .btn{margin-top:6px;justify-self:start}
+  #listaPlanes li.actual{background:#f4f8f6}
+}
