@@ -637,6 +637,14 @@
   .vista-aviso b{font-size:13px}
   .selector-negocio{display:flex;align-items:center;gap:12px;padding:10px 14px;font-size:14px;font-weight:600;color:var(--suave)}
   .selector-negocio select{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid rgba(27,46,39,.16);background:#fff;font:inherit;font-size:16px;color:var(--texto)}
+  .aviso-condiciones{margin:0 0 16px;padding:18px 20px;border-radius:18px}
+  .aviso-condiciones h2{margin:0 0 6px;font-size:17px}
+  .aviso-condiciones p{margin:0 0 12px;font-size:14px;line-height:1.5}
+  .aviso-condiciones .acepto{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;margin:0 0 12px}
+  .aviso-condiciones .acepto input{width:18px;height:18px;margin:2px 0 0;flex:none}
+  .aviso-condiciones a{color:var(--acento-osc)}
+  .aviso-condiciones .msg{margin:8px 0 0}
+  .aviso-condiciones .msg:empty{display:none}
   .aviso-pago{padding:14px 16px;border-radius:16px;border:1px solid rgba(181,71,58,.35);background:#fbefed;color:#7a2a20;font-size:14px;line-height:1.5}
   .aviso-pago.suave{border-color:rgba(168,116,28,.35);background:#fbf4e6;color:#6b4a10}
   .aviso-pago button{margin-top:8px;padding:9px 14px;font-size:14px}
@@ -915,6 +923,15 @@
     </section>
 
     <label class="selector-negocio vidrio" id="filaNegocio" for="aNegocio" hidden><span>Negocio</span><select id="aNegocio"></select></label>
+
+    <!-- Condiciones del servicio: el dueño acepta la versión vigente (si ya tenía cuenta antes de que existieran) -->
+    <div class="aviso-condiciones vidrio" id="avisoCondiciones" role="region" aria-labelledby="tituloCondiciones" hidden>
+      <h2 id="tituloCondiciones">Condiciones del servicio</h2>
+      <p>Hemos publicado las <a href="condiciones.html" target="_blank" rel="noopener">condiciones del servicio</a> de OnceMore, con el <a href="condiciones.html#encargo" target="_blank" rel="noopener">contrato de encargo del tratamiento de datos</a> de tus clientes y socios. No cambian nada de lo que ya tienes: dejan por escrito cómo funciona el servicio.</p>
+      <label class="acepto" for="condAcepto"><input type="checkbox" id="condAcepto"><span>He leído y acepto las condiciones del servicio en nombre de <b id="condNegocio"></b>.</span></label>
+      <div class="acciones"><button class="btn principal" type="button" id="condAceptar" disabled>Aceptar</button></div>
+      <p class="msg" id="condMsg" role="status"></p>
+    </div>
 
     <!-- Clientes: sellar, buscar y ficha -->
     <!-- Inicio: resumen del club (OnceMore Socios, solo dueños) -->
@@ -1378,7 +1395,7 @@
     </div>
   </div>
 
-  <p class="pie"><span id="pie">OnceMore</span> · <a href="./" style="color:inherit">Inicio</a> · <a href="privacidad.html" style="color:inherit">Privacidad</a> · <a href="aviso-legal.html" style="color:inherit">Aviso legal</a></p>
+  <p class="pie"><span id="pie">OnceMore</span> · <a href="./" style="color:inherit">Inicio</a> · <a href="privacidad.html" style="color:inherit">Privacidad</a> · <a href="aviso-legal.html" style="color:inherit">Aviso legal</a> · <a href="condiciones.html" style="color:inherit">Condiciones</a></p>
 </div>
 
 <div class="capa" id="capaRegalo" hidden>
@@ -1521,6 +1538,6 @@
 </div>
 
 <div id="ticketImpresion" aria-hidden="true"></div>
-<script src="panel.js?v=89"></script>
+<script src="panel.js?v=90"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "89";
+  const VERSION = "90";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -549,6 +549,32 @@
       caja.hidden = false; break;
     }
   }
+  // Condiciones del servicio: el dueño que aún no ha aceptado la versión vigente ve el aviso (no bloquea nada)
+  var VERSION_CONDICIONES = "2026-12-25"; // (var: se puede usar antes de esta línea) = public.version_condiciones() y la fecha de condiciones.html
+  var condicionesNegocio = null;
+  async function comprobarCondiciones(n) {
+    const caja = $("avisoCondiciones");
+    if (!n || !misNegocios.some((x) => x.id === n.id)) { caja.hidden = true; condicionesNegocio = null; return; }
+    if (condicionesNegocio === n.id) return;
+    condicionesNegocio = n.id;
+    let pendiente = false;
+    try { pendiente = (await rpc("condiciones_pendientes", { p_negocio: n.id })) === true; } catch { pendiente = false; }
+    if (condicionesNegocio !== n.id) return;
+    $("condNegocio").textContent = n.nombre; $("condAcepto").checked = false; $("condAceptar").disabled = true; $("condMsg").textContent = "";
+    caja.hidden = !pendiente;
+  }
+  $("condAcepto").addEventListener("change", () => { $("condAceptar").disabled = !$("condAcepto").checked; });
+  $("condAceptar").addEventListener("click", async () => {
+    const b = $("condAceptar"), m = $("condMsg"), id = condicionesNegocio; if (!id) return;
+    b.disabled = true; m.className = "msg"; m.textContent = "Guardando…";
+    try {
+      await rpc("aceptar_condiciones", { p_negocio: id, p_version: VERSION_CONDICIONES });
+      m.className = "msg ok"; m.textContent = "Gracias. Condiciones aceptadas.";
+      setTimeout(() => { if (condicionesNegocio === id) $("avisoCondiciones").hidden = true; }, 1800);
+    } catch {
+      m.className = "msg error"; m.textContent = "No se pudo guardar. Vuelve a cargar el panel e inténtalo de nuevo."; b.disabled = false;
+    }
+  });
   // Cuenta: correo y a qué negocios tiene acceso
   async function pintarCuenta() {
     $("msgSeguridad").textContent = "";
@@ -676,6 +702,7 @@
   // Lo que puede tocar como dueño: solo el negocio con el que está trabajando
   function aplicarAjustes() {
     misNegocios = misNegociosTodos.filter((n) => n.id === negocioActivoId);
+    comprobarCondiciones(misNegocios[0] || null);
     document.querySelectorAll("#secciones [data-dueno]").forEach((b) => { b.hidden = !misNegocios.length; });
     $("pestanasClientes").hidden = !misNegocios.length;
     if (!misNegocios.length && modoLista !== "clientes") { elegirModoLista("clientes"); pintar(); }
@@ -1005,6 +1032,7 @@
     negocioActivoId = id;
     guardarLocal(CLAVE_NEGOCIO_ACTIVO, id ? { usuario: usuarioActual(), id } : null);
     misNegocios = misNegociosTodos.filter((n) => n.id === id);
+    comprobarCondiciones(misNegocios[0] || null);
   }
   // ¿Ya se sabe con qué negocio trabaja? Si no, se le pregunta (y no se carga nada hasta que elija)
   function negocioListo(negocios) {

@@ -98,6 +98,9 @@
   .requisitos li.ok{color:var(--texto)}
   .requisitos li.ok::before{border-color:var(--ok);background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat}
   .coincide{font-size:13px;min-height:1.3em;margin:-6px 0 0}
+  .acepto{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.45;color:var(--suave)}
+  .acepto input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:var(--acento)}
+  .acepto a{color:var(--acento-osc)}
   .coincide.ok{color:var(--ok)} .coincide.mal{color:var(--error)}
   .caja .btn.principal{width:100%;padding:15px;font-size:16px}
   .estado{padding:30px 22px;text-align:center;display:grid;gap:12px;justify-items:center}
@@ -162,6 +165,11 @@
     </label>
     <p class="coincide" id="coincide" aria-live="polite"></p>
 
+    <label class="acepto" id="aceptoCaja" for="aceptoCond" hidden>
+      <input type="checkbox" id="aceptoCond">
+      <span>He leído y acepto las <a href="condiciones.html" target="_blank" rel="noopener">condiciones del servicio</a>, que incluyen el <a href="condiciones.html#encargo" target="_blank" rel="noopener">contrato de encargo del tratamiento de datos</a>, en nombre de <b id="aceptoNegocio"></b>.</span>
+    </label>
+
     <button class="btn principal" id="guardar" type="submit" disabled>Crear contraseña y entrar</button>
     <p class="msg" id="msg" role="alert"></p>
   </form>
@@ -180,6 +188,8 @@
 <script>
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
+  // Fecha de «Última actualización» de condiciones.html (debe coincidir con public.version_condiciones())
+  const VERSION_CONDICIONES = "2026-12-25";
   const API = `${SUPABASE_URL}/functions/v1/activar`;
   const $ = (id) => document.getElementById(id);
   const token = new URLSearchParams(location.search).get("i") || "";
@@ -241,11 +251,13 @@
     else if (pw === pw2) { c.textContent = "✓ Las contraseñas coinciden"; c.className = "coincide ok"; }
     else { c.textContent = "Las contraseñas no coinciden"; c.className = "coincide mal"; }
     $("pass2").classList.toggle("bien", !!pw2 && pw === pw2); $("pass2").classList.toggle("mal", !!pw2 && pw !== pw2);
-    $("guardar").disabled = !(cumple && pw === pw2);
-    return cumple && pw === pw2;
+    const acepta = $("aceptoCaja").hidden || $("aceptoCond").checked;
+    $("guardar").disabled = !(cumple && pw === pw2 && acepta);
+    return cumple && pw === pw2 && acepta;
   }
   $("pass").addEventListener("input", revisar);
   $("pass2").addEventListener("input", revisar);
+  $("aceptoCond").addEventListener("change", revisar);
   document.querySelectorAll(".ojo").forEach((b) => b.addEventListener("click", () => {
     const i = $(b.dataset.para), ver = i.type === "password";
     i.type = ver ? "text" : "password"; b.setAttribute("aria-label", ver ? "Ocultar contraseña" : "Mostrar contraseña");
@@ -274,7 +286,7 @@
     m.textContent = "Creando tu cuenta…";
     let d, r;
     try {
-      r = await fetch(API, { method: "POST", headers: { "content-type": "application/json", apikey: SUPABASE_KEY }, body: JSON.stringify({ token, password: pw }) });
+      r = await fetch(API, { method: "POST", headers: { "content-type": "application/json", apikey: SUPABASE_KEY }, body: JSON.stringify(Object.assign({ token, password: pw }, datos.rol === "dueno" ? { acepto_condiciones: $("aceptoCond").checked, version_condiciones: VERSION_CONDICIONES } : {})) });
       d = await r.json().catch(() => ({}));
     } catch { m.className = "msg error"; m.textContent = "Sin conexión. Revisa internet e inténtalo de nuevo."; b.disabled = false; return; }
 
@@ -283,6 +295,7 @@
       m.className = "msg error";
       m.textContent = d.error === "contrasena_filtrada" ? "Esa contraseña aparece en filtraciones de datos de internet. Elige otra distinta."
         : d.error === "contrasena_debil" ? "La contraseña no cumple todos los requisitos."
+        : d.error === "condiciones_no_aceptadas" ? (d.version && d.version !== VERSION_CONDICIONES ? "Las condiciones del servicio se han actualizado. Vuelve a cargar la página para leer la versión nueva." : "Para crear tu cuenta, marca la casilla de las condiciones del servicio.")
         : "No se pudo crear la cuenta. Inténtalo de nuevo en unos minutos.";
       b.disabled = false; return;
     }
@@ -316,6 +329,7 @@
       if (!r.ok) return estado(...(ERRORES[d.error] || ERRORES.no_valida), false);
       datos = d;
       $("negocio").textContent = d.negocio; $("email").textContent = d.email; $("usuario").value = d.email;
+      if (d.rol === "dueno") { $("aceptoNegocio").textContent = d.negocio; $("aceptoCaja").hidden = false; }
       if (d.rol === "admin") $("intro").textContent = "Vas a administrar OnceMore: dar de alta negocios e invitar a sus dueños. Crea una contraseña para entrar.";
       if (d.rol === "taquilla") { $("intro").textContent = ""; $("intro").append("Vas a llevar la puerta de ", Object.assign(document.createElement("b"), { textContent: d.negocio }), ": escanear los carnets y las entradas en los partidos y eventos y, si el club tiene entradas, vender en la taquilla. Crea una contraseña para entrar."); }
       $("cargando").hidden = true; $("form").hidden = false; $("pass").focus();
