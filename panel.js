@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "95";
+  const VERSION = "96";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -326,6 +326,7 @@
   let modoLista = "clientes";
   function elegirModoLista(m) {
     modoLista = misNegocios.length ? m : "clientes";
+    if ($("filtrosSocios") && modoLista !== "socios") { $("filtrosSocios").hidden = true; $("lista").dataset.filtro = "todos"; }
     document.querySelectorAll("#pestanasClientes button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.modo === modoLista)));
     $("tituloClientes").textContent = modoLista === "regalos" ? "Tarjetas regalo" : modoLista === "socios" ? "Socios" : "Clientes";
     $("buscar").placeholder = modoLista === "regalos" ? "Buscar tarjeta regalo por nombre o código"
@@ -408,8 +409,32 @@
       info.append(Object.assign(document.createElement("div"), { className: "nom", textContent: t.nombre_cliente }), sub);
       const acc = document.createElement("div"); acc.className = "acciones";
       const b = document.createElement("button"); b.className = "btn principal"; b.textContent = "Abrir"; b.setAttribute("aria-label", `Abrir el carnet de ${t.nombre_cliente}`); b.onclick = () => mostrarFicha(t.serie);
+      if (vencido) li.classList.add("con-vencida");
+      li.addEventListener("click", (ev) => { if (ev.target === li) mostrarFicha(t.serie); });
       acc.append(b); li.append(info, acc); ul.appendChild(li);
     }
+    filtrosSocios(socios.length, vencidos);
+  }
+  // Filtros rápidos de la lista de socios: Todos · Al día · Cuota vencida (sin volver a pedir nada al servidor)
+  let filtroSocios = "todos";
+  function filtrosSocios(total, vencidos) {
+    let caja = $("filtrosSocios");
+    if (!caja) {
+      caja = Object.assign(document.createElement("div"), { id: "filtrosSocios", className: "filtros-socios" });
+      caja.setAttribute("role", "group"); caja.setAttribute("aria-label", "Qué socios ver");
+      $("lista").before(caja);
+    }
+    caja.textContent = "";
+    caja.hidden = modoLista !== "socios" || !vencidos || vencidos === total;
+    if (caja.hidden) filtroSocios = "todos";
+    for (const [k, txt, n] of [["todos", "Todos", total], ["al-dia", "Al día", total - vencidos], ["vencida", "Vencida", vencidos]]) {
+      const b = Object.assign(document.createElement("button"), { type: "button", textContent: `${txt} · ${n}` });
+      if (k === "vencida") b.setAttribute("aria-label", `Con la cuota vencida: ${n}`);
+      b.setAttribute("aria-pressed", String(filtroSocios === k));
+      b.onclick = () => { filtroSocios = k; caja.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); $("lista").dataset.filtro = k; };
+      caja.append(b);
+    }
+    $("lista").dataset.filtro = filtroSocios;
   }
 
   // ── Búsqueda por nombre ──
@@ -1973,7 +1998,8 @@
   function formEventoAbierto(si) {
     $("eventosInicio").classList.toggle("con-form", si);
     botonNuevoEvento.setAttribute("aria-expanded", String(si));
-    botonNuevoEvento.innerHTML = si ? '<span>Cerrar</span>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nuevo evento</span>';
+    botonNuevoEvento.innerHTML = si ? '<span>Cerrar</span>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nuevo<span class="solo-ancho"> evento</span></span>';
+    botonNuevoEvento.setAttribute("aria-label", si ? "Cerrar el formulario" : "Nuevo evento");
   }
   botonNuevoEvento.addEventListener("click", () => {
     const abrir = !$("eventosInicio").classList.contains("con-form");

@@ -292,3 +292,28 @@ body.modo-taquilla .barra-taquilla .btn svg{width:24px;height:24px}
   #vistaCuenta > section:first-child #cuentaEmail{font-weight:600;font-size:16.5px;overflow-wrap:anywhere}
   #vistaCuenta > section:first-child #cuentaRol{font-weight:400;font-size:14px;color:var(--suave)}
 }
+
+/* ── Socios: filtros rápidos (móvil y ordenador) ── */
+.filtros-socios{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 10px;padding:2px 0}
+.filtros-socios[hidden]{display:none}
+.filtros-socios button{flex:none;font:inherit;font-size:14px;font-weight:600;padding:7px 13px;border-radius:99px;border:1px solid var(--linea);background:#fff;color:var(--tinta,#1b2e27);cursor:pointer}
+.filtros-socios button[aria-pressed="true"]{background:var(--tinta,#1b2e27);border-color:var(--tinta,#1b2e27);color:#fff}
+.filtros-socios button:focus-visible{outline:2px solid var(--acento-osc,#2f5d4e);outline-offset:2px}
+#lista[data-filtro="al-dia"] li.con-vencida,#lista[data-filtro="vencida"] li.cliente:not(.con-vencida){display:none}
+
+/* ── Móvil: Socios y Eventos ── */
+@media (max-width:999px){
+  /* Cabecera «¿Quién viene hoy?» más compacta */
+  #vistaClientes .escanear{padding-top:18px;padding-bottom:18px;gap:10px}
+  #vistaClientes .escanear h2{font-size:24px;margin:0}
+  #vistaClientes .escanear p{font-size:14px;margin:0}
+  #vistaClientes .escanear .btn{padding-top:12px;padding-bottom:12px}
+  /* Buscador fijo arriba mientras se baja por la lista */
+  #vistaClientes .buscar{position:sticky;top:8px;z-index:3}
+  /* Fila de socio: toda la fila abre el carnet; el botón pasa a ser una flecha */
+  #lista li.cliente{padding-top:12px;padding-bottom:12px}
+  #lista li.cliente .acciones .btn{width:34px;height:34px;min-width:0;padding:0;border:0;border-radius:50%;box-shadow:none;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a8a84' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center/20px no-repeat;color:transparent;font-size:0;overflow:hidden}
+  #lista li.cliente{cursor:pointer}
+  /* Eventos: «+ Nuevo» para que el título quepa en una línea */
+  .nuevo-evento .solo-ancho{display:none}
+}
