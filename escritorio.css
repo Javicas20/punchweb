@@ -357,3 +357,18 @@ body.modo-taquilla .barra-taquilla.sobra{display:none!important}
   .puerta-barra:has(#puertaMas[hidden]){grid-template-areas:"nom nom salir" "cuenta red red"}
   .puerta-modo{top:calc(max(12px,env(safe-area-inset-top)) + 102px)}
 }
+
+/* ── Móvil: ficha del socio y alta a pantalla completa, como una pantalla de app ── */
+@media (max-width:999px){
+  #vistaClientes:has(> #ficha:not([hidden])) > section.escanear,
+  #vistaClientes:has(> #ficha:not([hidden])) > section.clientes,
+  #vistaClientes:has(> #gestionSocios:not([hidden])) > section.escanear,
+  #vistaClientes:has(> #gestionSocios:not([hidden])) > section.clientes{display:none!important}
+  #ficha > .volver-lista{display:inline-flex;align-items:center;gap:6px;margin:-4px 0 10px -6px;padding:8px 12px 8px 6px;border:0;border-radius:12px;background:transparent;font:inherit;font-weight:600;font-size:15px;color:var(--acento-osc,#2f5d4e);cursor:pointer}
+  #ficha > .volver-lista svg{width:20px;height:20px}
+  /* La acción principal (registrar entrada, sellar…) a lo ancho; el resto, de dos en dos */
+  #fichaBotones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #fichaBotones .btn{min-width:0;padding:13px 10px}
+  #fichaBotones .btn.principal{grid-column:1/-1;padding:15px}
+  #fichaBotones .btn.peligro{grid-column:1/-1;order:99}
+}
