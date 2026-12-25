@@ -260,7 +260,7 @@ body.modo-taquilla .barra-taquilla .btn svg{width:24px;height:24px}
   #inicioCifras .cifra:first-child > small{grid-column:1;grid-row:2}
   #vistaInicio .botones-fila .btn{width:100%}
   /* Plan: explicación plegada y cada plan en una fila */
-  #ayudaPlanes.plegable:not(.abierta){display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .plegable:not(.abierta){display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .leer-mas{display:inline-block;justify-self:start;margin-top:-6px;padding:4px 0;font-size:14px;font-weight:600;color:var(--acento-osc)}
   #listaPlanes{grid-template-columns:minmax(0,1fr);gap:8px}
   #listaPlanes li{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:none;column-gap:12px;row-gap:2px;padding:12px 14px}
@@ -269,4 +269,26 @@ body.modo-taquilla .barra-taquilla .btn svg{width:24px;height:24px}
   #listaPlanes li > .precio{grid-column:2;grid-row:1;align-self:center;white-space:nowrap}
   #listaPlanes li > .tuyo,#listaPlanes li > .btn{margin-top:6px;justify-self:start}
   #listaPlanes li.actual{background:#f4f8f6}
+}
+
+.avatar-cuenta{display:none}
+/* Una etiqueta vacía no se enseña (salía una pastilla sin texto) */
+.etiqueta:empty{display:none}
+/* ── Móvil: Entradas y Cuenta ── */
+@media (max-width:999px){
+  /* Partidos: el nombre usa todo el ancho y el botón va debajo */
+  #vistaEntradas .lista-eventos li,#vistaEntradas .lista-eventos li.solo-resumen{grid-template-columns:auto minmax(0,1fr);align-items:start}
+  #vistaEntradas .lista-eventos .acc,#vistaEntradas .lista-eventos li.solo-resumen .acc{grid-column:2;grid-row:auto;justify-content:flex-start;margin-top:6px}
+  #vistaEntradas .lista-eventos .acc .btn{flex:none;width:auto;padding:8px 18px}
+  /* Cuenta: cabecera de perfil, como en una app */
+  #vistaCuenta > section:first-child{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:14px;align-items:center}
+  #vistaCuenta .avatar-cuenta{display:block;grid-row:1/span 2;width:52px;height:52px;border-radius:50%;background:#e4eee9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232f5d4e' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8.5' r='3.6'/%3E%3Cpath d='M5 19.5c1.2-3.4 3.9-5 7-5s5.8 1.6 7 5'/%3E%3C/svg%3E") center/28px no-repeat}
+  #vistaCuenta > section:first-child .cab{grid-column:2;grid-row:1;margin:0;padding:0;border:0}
+  #vistaCuenta > section:first-child .cab h2{font-size:14px;font-weight:600;color:var(--suave);margin:0}
+  #vistaCuenta > section:first-child .datos{grid-column:2;grid-row:2;margin:0;display:grid;gap:1px}
+  #vistaCuenta > section:first-child .datos > div{display:block;padding:0;border:0}
+  #vistaCuenta > section:first-child .datos dt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  #vistaCuenta > section:first-child .datos dd{margin:0}
+  #vistaCuenta > section:first-child #cuentaEmail{font-weight:600;font-size:16.5px;overflow-wrap:anywhere}
+  #vistaCuenta > section:first-child #cuentaRol{font-weight:400;font-size:14px;color:var(--suave)}
 }

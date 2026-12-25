@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "94";
+  const VERSION = "95";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -4247,13 +4247,15 @@
     repartir();
   })();
   // Plan y pagos en el móvil: la explicación larga de los planes, plegada con «Leer más»
-  (() => {
-    const p = $("ayudaPlanes"); p.classList.add("plegable");
+  // Cuenta: un círculo de perfil delante del correo (lo dibuja el CSS en el móvil)
+  { const s = $("cuentaEmail").closest("section"); const a = document.createElement("span"); a.className = "avatar-cuenta"; a.setAttribute("aria-hidden", "true"); s.prepend(a); }
+  [$("ayudaPlanes"), document.querySelector("#entInicio > p.ayuda")].forEach((p, n) => {
+    if (!p) return; if (!p.id) p.id = "ayudaPlegable" + n; p.classList.add("plegable");
     const b = Object.assign(document.createElement("button"), { type: "button", className: "enlace-texto leer-mas", textContent: "Leer más" });
-    b.setAttribute("aria-controls", "ayudaPlanes"); b.setAttribute("aria-expanded", "false");
+    b.setAttribute("aria-controls", p.id); b.setAttribute("aria-expanded", "false");
     b.addEventListener("click", () => { const si = !p.classList.contains("abierta"); p.classList.toggle("abierta", si); b.setAttribute("aria-expanded", String(si)); b.textContent = si ? "Leer menos" : "Leer más"; });
     p.after(b);
-  })();
+  });
   // Ficha a pantalla completa en el ordenador: la flecha vuelve a la lista
   $("fichaVolver").addEventListener("click", () => {
     const serie = fichaSerie;
