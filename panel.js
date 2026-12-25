@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "91";
+  const VERSION = "92";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -739,6 +739,29 @@
   const ESTADO_PAGO = { gratis: ["Plan gratis", ""], activa: ["Al día", ""], gracia: ["Pago vencido", "ojo"], impagada: ["Pendiente de pago", "mal"], bloqueada: ["Bloqueada por impago", "mal"], pausada: ["En pausa", "ojo"] };
   const fmtFecha = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
   const fmtNum = (x) => String(Math.round(Number(x))).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  // Pantallas grandes: iconos del menú que se dibujan y cifras que cuentan (solo aspecto; si se pidió menos movimiento, nada se mueve)
+  const conMovimiento = () => matchMedia("(min-width:1200px) and (prefers-reduced-motion:no-preference)").matches;
+  function iconosTrazables() {
+    document.querySelectorAll("#secciones svg").forEach((svg) => {
+      for (const f of svg.querySelectorAll("path,circle,rect,line,polyline")) f.setAttribute("pathLength", "1");
+      svg.classList.add("trazable");
+    });
+  }
+  function contarCifras(caja) {
+    if (!conMovimiento()) return;
+    caja.querySelectorAll(".cifra b").forEach((b) => {
+      const final = b.textContent, n = Number(final.replace(/\./g, ""));
+      if (!Number.isFinite(n) || n < 2) return;
+      const t0 = performance.now(), dura = 900;
+      const paso = (t) => {
+        const k = Math.min(1, (t - t0) / dura);
+        b.textContent = k < 1 ? fmtNum(n * (1 - Math.pow(1 - k, 3))) : final;
+        if (k < 1) requestAnimationFrame(paso);
+      };
+      b.textContent = "0"; requestAnimationFrame(paso);
+    });
+  }
+  iconosTrazables();
   // Texto del aviso según el estado del pago (lo usan «Plan y pagos» y el aviso de la vista Clientes)
   function textoEstado(u, dueno = true, club = false) {
     const contacto = dueno ? " Escríbenos a javier@marwanai.com." : club ? " Avisa al administrador del club." : " Avisa al dueño del negocio.";
@@ -1137,6 +1160,7 @@
     $("navClientes").textContent = club && !f.includes("fidelidad") ? "Socios" : "Clientes";
     $("navTarjeta").textContent = !club ? "Tarjeta" : soloSocios ? "Eventos" : "Club";
     $("navTarjetaIcono").innerHTML = club ? ICONO_EVENTOS : ICONO_TARJETA;
+    iconosTrazables();
     $("tabPromoTexto").textContent = club ? "Avisos" : "Promociones";
     $("enlaceGuia").href = club ? "guia.html#socios" : "guia.html#fidelizacion";
     $("secciones").querySelector('[data-vista="inicio"]').hidden = !(club && dueno);
@@ -1190,6 +1214,8 @@
     cifra("Cuota vencida", d.vencidos, d.vencidos ? "sin renovar" : "ninguno", d.vencidos ? "ojo" : "");
     cifra("Vencen este mes", d.vencen_mes, `hasta el ${fin.getUTCDate()} de ${new Intl.DateTimeFormat("es-ES", { month: "long", timeZone: "UTC" }).format(fin)}`);
     cifra("Altas este mes", d.altas_mes, "socios nuevos");
+    const alDia = cif.children[1]; if (alDia && d.socios) { alDia.classList.add("anillo"); alDia.style.setProperty("--p", pct(d.al_dia, d.socios)); }
+    contarCifras(cif);
     // Próximo evento
     const pr = $("inicioProximo"); pr.textContent = "";
     if (d.proximo) {

@@ -1,0 +1,133 @@
+/* OnceMore · panel en pantallas grandes (≥1200 px): menú lateral, iconos animados y cifras con más presencia.
+   Solo cambia el aspecto: misma estructura, mismos botones y mismas funciones que en el móvil. */
+@media (min-width:1200px){
+  /* Estructura: barra arriba, menú a la izquierda y el contenido a la derecha */
+  #app:not([hidden]){display:grid!important;grid-template-columns:244px minmax(0,1fr);column-gap:26px;row-gap:0;align-items:start}
+  #app > *{grid-column:2;margin-bottom:18px;min-width:0}
+  #app > .barra{grid-column:1/-1;grid-row:1}
+  #app > .secciones{grid-column:1;grid-row:2/span 40}
+
+  /* Socios y clientes: con el menú al lado, columnas algo más estrechas para que la lista respire */
+  #vistaClientes:not([hidden]){grid-template-columns:minmax(0,400px) minmax(0,1fr)}
+  /* Barra superior */
+  .barra{padding:12px 14px 12px 22px;border-radius:20px}
+  .barra .marca svg{transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
+  .barra .marca:hover svg{transform:rotate(-8deg) scale(1.06)}
+
+  /* Menú lateral */
+  .secciones{position:sticky;top:18px;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:4px;
+    min-height:min(560px,calc(100vh - 140px));padding:14px 12px;border-radius:22px;background:#fff;border:1px solid var(--filo);box-shadow:var(--sombra)}
+  .secciones button{position:relative;display:grid;grid-template-columns:38px minmax(0,1fr);align-items:center;gap:12px;
+    justify-items:start;padding:7px 12px 7px 7px;border-radius:14px;font-size:15px;line-height:1.2;text-align:left;color:var(--suave);
+    transition:background .25s ease,color .25s ease}
+  .secciones button svg{width:38px;height:38px;padding:9px;border-radius:12px;background:rgba(27,46,39,.05);stroke-width:1.7;
+    transition:background .3s ease,color .3s ease,box-shadow .3s ease}
+  .secciones button:hover{background:rgba(27,46,39,.035);color:var(--tinta)}
+  .secciones button:hover svg{background:var(--menta);color:var(--acento-osc)}
+  .secciones button[aria-current="page"]{background:linear-gradient(90deg,#e6efea,rgba(230,239,234,.35));color:var(--tinta)}
+  .secciones button[aria-current="page"] svg{background:var(--acento-osc);color:#fff;box-shadow:0 8px 18px rgba(63,99,85,.3)}
+  .secciones button::before{content:"";position:absolute;left:-12px;top:50%;width:4px;height:0;border-radius:0 4px 4px 0;background:var(--acento);
+    transform:translateY(-50%);transition:height .35s cubic-bezier(.3,1.4,.5,1)}
+  .secciones button[aria-current="page"]::before{height:26px}
+  .secciones button:focus-visible{outline-offset:1px}
+
+  /* Pestañas internas (Reglas, Promociones, Regalos, Socios…) */
+  .subnav button svg{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+  .subnav button:hover svg{transform:translateY(-2px) rotate(-6deg)}
+
+  /* Tarjetas */
+  #app .vidrio{border-radius:22px}
+  #app > .vista .ajustes,#app > .vista > section{transition:box-shadow .3s ease}
+
+  /* Inicio: cifras grandes, cada una con su línea de color */
+  #vistaInicio .cifras{gap:14px}
+  #vistaInicio .cifra{position:relative;overflow:hidden;padding:18px 20px 20px;border-radius:18px;background:linear-gradient(180deg,#fff,#f6faf8);border:1px solid var(--filo)}
+  #vistaInicio .cifra span{font-size:13.5px;font-weight:600}
+  #vistaInicio .cifra b{margin:8px 0 4px;font:600 36px/1 var(--display);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+  #vistaInicio .cifra::after{content:"";position:absolute;left:20px;right:20px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--menta)}
+  #vistaInicio .cifra.ojo::after{background:#eab7ad}
+  #vistaInicio .cifra.ojo b{color:var(--error)}
+  /* «Al día»: anillo con el porcentaje */
+  #vistaInicio .cifra.anillo{padding-right:86px}
+  #vistaInicio .cifra.anillo::before{content:"";position:absolute;right:20px;top:50%;width:52px;height:52px;margin-top:-26px;border-radius:50%;
+    background:conic-gradient(var(--acento) calc(var(--p,0) * 1%),rgba(27,46,39,.08) 0);
+    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px))}
+
+  /* Gráfica de asistencia */
+  .grafica{height:180px;gap:10px}
+  .grafica .col i{border-radius:7px 7px 2px 2px;background:linear-gradient(180deg,#6f9483,var(--acento));transition:filter .2s ease}
+  .grafica .col.ultimo i{background:linear-gradient(180deg,var(--acento-osc),#2f4d42)}
+  .grafica .col:hover i{filter:brightness(1.12) saturate(1.1)}
+  .grafica-inicio .col{max-width:104px}
+
+  /* Filas que se pueden pulsar: responden al pasar el ratón */
+  li.cliente,.lista-eventos li{transition:border-color .2s ease,box-shadow .2s ease,background .2s ease}
+  li.cliente:hover,.lista-eventos li:hover{border-color:rgba(85,123,107,.38);box-shadow:0 8px 22px rgba(20,40,30,.07);background:#fff}
+
+  /* Botones */
+  .btn{transition:transform .15s ease,background .2s ease,box-shadow .25s ease,border-color .2s ease}
+  .btn:hover{border-color:rgba(27,46,39,.2)}
+  .btn.principal:hover{box-shadow:0 10px 24px rgba(27,46,39,.22)}
+  .btn svg{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+  .btn:hover svg{transform:translateX(2px) scale(1.06)}
+}
+
+@media (min-width:1280px){
+  #vistaClientes:not([hidden]){grid-template-columns:minmax(0,290px) minmax(0,1fr) minmax(0,380px)}
+}
+@media (min-width:1600px){
+  #vistaClientes:not([hidden]){grid-template-columns:minmax(0,330px) minmax(0,1fr) minmax(0,440px)}
+}
+
+/* De 1.200 a 1.439 px: el menú se queda solo con los iconos y el nombre aparece al pasar el ratón */
+@media (min-width:1200px) and (max-width:1439px){
+  #app:not([hidden]){grid-template-columns:76px minmax(0,1fr);column-gap:22px}
+  .secciones{padding:12px 10px;align-items:center}
+  .secciones button{grid-template-columns:38px;padding:7px;gap:0}
+  .secciones button::before{left:-10px}
+  .secciones button > span{position:absolute;left:calc(100% + 12px);top:50%;transform:translate(-4px,-50%);padding:7px 11px;border-radius:10px;
+    background:var(--tinta);color:#fff;font-size:13.5px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .18s ease,transform .18s ease;z-index:5;
+    box-shadow:0 8px 20px rgba(20,40,30,.18)}
+  .secciones button:hover > span,.secciones button:focus-visible > span{opacity:1;transform:translate(0,-50%)}
+}
+
+/* Movimiento: solo si la persona no ha pedido reducirlo */
+@media (min-width:1200px) and (prefers-reduced-motion:no-preference){
+  /* Al cambiar de sección, el contenido entra suave */
+  #app > .vista:not([hidden]) > *{animation:om-entra .5s cubic-bezier(.2,.75,.2,1) backwards}
+  #app > .vista:not([hidden]) > :nth-child(2){animation-delay:.05s}
+  #app > .vista:not([hidden]) > :nth-child(3){animation-delay:.1s}
+  #app > .vista:not([hidden]) > :nth-child(n+4){animation-delay:.14s}
+  @keyframes om-entra{from{opacity:0;transform:translateY(10px)}}
+
+  /* El icono de la sección elegida se dibuja solo */
+  .secciones button[aria-current="page"] svg.trazable > *{stroke-dasharray:1;animation:om-traza .75s cubic-bezier(.4,0,.2,1) backwards}
+  .secciones button[aria-current="page"] svg.trazable > :nth-child(2){animation-delay:.08s}
+  .secciones button[aria-current="page"] svg.trazable > :nth-child(3){animation-delay:.16s}
+  .secciones button[aria-current="page"] svg.trazable > :nth-child(n+4){animation-delay:.24s}
+  .secciones button[aria-current="page"] svg{animation:om-salta .55s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes om-traza{from{stroke-dashoffset:1}}
+  @keyframes om-salta{0%{transform:scale(.82)}60%{transform:scale(1.07)}100%{transform:none}}
+
+  /* Al pasar el ratón, cada icono hace su gesto */
+  .secciones button svg > *{transition:transform .4s cubic-bezier(.3,1.6,.5,1);transform-box:fill-box;transform-origin:center}
+  .secciones button[data-vista="inicio"]:hover svg > :first-child{transform:translateY(-2px)}
+  .secciones button[data-vista="clientes"]:hover svg > :nth-child(3),.secciones button[data-vista="clientes"]:hover svg > :nth-child(4){transform:translateX(1.5px)}
+  .secciones button[data-vista="clientes"]:hover svg > :first-child{transform:translateY(-1.5px)}
+  .secciones button[data-vista="tarjeta"]:hover svg{transform:rotate(-7deg)}
+  .secciones button[data-vista="entradas"]:hover svg{transform:rotate(-10deg) scale(1.05)}
+  .secciones button[data-vista="plan"]:hover svg > :nth-child(3){transform:translateX(3px)}
+  .secciones button[data-vista="cuenta"]:hover svg > :nth-child(2){transform:scale(1.18)}
+  .secciones button svg{transition:background .3s ease,color .3s ease,box-shadow .3s ease,transform .4s cubic-bezier(.3,1.6,.5,1)}
+
+  /* Las barras de la gráfica crecen desde abajo, una tras otra */
+  .grafica .col i{transform-origin:bottom;animation:om-crece .8s cubic-bezier(.2,.8,.2,1) backwards}
+  .grafica .col b{animation:om-aparece .4s ease .45s backwards}
+  .grafica .col:nth-child(1) i{animation-delay:0ms}.grafica .col:nth-child(2) i{animation-delay:45ms}.grafica .col:nth-child(3) i{animation-delay:90ms}.grafica .col:nth-child(4) i{animation-delay:135ms}.grafica .col:nth-child(5) i{animation-delay:180ms}.grafica .col:nth-child(6) i{animation-delay:225ms}.grafica .col:nth-child(7) i{animation-delay:270ms}.grafica .col:nth-child(8) i{animation-delay:315ms}.grafica .col:nth-child(9) i{animation-delay:360ms}.grafica .col:nth-child(10) i{animation-delay:405ms}.grafica .col:nth-child(11) i{animation-delay:450ms}.grafica .col:nth-child(12) i{animation-delay:495ms}.grafica .col:nth-child(13) i{animation-delay:540ms}.grafica .col:nth-child(14) i{animation-delay:585ms}.grafica .col:nth-child(15) i{animation-delay:630ms}.grafica .col:nth-child(16) i{animation-delay:675ms}.grafica .col:nth-child(17) i{animation-delay:720ms}.grafica .col:nth-child(18) i{animation-delay:765ms}.grafica .col:nth-child(19) i{animation-delay:810ms}.grafica .col:nth-child(20) i{animation-delay:855ms}.grafica .col:nth-child(21) i{animation-delay:900ms}.grafica .col:nth-child(22) i{animation-delay:945ms}.grafica .col:nth-child(23) i{animation-delay:990ms}.grafica .col:nth-child(24) i{animation-delay:1035ms}.grafica .col:nth-child(25) i{animation-delay:1080ms}.grafica .col:nth-child(26) i{animation-delay:1125ms}.grafica .col:nth-child(27) i{animation-delay:1170ms}.grafica .col:nth-child(28) i{animation-delay:1215ms}.grafica .col:nth-child(29) i{animation-delay:1260ms}.grafica .col:nth-child(30) i{animation-delay:1305ms}.grafica .col:nth-child(31) i{animation-delay:1350ms}
+  @keyframes om-crece{from{transform:scaleY(0)}}
+  @keyframes om-aparece{from{opacity:0;transform:translate(-50%,4px)}}
+
+  /* El anillo de «Al día» se llena */
+  #vistaInicio .cifra.anillo::before{animation:om-anillo 1s cubic-bezier(.2,.8,.2,1) .15s backwards}
+  @keyframes om-anillo{from{opacity:0;transform:rotate(-90deg) scale(.7)}}
+}
