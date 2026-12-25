@@ -337,3 +337,23 @@ body.modo-taquilla .barra-taquilla .btn svg{width:24px;height:24px}
 /* Taquilla: la barra «Escanear» no sale mientras se ve el botón «Abrir la puerta» */
 body.modo-taquilla .barra-taquilla.sobra{display:none!important}
 @media (max-width:999px){body.modo-taquilla:has(.barra-taquilla.sobra) .taq-pie{bottom:calc(12px + env(safe-area-inset-bottom))}}
+
+/* ── Modo puerta ── */
+/* Un icono grande en el resultado: se entiende de un vistazo, también al sol */
+.puerta-resultado::before{content:"";width:112px;height:112px;border-radius:50%;margin-bottom:6px;background:rgba(255,255,255,.18) center/64px no-repeat;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
+.puerta-resultado[data-tipo="aviso"]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M12 6v8'/%3E%3Cpath d='M12 18.5v.01'/%3E%3C/svg%3E")}
+.puerta-resultado[data-tipo="error"]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7L7 17'/%3E%3C/svg%3E")}
+@media (max-height:560px){.puerta-resultado::before{width:72px;height:72px;background-size:42px}}
+/* Móvil: la barra de arriba en dos filas para que quepa el nombre del club y la cuenta de entradas */
+@media (max-width:600px){
+  .puerta-barra{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"nom nom salir" "cuenta red mas";gap:6px 8px;padding:10px 12px}
+  .puerta-barra > div{display:contents}
+  .puerta-barra > div > b{grid-area:nom;font-size:17px;align-self:center}
+  .puerta-barra > div > span{grid-area:cuenta;align-self:center;font-weight:700;font-size:15px;white-space:normal;line-height:1.25}
+  .puerta-barra .puerta-red{grid-area:red;align-self:center}
+  .puerta-barra #puertaMas{grid-area:mas;padding:7px 12px;font-size:14px}
+  .puerta-barra #puertaSalir{grid-area:salir;padding:7px 14px;font-size:14px}
+  .puerta-barra:has(#puertaMas[hidden]){grid-template-areas:"nom nom salir" "cuenta red red"}
+  .puerta-modo{top:calc(max(12px,env(safe-area-inset-top)) + 102px)}
+}
