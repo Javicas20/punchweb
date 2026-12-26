@@ -343,7 +343,7 @@
     for (const [tab, pan] of PESTANAS) {
       $(tab).setAttribute("aria-selected", String(tab === cual)); $(tab).tabIndex = tab === cual ? 0 : -1; $(pan).hidden = tab !== cual;
     }
-    if (cual === "tabQR") { pintarQR(); cargarBienvenida(); }
+    if (cual === "tabQR") { if (!soloSocios(actual)) pintarQR(); cargarBienvenida(); }
     if (cual === "tabEquipo") { cargarEquipo(); cargarInvitaciones(); }
     if (cual === "tabProg") {
       elegirTipo("prog", actual.tipo || "premio");
@@ -449,6 +449,11 @@
     $("detalleSub").textContent = soloSocios(actual) ? `Carnet de socio${actual.programa ? ` · ${actual.programa}` : ""}`
       : actual.tipo === "puntos" ? `Programa de puntos${actual.programa ? ` · ${actual.programa}` : ""}`
       : actual.tipo === "bono" ? `Bono de ${actual.visitas_para_premio} ${actual.unidad_plural}` : `${actual.premio} cada ${actual.visitas_para_premio} ${actual.unidad_plural}`;
+    // OnceMore Socios: sin QR de alta (los carnets solo se dan desde el panel del club)
+    const socios = soloSocios(actual);
+    $("tabQR").textContent = socios ? "Bienvenida" : "QR de alta"; $("qrPartes").hidden = socios;
+    $("bTexto").textContent = socios ? "Envíale al dueño su carnet con su diseño, su plan y los pasos para empezar. Mándalo cuando el diseño esté listo; puedes reenviarlo."
+      : "Envíale al dueño su tarjeta con su diseño, su plan, este QR y los pasos para empezar. Mándalo cuando el diseño esté listo; puedes reenviarlo.";
     pintarUso();
     $("enlaceInv").hidden = true; $("msgInvitar").textContent = ""; $("iEmail").value = "";
     pestana(tab);
