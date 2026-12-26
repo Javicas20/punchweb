@@ -1011,9 +1011,10 @@
           <label class="campo ancho" for="sNombre">Nombre y apellidos<input id="sNombre" maxlength="60" placeholder="Nombre del socio" autocomplete="off"></label>
           <label class="campo ancho" for="sCorreo">Correo (opcional)<input id="sCorreo" type="email" maxlength="200" placeholder="Le enviamos el carnet aquí" autocomplete="off" inputmode="email"></label>
           <label class="campo" for="sModalidad">Modalidad (opcional)<input id="sModalidad" maxlength="40" placeholder="Cuota mensual" autocomplete="off"></label>
-          <label class="campo" for="sZona">Zona (opcional)<input id="sZona" maxlength="40" placeholder="Tribuna" autocomplete="off" aria-describedby="sZonaAyuda"><span class="ayuda" id="sZonaAyuda">Solo si el campo tiene una puerta por zona. Vacía: entra por cualquier puerta.</span></label>
           <label class="campo" for="sMeses">Cuota pagada<select id="sMeses" data-hasta="sHastaCampo"><option value="1" selected>1 mes</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12">1 año</option><option value="fecha">Hasta una fecha (temporada)</option></select></label>
           <label class="campo" for="sHasta" id="sHastaCampo" hidden>Válido hasta<input id="sHasta" type="date"></label>
+          <button type="button" class="enlace-texto ancho" id="sZonaVer" aria-controls="sZonaCampo" aria-expanded="false" data-zona="sZonaCampo">Poner una zona de entrada (solo si el campo tiene una puerta por zona)</button>
+          <label class="campo" for="sZona" id="sZonaCampo" hidden>Zona (opcional)<input id="sZona" maxlength="40" placeholder="Tribuna" autocomplete="off" aria-describedby="sZonaAyuda"><span class="ayuda" id="sZonaAyuda">Solo entrará por la puerta de esta zona. Vacía: entra por cualquier puerta.</span></label>
           <button class="btn principal ancho" type="submit" id="crearSocio">Dar de alta al socio</button>
           <p class="msg ancho" id="msgSocio" role="status"></p>
         </form>
@@ -1032,7 +1033,8 @@
           <label class="campo" for="lMeses">Cuota pagada<select id="lMeses" data-hasta="lHastaCampo"><option value="1">1 mes</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12" selected>1 año</option><option value="fecha">Hasta una fecha (temporada)</option></select></label>
           <label class="campo" for="lHasta" id="lHastaCampo" hidden>Válido hasta<input id="lHasta" type="date"></label>
           <label class="campo" for="lModalidad">Modalidad (si la lista no la trae)<input id="lModalidad" maxlength="40" placeholder="Abono temporada" autocomplete="off"></label>
-          <label class="campo" for="lZona">Zona (si la lista no la trae)<input id="lZona" maxlength="40" placeholder="Tribuna" autocomplete="off"></label>
+          <button type="button" class="enlace-texto ancho" id="lZonaVer" aria-controls="lZonaCampo" aria-expanded="false" data-zona="lZonaCampo">Poner una zona de entrada (solo si el campo tiene una puerta por zona)</button>
+          <label class="campo" for="lZona" id="lZonaCampo" hidden>Zona (si la lista no la trae)<input id="lZona" maxlength="40" placeholder="Tribuna" autocomplete="off"></label>
           <label class="casilla ancho" for="lPermiso"><input id="lPermiso" type="checkbox"><span>Son socios de mi club y me han dado su correo para recibir el carnet.</span></label>
           <button class="btn principal ancho" type="submit" id="revisarLista">Revisar la lista</button>
           <p class="msg ancho" id="msgLista" role="status"></p>
@@ -1541,6 +1543,6 @@
 </div>
 
 <div id="ticketImpresion" aria-hidden="true"></div>
-<script src="panel.js?v=100"></script>
+<script src="panel.js?v=101"></script>
 </body>
 </html>

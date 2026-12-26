@@ -2575,7 +2575,7 @@
   function abrirPendiente() {
     if (document.body.classList.contains("eligiendo")) return;   // se abre al elegir el negocio
     if (esTaquilla()) { pendiente = null; return; }
-    if (pendiente && sesion && sesionOk) { const s = pendiente; pendiente = null; mostrarFicha(s); }
+    if (pendiente && sesion && sesionOk) { const s = pendiente; pendiente = null; mostrarFicha(s, { escaneada: true }); }
     else if (pendiente) $("loginMsg").textContent = "Entra para sellar la tarjeta que has escaneado.";
   }
 
@@ -2624,7 +2624,7 @@
           const texto = await leerQR(v);
           if (texto) {
             const serie = serieDeTexto(texto);
-            if (serie) { cerrarEscaner(); if (navigator.vibrate) navigator.vibrate(60); mostrarFicha(serie); return; }
+            if (serie) { cerrarEscaner(); if (navigator.vibrate) navigator.vibrate(60); mostrarFicha(serie, { escaneada: true }); return; }
             $("escanerMsg").textContent = "Ese QR no es una tarjeta de sellos. Prueba con el de la tarjeta del cliente.";
           }
         }
@@ -3565,16 +3565,19 @@
 
   let fichaSerie = null;
   const pantallaGrande = () => matchMedia("(min-width:1280px)").matches;
+  var fichaEscaneada = false; // (var: la ficha se puede abrir antes de llegar a esta línea)
   async function mostrarFicha(serie, opciones = {}) {
     if (vistaActual !== "clientes") verVista("clientes");
     cerrarGestion();
     const f = $("ficha"), nom = $("fichaNombre"), det = $("fichaDetalle"), bt = $("fichaBotones");
     f.hidden = false; nom.textContent = "Buscando la tarjeta…"; det.textContent = ""; bt.textContent = ""; $("fichaCuenta").textContent = ""; $("fichaPuntos").textContent = "";
+    // «Escanear otra» solo si la ficha se abrió escaneando (desde la lista no aporta); al repintar la misma ficha se mantiene
+    if (serie !== fichaSerie || opciones.escaneada) fichaEscaneada = !!opciones.escaneada;
     fichaSerie = serie; document.querySelectorAll("li.cliente").forEach((li) => li.classList.toggle("activo", li.dataset.serie === serie));
     $("fichaHistorial").hidden = true; $("fichaCobro").hidden = true; $("fichaSumar").hidden = true; $("fichaPremios").hidden = true; puntosAbierta = null; $("fichaCuenta").title = ""; $("fichaCuenta").className = "cuenta"; $("fichaPuntos").hidden = false; $("fichaTituloHist").textContent = "Visitas";
     if (!pantallaGrande()) f.scrollIntoView({ behavior: "smooth", block: "center" });
     const boton = (txt, fn, principal) => { const b = document.createElement("button"); b.className = principal ? "btn principal" : "btn"; b.textContent = txt; b.onclick = fn; bt.appendChild(b); };
-    const otra = () => boton("Escanear otra", abrirEscaner);
+    const otra = () => { if (fichaEscaneada) boton("Escanear otra", abrirEscaner); };
     try {
       const r = await leer(`tarjetas?select=serie,nombre_cliente,sellos,puntos,baja_en,negocio_id,clase,saldo_centimos,importe_centimos,caduca_en,dedicatoria,numero_socio,modalidad,zona,correo,correo_estado,correo_error,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo,puntos_por_euro,premios_puntos)&serie=eq.${encodeURIComponent(serie)}`);
       if (!r.length) { nom.textContent = "Tarjeta no encontrada"; det.textContent = "No es de tu negocio o se ha borrado."; otra(); return; }
@@ -3809,6 +3812,7 @@
     boton("Enviar enlace", () => enviarEnlaceSocio(t));
     boton("Carnet en PDF", (ev) => descargarPdf(t, ev.currentTarget));
     if (esDueno) boton("Enviar por correo", () => enviarCarnetPorCorreo(t));
+    if (esDueno) boton(t.modalidad ? "Cambiar modalidad" : "Poner modalidad", () => cambiarModalidadSocio(t));
     if (esDueno) boton(t.zona ? "Cambiar zona" : "Poner zona", () => cambiarZonaSocio(t));
     otra();
     if (esDueno) {
@@ -3850,6 +3854,30 @@
       if (pantallaGrande()) mostrarFicha(t.serie); else $("ficha").hidden = true;
     } catch (e) { aviso(MENSAJES[e.message] || "No se pudo registrar la entrada: " + e.message, "error"); if (btn) btn.disabled = false; }
   }
+  // Altas: el campo «Zona» va escondido detrás de un enlace (se confundía con «Modalidad»).
+  // Se abre al pulsarlo o si ya tiene algo escrito
+  function verZona(boton, abrir) {
+    const campo = $(boton.dataset.zona); campo.hidden = !abrir; boton.hidden = abrir; boton.setAttribute("aria-expanded", String(abrir));
+  }
+  document.querySelectorAll("[data-zona]").forEach((b) => {
+    b.addEventListener("click", () => { verZona(b, true); $(b.dataset.zona).querySelector("input").focus(); });
+    if ($(b.dataset.zona).querySelector("input").value.trim()) verZona(b, true);
+  });
+
+  // Modalidad del socio («Abono General», «Abono Oro»…): sale en su carnet, que se actualiza solo en el móvil
+  async function cambiarModalidadSocio(t) {
+    const txt = prompt(`Modalidad de ${t.nombre_cliente} (por ejemplo Abono General, Abono Oro o Cuota mensual).\nSale en su carnet, que se actualiza solo en el móvil.\n\nDéjalo vacío para quitarla.`, t.modalidad || "");
+    if (txt == null) return;
+    const modalidad = String(txt).trim().replace(/\s+/g, " ");
+    if (modalidad === (t.modalidad || "")) return;
+    if (modalidad.length > 40) { aviso("La modalidad puede tener como mucho 40 letras.", "error"); return; }
+    try {
+      await llamarFuncion("socio", { accion: "modalidad", serie: t.serie, modalidad: modalidad || null });
+      aviso(modalidad ? `${t.nombre_cliente}: ${modalidad}. Su carnet se actualiza solo.` : `${t.nombre_cliente} ya no tiene modalidad.`, "ok");
+      mostrarFicha(t.serie); if (modoLista === "socios") pintar();
+    } catch (e) { aviso(MENSAJES[e.message] || "No se pudo cambiar la modalidad: " + e.message, "error"); }
+  }
+
   // Zona del socio (Tribuna, Fondo…): solo entra por la puerta de su zona. Vacía: por cualquier puerta
   async function cambiarZonaSocio(t) {
     const txt = prompt(`¿Por qué zona entra ${t.nombre_cliente}? (por ejemplo Tribuna o Fondo)\nSi la puerta del campo está puesta en otra zona, su carnet saldrá en rojo.\n\nDéjalo vacío para que entre por cualquier puerta.`, t.zona || "");
