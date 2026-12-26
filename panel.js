@@ -812,7 +812,7 @@
     const fechaCorta = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }).replace(".", "");
     const socios = lineaDe(u) === "socios";
     cifra(NOMBRE_LINEA[lineaDe(u)], NOMBRE_PLAN[u.plan] || u.plan, PRECIO_PLAN[u.plan] ? `${PRECIO_PLAN[u.plan]} € al mes + IVA` : socios ? "prueba sin coste, con puerta" : "sin coste");
-    cifra(socios ? "Carnets y tarjetas activos" : "Tarjetas activas", `${fmtNum(u.tarjetas)} de ${fmtNum(u.limite_tarjetas)}`, socios ? "socios y clientes de los últimos 6 meses" : "clientes de los últimos 6 meses");
+    cifra(socios ? "Carnets y tarjetas activos" : "Tarjetas activas", `${fmtNum(u.tarjetas)} de ${fmtNum(u.limite_tarjetas)}`, socios ? "socios dados de alta y clientes de los últimos 6 meses" : "clientes de los últimos 6 meses");
     if (u.plan !== "gratis") cifra(u.metodo_pago === "stripe" ? "Próximo cobro" : "Pagado hasta", u.pagado_hasta ? fechaCorta(u.pagado_hasta) : "—");
     if (u.plan !== "gratis") cifra("Forma de pago", u.metodo_pago === "stripe" ? "Tarjeta" : "Transferencia");
     c.appendChild(cifras);
@@ -880,7 +880,7 @@
     }
     $("tituloPlanes").textContent = `Planes de ${NOMBRE_LINEA[linea]}`;
     $("ayudaPlanes").textContent = linea === "socios"
-      ? "Pagas según los carnets activos: los socios dados de alta o que han entrado en los últimos 6 meses (y las tarjetas de fidelidad, si las usas). Todos los planes incluyen carnets con cuota, importar tu lista, modo puerta (también sin conexión), eventos con su resumen y tarjetas de sellos, bonos o puntos. Sin permanencia. Precios sin IVA (21 %). Diseño a medida, un dueño y un trabajador."
+      ? "Pagas según los socios que tienes dados de alta: cuentan todos hasta que los des de baja, vengan o no (y las tarjetas de fidelidad de los últimos 6 meses, si las usas). Todos los planes incluyen carnets con cuota, importar tu lista, modo puerta (también sin conexión), eventos con su resumen y tarjetas de sellos, bonos o puntos. Sin permanencia. Precios sin IVA (21 %). Diseño a medida, un dueño y un trabajador."
       : "Pagas según las tarjetas activas: las de los clientes que han venido en los últimos 6 meses (o se han dado de alta en ese tiempo). Los que no vuelven dejan de contar, y si vuelven, cuentan otra vez. Sin permanencia. Precios sin IVA (21 %). Todos los planes incluyen tu diseño a medida, un dueño y un trabajador. El modo puerta para controlar la entrada viene en OnceMore Socios.";
     // Mensual o anual (12 meses por el precio de 10): solo si hay precio anual en Stripe
     const sel = $("periodoPlanes"); sel.hidden = !hayAnual || suscrito;
