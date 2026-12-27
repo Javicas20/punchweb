@@ -215,7 +215,7 @@
   .pestanas-socio button{flex:1 1 auto;white-space:nowrap}
   .sub-socio{display:grid;gap:14px}
   /* Altas de socios: separación entre campos, enlace y botón (antes iban pegados) */
-  #formSocio,#formLista{display:grid;gap:14px}
+  #formSocio,#formLista{display:grid;gap:16px}#formSocio>.btn.principal,#formLista>.btn.principal{margin-top:8px}.aviso-envio{margin:4px 0 12px}.aviso-envio .envio-botones{display:flex;gap:8px}
   #formSocio .msg:empty,#formLista .msg:empty{display:none}
   .oculto{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
   .archivo-fila{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
@@ -1101,6 +1101,10 @@
         <button type="button" role="tab" data-modo="socios" aria-selected="false">Socios</button>
       </div>
       <p class="resumen-regalos" id="resumenRegalos" role="status" hidden></p>
+      <div class="envio-correos aviso-envio" id="avisoEnvio" role="status" hidden>
+        <div class="envio-texto"><b id="avisoEnvioTitulo"></b><span id="avisoEnvioDetalle"></span></div>
+        <div class="envio-botones"><button type="button" class="btn" id="avisoEnvioVer">Ver el envío</button></div>
+      </div>
       <div class="buscar">
         <input id="buscar" type="search" placeholder="Buscar por nombre o código" autocomplete="off" inputmode="search">
       </div>
@@ -1546,6 +1550,6 @@
 </div>
 
 <div id="ticketImpresion" aria-hidden="true"></div>
-<script src="panel.js?v=102"></script>
+<script src="panel.js?v=103"></script>
 </body>
 </html>

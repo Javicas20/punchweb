@@ -1194,7 +1194,8 @@
     $("navEntradas").hidden = !(club && dueno && planConEntradas(activo));
     if (vistaActual === "entradas" && $("navEntradas").hidden) verVista("tarjeta");
     $("btnAltaSocio").hidden = !(dueno && f.includes("socios"));
-    if (!dueno || !f.includes("socios")) cerrarGestion();
+    if (!dueno || !f.includes("socios")) { cerrarGestion(); $("avisoEnvio").hidden = true; }
+    else if (negocioAvisado !== (negocioPromo() || {}).id) { negocioAvisado = (negocioPromo() || {}).id; comprobarEnvios(); }
     // En un club, Eventos va primero en su vista
     const tab = $("tabSocios"), barra = tab.parentElement;
     if (club && barra.firstElementChild !== tab) barra.insertBefore(tab, barra.firstElementChild);
@@ -1203,14 +1204,17 @@
     if (club && dueno && !inicioVisto && vistaActual === "clientes" && !vistaPendiente && !configurando) { inicioVisto = true; verVista("inicio"); }
   }
   const gestionAbierta = () => !$("gestionSocios").hidden;
+  var negocioAvisado = null; // negocio cuyo envío pendiente ya se ha comprobado al entrar
   function abrirGestion() {
     $("gestionSocios").hidden = false; $("vistaClientes").classList.add("gestionando"); $("ficha").hidden = true;
     fichaSerie = null; document.querySelectorAll("li.cliente.activo").forEach((li) => li.classList.remove("activo"));
     $("msgSocio").textContent = "";
+    $("avisoEnvio").hidden = true;
     verSubSocio(subSocioActual); comprobarEnvios();
     if (!pantallaGrande()) $("gestionSocios").scrollIntoView({ behavior: "smooth", block: "start" });
   }
-  function cerrarGestion() { $("gestionSocios").hidden = true; $("vistaClientes").classList.remove("gestionando"); }
+  function cerrarGestion() { $("gestionSocios").hidden = true; $("vistaClientes").classList.remove("gestionando"); $("avisoEnvio").hidden = $("envioCorreos").hidden; }
+  $("avisoEnvioVer").addEventListener("click", () => abrirGestion());
   $("btnAltaSocio").addEventListener("click", abrirGestion);
   $("cerrarGestion").addEventListener("click", () => { cerrarGestion(); $("btnAltaSocio").focus(); });
 
@@ -1812,7 +1816,12 @@
     $("envioTitulo").textContent = titulo; $("envioDetalle").textContent = detalle || "";
     $("envioBarra").style.width = `${Math.round(Math.max(0, Math.min(1, progreso)) * 100)}%`;
     $("envioBarra").parentElement.hidden = progreso == null;
+    // El mismo estado, resumido, encima de la lista de socios: se ve aunque el formulario esté cerrado
+    const av = $("avisoEnvio"); av.classList.toggle("mal", !!mal);
+    $("avisoEnvioTitulo").textContent = titulo; $("avisoEnvioDetalle").textContent = detalle || "";
+    av.hidden = gestionAbierta();
   }
+  const ocultarEnvio = () => { $("envioCorreos").hidden = true; $("avisoEnvio").hidden = true; };
   async function comprobarEnvios() {
     const n = negocioPromo(); if (!n || enviando) return;
     try {
@@ -1822,7 +1831,7 @@
       $("envioSeguir").hidden = !pend; $("envioErrores").hidden = !err;
       if (pend) pintarEnvio(`Quedan ${pend} ${pend === 1 ? "carnet" : "carnets"} por enviar`, "El envío se paró a medias (se cerró el panel o se cortó la conexión). Pulsa para seguir.", null, false);
       else if (err) pintarEnvio(`${err} ${err === 1 ? "carnet no se pudo enviar" : "carnets no se pudieron enviar"}`, "Revisa sus correos y vuelve a enviarlos.", null, true);
-      else $("envioCorreos").hidden = true;
+      else ocultarEnvio();
     } catch { /* sin conexión: no se enseña nada */ }
   }
   const avisoSalida = (ev) => { ev.preventDefault(); ev.returnValue = ""; };
@@ -1861,6 +1870,7 @@
         const err = final ? final.total_errores : fallos;
         pintarEnvio(hechos ? `Carnets enviados: ${hechos}` : "No había carnets por enviar", err ? `${err} ${err === 1 ? "no se pudo enviar" : "no se pudieron enviar"}: revisa sus correos.` : "Cada socio tiene en su correo el enlace para guardar el carnet (vale 30 días).", 1, !!err);
         $("envioErrores").hidden = !err;
+        if (!err) setTimeout(() => { if (!enviando) $("avisoEnvio").hidden = true; }, 15000);
         if (!gestionAbierta()) aviso(hechos ? `Carnet enviado por correo${hechos > 1 ? ` a ${hechos} socios` : ""}.` : "No se pudo enviar el carnet por correo.", hechos ? "ok" : "error");
       }
     } catch (e) {
