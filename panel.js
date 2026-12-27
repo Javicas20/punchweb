@@ -1830,7 +1830,7 @@
       const pend = Number(r.pendientes), err = Number(r.errores);
       $("envioSeguir").hidden = !pend; $("envioErrores").hidden = !err;
       if (pend) pintarEnvio(`Quedan ${pend} ${pend === 1 ? "carnet" : "carnets"} por enviar`, "El envío se paró a medias (se cerró el panel o se cortó la conexión). Pulsa para seguir.", null, false);
-      else if (err) pintarEnvio(`${err} ${err === 1 ? "carnet no se pudo enviar" : "carnets no se pudieron enviar"}`, "Revisa sus correos y vuelve a enviarlos.", null, true);
+      else if (err) pintarEnvio(`${err} ${err === 1 ? "carnet no se pudo enviar" : "carnets no se pudieron enviar"}`, "Pulsa «Ver los que fallaron» para ver el motivo y volver a enviarlos.", null, true);
       else ocultarEnvio();
     } catch { /* sin conexión: no se enseña nada */ }
   }
@@ -1868,7 +1868,7 @@
         $("envioSeguir").hidden = false;
       } else {
         const err = final ? final.total_errores : fallos;
-        pintarEnvio(hechos ? `Carnets enviados: ${hechos}` : "No había carnets por enviar", err ? `${err} ${err === 1 ? "no se pudo enviar" : "no se pudieron enviar"}: revisa sus correos.` : "Cada socio tiene en su correo el enlace para guardar el carnet (vale 30 días).", 1, !!err);
+        pintarEnvio(hechos ? `Carnets enviados: ${hechos}` : "No había carnets por enviar", err ? `${err} ${err === 1 ? "no se pudo enviar" : "no se pudieron enviar"}: pulsa «Ver los que fallaron» para ver el motivo.` : "Cada socio tiene en su correo el enlace para guardar el carnet (vale 30 días).", 1, !!err);
         $("envioErrores").hidden = !err;
         if (!err) setTimeout(() => { if (!enviando) $("avisoEnvio").hidden = true; }, 15000);
         if (!gestionAbierta()) aviso(hechos ? `Carnet enviado por correo${hechos > 1 ? ` a ${hechos} socios` : ""}.` : "No se pudo enviar el carnet por correo.", hechos ? "ok" : "error");
@@ -1889,6 +1889,19 @@
     }
   }
   $("envioSeguir").addEventListener("click", () => { const n = negocioPromo(); if (n) enviarCorreos(n); });
+  // El servidor de correo responde en inglés y con códigos: se traduce a algo que el club entienda
+  function motivoCorreo(e) {
+    const t = String(e || "");
+    if (!t) return "";
+    if (/quota|l[ií]mite|limit|too many|rate|4\.7\.0|421|451|452/i.test(t)) return "tu correo ha llegado a su límite de envíos; espera un rato y vuelve a enviarlos";
+    if (/user unknown|no such user|does not exist|not exist|mailbox unavailable|recipient.*(rejected|invalid)|address rejected|5\.1\.1|550/i.test(t)) return "ese correo no existe; revisa que esté bien escrito";
+    if (/mailbox full|over quota|insufficient storage|5\.2\.2/i.test(t)) return "su buzón está lleno";
+    if (/auth|535|credential|password|login/i.test(t)) return "el usuario o la contraseña del correo del club no son correctos (Cuenta › Correo)";
+    if (/smtp_sin_configurar/i.test(t)) return "falta configurar el correo del club (Cuenta › Correo)";
+    if (/timeout|timed out|connection|ECONN|network/i.test(t)) return "no se pudo conectar con el servidor de correo; vuelve a intentarlo";
+    if (/spam|blocked|blacklist|policy|5\.7\./i.test(t)) return "el servidor de correo lo ha rechazado";
+    return "el servidor de correo no lo aceptó";
+  }
   // Los que fallaron: se abren en Clientes › Socios con el buscador puesto en sus nombres no sirve para varios,
   // así que se listan aquí mismo con botón para reintentar
   $("envioErrores").addEventListener("click", async () => {
@@ -1901,17 +1914,18 @@
       for (const t of filas) {
         const li = document.createElement("li"), b = document.createElement("button"); b.type = "button";
         b.append(Object.assign(document.createElement("span"), { className: "nom", textContent: t.nombre_cliente }),
-          Object.assign(document.createElement("span"), { className: "sub", textContent: `${t.correo}${t.correo_error ? ` · ${t.correo_error.slice(0, 80)}` : ""}` }));
+          Object.assign(document.createElement("span"), { className: "sub", textContent: `${t.correo}${t.correo_error ? ` · ${motivoCorreo(t.correo_error)}` : ""}`, title: t.correo_error || "" }));
         b.onclick = () => mostrarFicha(t.serie);
         li.appendChild(b); ul.appendChild(li);
       }
-      const reintentar = document.createElement("button"); reintentar.type = "button"; reintentar.className = "btn ver-todas"; reintentar.textContent = "Volver a enviarlos todos";
+      const reintentar = document.createElement("button"); reintentar.type = "button"; reintentar.className = "btn principal ver-todas"; reintentar.textContent = filas.length === 1 ? "Volver a enviarlo" : "Volver a enviarlos todos";
       reintentar.onclick = async () => {
         reintentar.disabled = true;
         for (const t of filas) { try { await rpcDatos("enviar_carnet_correo", { p_serie: t.serie, p_correo: null }); } catch { /* ese se queda con error */ } }
         ul.remove(); enviarCorreos(n);
       };
-      const li = document.createElement("li"); li.appendChild(reintentar); ul.appendChild(li);
+      const li = document.createElement("li"); li.className = "fila-reintentar"; li.appendChild(reintentar); ul.appendChild(li);
+      $("envioDetalle").textContent = "Toca un socio para abrir su ficha y corregir el correo.";
       $("envioErrores").hidden = true;
     } catch (e) { aviso("No se pudo cargar la lista: " + e.message, "error"); }
   });
