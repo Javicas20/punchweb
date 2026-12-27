@@ -1835,8 +1835,17 @@
       const [r] = await rpcDatos("resumen_correos", { p_negocio: n.id });
       total = Number(r.pendientes);
       pintarEnvio("Enviando carnets por correo", `0 de ${total} · no cierres esta pestaña`, 0);
-      for (let vuelta = 0; vuelta < 300; vuelta++) {
-        const d = await llamarFuncion("socio", { accion: "enviar_correos", negocio_id: n.id });
+      for (let vuelta = 0; vuelta < 1000; vuelta++) {
+        // Si una vuelta falla (conexión o servidor), se reintenta dos veces antes de parar
+        let d = null;
+        for (let intento = 0; ; intento++) {
+          try { d = await llamarFuncion("socio", { accion: "enviar_correos", negocio_id: n.id }); break; }
+          catch (e) {
+            if (e.message === "smtp_sin_configurar" || intento >= 2) throw e;
+            pintarEnvio("Enviando carnets por correo", `${hechos + fallos} de ${total} · reintentando… no cierres esta pestaña`, (hechos + fallos) / (total || 1));
+            await new Promise((r) => setTimeout(r, 4000 * (intento + 1)));
+          }
+        }
         hechos += d.enviados; fallos += d.errores; total = Math.max(total, hechos + fallos + d.pendientes);
         pintarEnvio("Enviando carnets por correo", `${hechos + fallos} de ${total}${fallos ? ` · ${fallos} con error` : ""} · no cierres esta pestaña`, (hechos + fallos) / (total || 1));
         final = d;
@@ -1856,7 +1865,12 @@
       }
     } catch (e) {
       const txt = TEXTO_SOCIOS[e.message] || MENSAJES[e.message] || "Se ha cortado la conexión.";
-      pintarEnvio("El envío se ha parado", `${hechos ? `Enviados ${hechos}. ` : ""}${txt}`, total ? (hechos + fallos) / total : null, true);
+      // Lo que de verdad queda, contado en el servidor: así el dueño sabe que no se ha perdido ninguno
+      let quedan = null, yaEnviados = null;
+      try { const [r] = await rpcDatos("resumen_correos", { p_negocio: n.id }); quedan = Number(r.pendientes); yaEnviados = Number(r.enviados); } catch { /* sin conexión */ }
+      const cuenta = quedan != null ? `${yaEnviados ? `Ya han salido ${yaEnviados}. ` : ""}Quedan ${quedan} por enviar. ` : (hechos ? `Enviados ${hechos}. ` : "");
+      const consejo = e.message === "smtp_sin_configurar" ? "" : " Los socios ya están dados de alta y no se pierde ningún carnet: pulsa «Seguir enviando» y saldrán los que faltan.";
+      pintarEnvio(quedan ? "El envío se ha parado a medias" : "El envío se ha parado", `${cuenta}${txt}${consejo}`, total ? (hechos + fallos) / total : null, true);
       $("envioSeguir").hidden = e.message === "smtp_sin_configurar";
       if (!gestionAbierta()) aviso(`No se pudo enviar el carnet por correo: ${txt}`, "error");
     } finally {
