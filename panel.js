@@ -1822,6 +1822,7 @@
     av.hidden = gestionAbierta();
   }
   const ocultarEnvio = () => { $("envioCorreos").hidden = true; $("avisoEnvio").hidden = true; };
+  const horaCorta = (iso) => new Date(iso).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
   async function comprobarEnvios() {
     const n = negocioPromo(); if (!n || enviando) return;
     try {
@@ -1829,21 +1830,25 @@
       if ((negocioPromo() || {}).id !== n.id || enviando) return;
       const pend = Number(r.pendientes), err = Number(r.errores);
       $("envioSeguir").hidden = !pend; $("envioErrores").hidden = !err;
-      if (pend) pintarEnvio(`Quedan ${pend} ${pend === 1 ? "carnet" : "carnets"} por enviar`, "El envío se paró a medias (se cerró el panel o se cortó la conexión). Pulsa para seguir.", null, false);
+      let pausa = null;
+      if (pend) { try { pausa = await rpcDatos("envio_correo_pausa", { p_negocio: n.id }); } catch { /* sin dato: como si no hubiera pausa */ } }
+      if ((negocioPromo() || {}).id !== n.id || enviando) return;
+      if (pausa) $("envioSeguir").hidden = true;
+      if (pend && pausa) pintarEnvio(`Quedan ${pend} ${pend === 1 ? "carnet" : "carnets"} por enviar`, `Tu correo ha llegado a su límite de envíos por ahora. Saldrán solos a partir de las ${horaCorta(pausa)}. No tienes que hacer nada.`, null, false);
+      else if (pend) pintarEnvio(`Quedan ${pend} ${pend === 1 ? "carnet" : "carnets"} por enviar`, "Están saliendo solos poco a poco. Pulsa «Seguir enviando» si quieres acelerarlo.", null, false);
       else if (err) pintarEnvio(`${err} ${err === 1 ? "carnet no se pudo enviar" : "carnets no se pudieron enviar"}`, "Pulsa «Ver los que fallaron» para ver el motivo y volver a enviarlos.", null, true);
       else ocultarEnvio();
     } catch { /* sin conexión: no se enseña nada */ }
   }
-  const avisoSalida = (ev) => { ev.preventDefault(); ev.returnValue = ""; };
   async function enviarCorreos(n) {
     if (enviando) return;
-    enviando = true; window.addEventListener("beforeunload", avisoSalida);
+    enviando = true;
     $("envioSeguir").hidden = true; $("envioErrores").hidden = true;
     let total = 0, hechos = 0, fallos = 0, final = null;
     try {
       const [r] = await rpcDatos("resumen_correos", { p_negocio: n.id });
       total = Number(r.pendientes);
-      pintarEnvio("Enviando carnets por correo", `0 de ${total} · no cierres esta pestaña`, 0);
+      pintarEnvio("Enviando carnets por correo", `0 de ${total}`, 0);
       for (let vuelta = 0; vuelta < 1000; vuelta++) {
         // Si una vuelta falla (conexión o servidor), se reintenta dos veces antes de parar
         let d = null;
@@ -1851,20 +1856,23 @@
           try { d = await llamarFuncion("socio", { accion: "enviar_correos", negocio_id: n.id }); break; }
           catch (e) {
             if (e.message === "smtp_sin_configurar" || intento >= 2) throw e;
-            pintarEnvio("Enviando carnets por correo", `${hechos + fallos} de ${total} · reintentando… no cierres esta pestaña`, (hechos + fallos) / (total || 1));
+            pintarEnvio("Enviando carnets por correo", `${hechos + fallos} de ${total} · reintentando…`, (hechos + fallos) / (total || 1));
             await new Promise((r) => setTimeout(r, 4000 * (intento + 1)));
           }
         }
         hechos += d.enviados; fallos += d.errores; total = Math.max(total, hechos + fallos + d.pendientes);
-        pintarEnvio("Enviando carnets por correo", `${hechos + fallos} de ${total}${fallos ? ` · ${fallos} con error` : ""} · no cierres esta pestaña`, (hechos + fallos) / (total || 1));
+        pintarEnvio("Enviando carnets por correo", `${hechos + fallos} de ${total}${fallos ? ` · ${fallos} con error` : ""} · si cierras el panel, seguirán saliendo solos (más despacio)`, (hechos + fallos) / (total || 1));
         final = d;
-        if (d.parado || !d.pendientes || (d.enviados === 0 && d.errores === 0)) break;
+        if (d.limite || d.parado || !d.pendientes || (d.enviados === 0 && d.errores === 0)) break;
       }
-      if (final && final.parado) {
+      if (final && final.limite) {
+        pintarEnvio(hechos ? `Enviados ${hechos}. Los ${final.pendientes} que faltan saldrán solos` : `Los ${final.pendientes} carnets saldrán solos`,
+          `Tu correo ha llegado a su límite de envíos por ahora. Seguirán saliendo automáticamente${final.reanuda ? ` a partir de las ${horaCorta(final.reanuda)}` : " en un rato"}, aunque cierres el panel. No tienes que hacer nada.`, (hechos + fallos) / (total || 1), false);
+      } else if (final && final.parado) {
         pintarEnvio("El servidor de correo está rechazando los envíos", `Enviados ${hechos}. Quedan ${final.pendientes}. Prueba a seguir dentro de un rato.`, (hechos + fallos) / (total || 1), true);
         $("envioSeguir").hidden = false;
       } else if (final && final.pendientes) {
-        pintarEnvio(`Enviados ${hechos}. Quedan ${final.pendientes}`, "Otro envío los está mandando ahora mismo o se pararon: pulsa para seguir.", (hechos + fallos) / (total || 1), false);
+        pintarEnvio(`Enviados ${hechos}. Quedan ${final.pendientes}`, "Siguen saliendo solos poco a poco. Pulsa «Seguir enviando» si quieres acelerarlo.", (hechos + fallos) / (total || 1), false);
         $("envioSeguir").hidden = false;
       } else {
         const err = final ? final.total_errores : fallos;
@@ -1879,12 +1887,12 @@
       let quedan = null, yaEnviados = null;
       try { const [r] = await rpcDatos("resumen_correos", { p_negocio: n.id }); quedan = Number(r.pendientes); yaEnviados = Number(r.enviados); } catch { /* sin conexión */ }
       const cuenta = quedan != null ? `${yaEnviados ? `Ya han salido ${yaEnviados}. ` : ""}Quedan ${quedan} por enviar. ` : (hechos ? `Enviados ${hechos}. ` : "");
-      const consejo = e.message === "smtp_sin_configurar" ? "" : " Los socios ya están dados de alta y no se pierde ningún carnet: pulsa «Seguir enviando» y saldrán los que faltan.";
+      const consejo = e.message === "smtp_sin_configurar" ? "" : " Los socios ya están dados de alta y no se pierde ningún carnet: los que faltan seguirán saliendo solos en unos minutos, o pulsa «Seguir enviando».";
       pintarEnvio(quedan ? "El envío se ha parado a medias" : "El envío se ha parado", `${cuenta}${txt}${consejo}`, total ? (hechos + fallos) / total : null, true);
       $("envioSeguir").hidden = e.message === "smtp_sin_configurar";
       if (!gestionAbierta()) aviso(`No se pudo enviar el carnet por correo: ${txt}`, "error");
     } finally {
-      enviando = false; window.removeEventListener("beforeunload", avisoSalida);
+      enviando = false;
       if (subSocioActual === "alta" && gestionAbierta()) pintarSocios();
     }
   }
