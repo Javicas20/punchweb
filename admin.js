@@ -21,6 +21,8 @@
     confirmacion_no_valida: "El nombre escrito no coincide: no se ha eliminado nada.",
     plan_no_valido: "Elige un plan válido.",
     meses_no_validos: "Elige cuántos meses se pagan.", importe_no_valido: "El importe no es válido.",
+    faltan_datos: "Faltan datos obligatorios.", factura_repetida: "Ya hay una factura con ese número.", factura_no_encontrada: "No se encuentra esa factura (las de Stripe no se cambian aquí).",
+    gasto_no_encontrado: "No se encuentra ese gasto (las comisiones de Stripe no se cambian aquí).", trimestre_no_valido: "El trimestre no es válido.",
     estado_no_valido: "Elige un estado válido.", contacto_repetido: "Ya hay un contacto con ese nombre en Ventas.",
     contacto_no_encontrado: "Ese contacto ya no existe.", falta_texto: "Escribe la nota.", lista_no_valida: "La lista no es válida (como mucho 2.000 filas).",
   };
@@ -257,7 +259,7 @@
   }
 
   // ── Secciones de administración ──
-  const VISTAS = { resumen: "vistaResumen", negocios: "vistaNegocios", nuevo: "vistaNuevo", ficha: "vistaFicha", cobros: "vistaCobros", ventas: "vistaVentas" };
+  const VISTAS = { resumen: "vistaResumen", negocios: "vistaNegocios", nuevo: "vistaNuevo", ficha: "vistaFicha", cobros: "vistaCobros", ventas: "vistaVentas", cuentas: "vistaCuentas" };
   let vistaActual = "resumen";
   function verVista(v) {
     vistaActual = v;
@@ -266,7 +268,7 @@
     document.querySelectorAll("#secciones button").forEach((b) => { if (b.dataset.vista === nav) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     window.scrollTo({ top: 0 });
   }
-  document.querySelectorAll("#secciones button").forEach((b) => b.addEventListener("click", () => { verVista(b.dataset.vista); if (b.dataset.vista === "negocios") { actual = null; pintarLista(); } if (b.dataset.vista === "ventas") cargarCRM(); }));
+  document.querySelectorAll("#secciones button").forEach((b) => b.addEventListener("click", () => { verVista(b.dataset.vista); if (b.dataset.vista === "negocios") { actual = null; pintarLista(); } if (b.dataset.vista === "ventas") cargarCRM(); if (b.dataset.vista === "cuentas") cargarCuentas(); }));
   document.querySelectorAll("[data-volver]").forEach((b) => b.addEventListener("click", () => { actual = null; verVista("negocios"); pintarLista(); }));
 
   // ── Tipo de tarjeta (premio o bono) ──
@@ -1276,6 +1278,345 @@
       $("crmImportarTexto").value = ""; $("crmImportar").hidden = true; await cargarCRM();
     } catch (e) { aviso(textoError(e), "error"); }
     finally { b.disabled = false; }
+  });
+
+  // ── Cuentas: facturas, cobros de Stripe, gastos y borradores del 303 y el 130 ──
+  const CATEGORIAS = { software: "Programas y servidores", comisiones: "Comisiones", publicidad: "Publicidad", telefono: "Teléfono e internet", material: "Material y equipos", gestoria: "Gestoría", cuota_autonomo: "Cuota de autónomo", viajes: "Viajes", formacion: "Formación", otros: "Otros" };
+  const TIPOS_STRIPE = { cobro: "Cobro", devolucion: "Devolución", banco: "Al banco", comision: "Comisión", ajuste: "Ajuste" };
+  const ESTADOS_FACTURA = { cobrada: "Cobrada", pendiente: "Pendiente", anulada: "Anulada" };
+  const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  let ctaAnio, ctaTrim, ctaDatos = null, ctaTri = null, ctaTab = "trimestre", ctaFactura = null, ctaGasto = null, ctaSincronizando = false;
+  const eur = (x) => Number(x || 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+  const eurRedondo = (x) => Math.round(Number(x || 0)).toLocaleString("es-ES") + " €";
+  const leerImporte = (t) => { const s = String(t || "").trim().replace(/\s|€/g, ""); const n = Number(s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s); return s && Number.isFinite(n) ? Math.round(n * 100) / 100 : null; };
+  const enTrimestre = (fecha) => { const m = Number(fecha.slice(5, 7)); return Number(fecha.slice(0, 4)) === ctaAnio && Math.ceil(m / 3) === ctaTrim; };
+  const fechaLarga = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
+
+  (function prepararPeriodos() {
+    const hoy = new Date(), anio = hoy.getFullYear(), trim = Math.ceil((hoy.getMonth() + 1) / 3);
+    const s = $("ctaPeriodo");
+    const anios = [anio + (hoy.getMonth() === 11 ? 1 : 0), anio, anio - 1];
+    for (const a of [...new Set(anios)]) for (let t = 4; t >= 1; t--) {
+      if (a > anio && t > 1) continue;
+      s.append(new Option(`${t}.º trimestre de ${a}`, `${a}-${t}`));
+    }
+    s.value = `${anio}-${trim}`; ctaAnio = anio; ctaTrim = trim;
+    s.addEventListener("change", () => { const [a, t] = s.value.split("-").map(Number); const cambiaAnio = a !== ctaAnio; ctaAnio = a; ctaTrim = t; cargarCuentas(!cambiaAnio); });
+  })();
+
+  document.querySelectorAll("[data-cta]").forEach((b, i, todos) => {
+    const ver = () => {
+      ctaTab = b.dataset.cta;
+      todos.forEach((x) => { const on = x === b; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; $(x.getAttribute("aria-controls")).hidden = !on; });
+      pintarCuentas();
+    };
+    b.addEventListener("click", ver);
+    b.addEventListener("keydown", (ev) => { const d = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0; if (!d) return; const s = todos[(i + d + todos.length) % todos.length]; s.focus(); s.click(); });
+  });
+
+  async function cargarCuentas(soloTrimestre) {
+    try {
+      const pide = [rpc("admin_contab_trimestre", { p_anio: ctaAnio, p_trim: ctaTrim })];
+      if (!soloTrimestre || !ctaDatos) pide.push(rpc("admin_contab_datos", { p_desde: `${ctaAnio}-01-01`, p_hasta: `${ctaAnio}-12-31` }));
+      const [tri, datos] = await Promise.all(pide);
+      ctaTri = tri; if (datos) ctaDatos = datos;
+    } catch (e) { aviso(textoError(e), "error"); return; }
+    pintarCuentas();
+    // La primera vez del día, trae lo nuevo de Stripe sin que haya que pulsar
+    const ultima = ctaDatos.estado && ctaDatos.estado.stripe_sincronizado;
+    if (!ctaSincronizando && (!ultima || Date.now() - new Date(ultima).getTime() > 6 * 3600e3)) traerStripe(true);
+  }
+
+  async function traerStripe(solo) {
+    if (ctaSincronizando) return;
+    ctaSincronizando = true; const b = $("ctaStripe"); b.disabled = true; b.textContent = "Trayendo de Stripe…";
+    try {
+      const nunca = !(ctaDatos && ctaDatos.estado && ctaDatos.estado.stripe_sincronizado);
+      const desde = nunca ? `${new Date().getFullYear() - 1}-01-01` : new Date(Date.now() - 62 * 864e5).toISOString().slice(0, 10);
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/contabilidad-stripe`, { method: "POST", headers: { apikey: SUPABASE_KEY, authorization: `Bearer ${sesion.access_token}`, "content-type": "application/json" }, body: JSON.stringify({ desde }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error({ stripe_sin_configurar: "Stripe todavía no está conectado.", stripe_no_responde: "Stripe no ha respondido. Prueba otra vez en un rato.", no_autorizado: "Solo los administradores pueden traer los datos." }[d.error] || `No se pudo traer de Stripe (${r.status}).`);
+      if (!solo) aviso(d.facturas || d.movimientos ? `Traído de Stripe: ${fmt(d.facturas || 0)} facturas y ${fmt(d.movimientos || 0)} movimientos.` : "Stripe no tiene nada nuevo.", "ok");
+      ctaDatos = null; ctaSincronizando = false; await cargarCuentas();
+    } catch (e) { if (!solo) aviso(e.message, "error"); else $("ctaEstado").textContent = e.message; }
+    finally { ctaSincronizando = false; b.disabled = false; b.textContent = "Traer de Stripe"; }
+  }
+  $("ctaStripe").addEventListener("click", () => traerStripe(false));
+
+  function pintarCuentas() {
+    if (!ctaDatos || !ctaTri) return;
+    const e = ctaDatos.estado || {};
+    $("ctaEstado").textContent = e.stripe_sincronizado
+      ? `Stripe${e.stripe_modo === "pruebas" ? " (en modo de pruebas)" : ""}: datos traídos el ${new Date(e.stripe_sincronizado).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.`
+      : "Todavía no se han traído datos de Stripe.";
+    if (ctaTab === "trimestre") pintarTrimestre();
+    else if (ctaTab === "facturas") pintarFacturas();
+    else if (ctaTab === "gastos") pintarGastos();
+    else pintarMovimientos();
+  }
+
+  // Cálculos del borrador a partir de lo que devuelve la base de datos
+  function cuentasTrimestre() {
+    const iva = ctaTri.iva, irpf = ctaTri.irpf;
+    const dev = (iva.devengado || []).filter((x) => Number(x.tipo) > 0);
+    const devCuota = dev.reduce((t, x) => t + Number(x.cuota), 0) + Number(iva.intra_cuota);
+    const dedCuota = Number(iva.deducible_cuota) + Number(iva.intra_cuota);
+    const rend = Number(irpf.ingresos) - Number(irpf.gastos);
+    const pago130 = Math.max(0, Math.round((Math.max(0, rend) * 0.2 - Number(irpf.pagos_anteriores)) * 100) / 100);
+    return { dev, devCuota, dedCuota, resultado303: Math.round((devCuota - dedCuota) * 100) / 100, rend, pago130 };
+  }
+
+  function pintarTrimestre() {
+    const fac = ctaDatos.facturas.filter((f) => enTrimestre(f.fecha) && f.estado !== "anulada");
+    const gas = ctaDatos.gastos.filter((g) => enTrimestre(g.fecha));
+    const ingresos = fac.reduce((t, f) => t + Number(f.base), 0);
+    const gastos = gas.reduce((t, g) => t + Number(g.base) * g.deducible / 100, 0);
+    const c = cuentasTrimestre();
+    const dias = Math.ceil((new Date(ctaTri.plazo + "T23:59:59") - new Date()) / 864e5);
+    const k = $("ctaKpis"); k.textContent = "";
+    const kpi = (t, v, n, cls) => k.append(el("div", { className: "crm-kpi" + (cls ? " " + cls : "") }, el("span", { textContent: t }), el("b", { textContent: v }), n ? el("small", { textContent: n }) : null));
+    kpi("Ingresos", eurRedondo(ingresos), `${fmt(fac.length)} facturas, sin IVA`);
+    kpi("Gastos", eurRedondo(gastos), `${fmt(gas.length)} apuntados, parte del negocio`);
+    kpi("Beneficio", eurRedondo(ingresos - gastos), "del trimestre", ingresos - gastos >= 0 ? "verde" : "alerta");
+    kpi("IVA", c.resultado303 >= 0 ? eurRedondo(c.resultado303) : "−" + eurRedondo(-c.resultado303), c.resultado303 >= 0 ? "a pagar (303)" : "a compensar (303)");
+    kpi("IRPF", eurRedondo(c.pago130), "a pagar (130)");
+    kpi("Plazo", fechaCorta(ctaTri.plazo), dias < 0 ? "ya ha pasado" : dias === 0 ? "es hoy" : `quedan ${fmt(dias)} días`, dias >= 0 && dias <= 15 ? "alerta" : "");
+    $("cta303Plazo").textContent = `Del ${fechaCorta(ctaTri.desde)} al ${fechaCorta(ctaTri.hasta)} · se presenta hasta el ${fechaLarga(ctaTri.plazo)}`;
+    pintarMeses(); pintar303(c); pintar130(c);
+  }
+
+  function filaModelo(tabla, casilla, texto, valor, cls) {
+    const tr = el("tr", { className: cls || "" }, el("td", { className: "cas", textContent: casilla || "" }), el("td", { textContent: texto }), el("td", { className: "num", textContent: valor }));
+    tabla.appendChild(tr);
+  }
+  function pintar303(c) {
+    const t = $("cta303"), iva = ctaTri.iva; t.textContent = "";
+    const CAS = { 4: ["01", "03"], 10: ["04", "06"], 21: ["07", "09"] };
+    const cab = el("tr", {}, el("th", { textContent: "Casilla", scope: "col" }), el("th", { textContent: "Concepto", scope: "col" }), el("th", { textContent: "Importe", scope: "col", className: "num" }));
+    t.append(el("thead", {}, cab)); const tb = el("tbody"); t.append(tb);
+    filaModelo(tb, "", "IVA de tus facturas", "", "titulo");
+    if (!c.dev.length) filaModelo(tb, "", "Sin facturas con IVA este trimestre", "—");
+    for (const x of c.dev) { const cs = CAS[Number(x.tipo)] || ["", ""]; filaModelo(tb, cs[0], `Base al ${fmt(x.tipo)} %`, eur(x.base)); filaModelo(tb, cs[1], `Cuota al ${fmt(x.tipo)} %`, eur(x.cuota)); }
+    if (Number(iva.intra_base)) { filaModelo(tb, "10", "Servicios de proveedores de la UE: base", eur(iva.intra_base)); filaModelo(tb, "11", "Servicios de proveedores de la UE: cuota", eur(iva.intra_cuota)); }
+    filaModelo(tb, "27", "Total IVA devengado", eur(c.devCuota), "suma");
+    filaModelo(tb, "", "IVA de tus gastos", "", "titulo");
+    filaModelo(tb, "28", "Gastos en España: base", eur(iva.deducible_base));
+    filaModelo(tb, "29", "Gastos en España: cuota", eur(iva.deducible_cuota));
+    if (Number(iva.intra_base)) { filaModelo(tb, "36", "Proveedores de la UE: base", eur(iva.intra_base)); filaModelo(tb, "37", "Proveedores de la UE: cuota", eur(iva.intra_cuota)); }
+    filaModelo(tb, "45", "Total a deducir", eur(c.dedCuota), "suma");
+    filaModelo(tb, "46", c.resultado303 >= 0 ? "Resultado: a pagar" : "Resultado: a compensar", eur(c.resultado303), "resultado");
+  }
+  function pintar130(c) {
+    const t = $("cta130"), irpf = ctaTri.irpf; t.textContent = "";
+    t.append(el("thead", {}, el("tr", {}, el("th", { textContent: "Casilla", scope: "col" }), el("th", { textContent: "Concepto (desde el 1 de enero)", scope: "col" }), el("th", { textContent: "Importe", scope: "col", className: "num" }))));
+    const tb = el("tbody"); t.append(tb);
+    filaModelo(tb, "01", "Ingresos", eur(irpf.ingresos));
+    filaModelo(tb, "02", "Gastos", eur(irpf.gastos));
+    filaModelo(tb, "03", "Rendimiento neto", eur(c.rend), "suma");
+    filaModelo(tb, "04", "20 % del rendimiento", eur(Math.max(0, c.rend) * 0.2));
+    filaModelo(tb, "05", "Pagado en trimestres anteriores", eur(irpf.pagos_anteriores));
+    filaModelo(tb, "07", "Resultado: a pagar", eur(c.pago130), "resultado");
+  }
+
+  // Ingresos y gastos de cada mes del año: barras agrupadas
+  function pintarMeses() {
+    const caja = $("ctaMeses"); caja.textContent = "";
+    const ing = Array(12).fill(0), gas = Array(12).fill(0);
+    for (const f of ctaDatos.facturas) if (f.estado !== "anulada") ing[Number(f.fecha.slice(5, 7)) - 1] += Number(f.base);
+    for (const g of ctaDatos.gastos) gas[Number(g.fecha.slice(5, 7)) - 1] += Number(g.base) * g.deducible / 100;
+    const tIng = ing.reduce((a, b) => a + b, 0), tGas = gas.reduce((a, b) => a + b, 0);
+    $("ctaMesesNota").textContent = `${ctaAnio}: ${eurRedondo(tIng)} de ingresos · ${eurRedondo(tGas)} de gastos`;
+    const W = Math.max(320, Math.round(caja.clientWidth || 640)), H = W < 500 ? 190 : 220, iz = 44, ab = 26, ar = 10, de = 6;
+    const max = Math.max(...ing, ...gas, 1);
+    const mag = 10 ** Math.floor(Math.log10(max)), paso = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((p) => p * 4 >= max), tope = paso * 4;
+    const y = (v) => H - ab - (v / tope) * (H - ab - ar);
+    const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "crm-svg", role: "img", "aria-label": `Ingresos y gastos por mes de ${ctaAnio}: ${MESES.map((m, i) => `${m}, ${eurRedondo(ing[i])} de ingresos y ${eurRedondo(gas[i])} de gastos`).join("; ")}` });
+    for (let v = 0; v <= tope + 1e-9; v += paso) {
+      svg.append(sv("line", { x1: iz, x2: W - de, y1: y(v), y2: y(v), class: v ? "crm-reja" : "crm-base" }));
+      const t = sv("text", { x: iz - 6, y: y(v) + 4, class: "crm-eje", "text-anchor": "end" }); t.textContent = v >= 1000 ? `${fmt(v / 1000)} mil` : fmt(v); svg.append(t);
+    }
+    const ancho = (W - iz - de) / 12, barra = Math.min(16, ancho * 0.3);
+    MESES.forEach((m, i) => {
+      const x0 = iz + i * ancho + ancho / 2 - barra - 1;
+      const dentro = Math.ceil((i + 1) / 3) === ctaTrim;
+      const g = sv("g", { tabindex: "0", class: "crm-col", role: "img", "aria-label": `${m}: ${eurRedondo(ing[i])} de ingresos y ${eurRedondo(gas[i])} de gastos` });
+      g.append(sv("rect", { x: iz + i * ancho, y: ar, width: ancho, height: H - ab - ar, class: "crm-golpe" + (dentro ? " cta-dentro" : "") }));
+      [[ing[i], AZUL, 0], [gas[i], OCRE, barra + 2]].forEach(([v, color, dx]) => { if (v > 0) g.append(sv("rect", { x: x0 + dx, y: y(v), width: barra, height: Math.max(1, y(0) - y(v)), rx: 3, fill: color })); });
+      const t = sv("text", { x: iz + i * ancho + ancho / 2, y: H - 8, class: "crm-eje" + (dentro ? " cta-mes-on" : ""), "text-anchor": "middle" }); t.textContent = m; svg.append(t);
+      svg.append(g);
+      conTip(g, () => `${m.charAt(0).toUpperCase() + m.slice(1)} de ${ctaAnio}\nIngresos: ${eur(ing[i])}\nGastos: ${eur(gas[i])}\nDiferencia: ${eur(ing[i] - gas[i])}`);
+    });
+    caja.appendChild(svg);
+  }
+
+  // Tablas
+  function tabla(t, columnas, filas, vacio) {
+    t.textContent = "";
+    t.append(el("thead", {}, el("tr", {}, ...columnas.map(([txt, num]) => el("th", { textContent: txt, scope: "col", className: num ? "num" : "" })))));
+    const tb = el("tbody"); t.append(tb);
+    if (!filas.length) { tb.append(el("tr", {}, Object.assign(el("td", { className: "vacio", textContent: vacio }), { colSpan: columnas.length }))); return tb; }
+    for (const f of filas) tb.append(f);
+    return tb;
+  }
+  const celda = (txt, cls, etiqueta) => { const td = el("td", { className: cls || "" }); if (txt instanceof Node) td.append(txt); else td.textContent = txt; if (etiqueta) td.dataset.etq = etiqueta; return td; };
+
+  function pintarFacturas() {
+    const lista = ctaDatos.facturas.filter((f) => enTrimestre(f.fecha));
+    const filas = lista.map((f) => {
+      const tr = el("tr", { className: f.estado === "anulada" ? "tachada" : "" });
+      const num = f.pdf_url ? el("a", { href: f.pdf_url, target: "_blank", rel: "noopener", textContent: f.numero }) : el("span", { textContent: f.numero });
+      tr.append(celda(fechaCorta(f.fecha), "", "Fecha"), celda(num, "", "Número"), celda(f.negocio || f.cliente, "", "Cliente"), celda(eur(f.base), "num", "Base"), celda(eur(f.cuota_iva), "num", "IVA"), celda(eur(f.total), "num", "Total"),
+        celda(el("span", { className: "pill f-" + f.estado, textContent: ESTADOS_FACTURA[f.estado] }), "", "Estado"), celda(f.origen === "stripe" ? "Stripe" : "Gestor", "suave", "Origen"));
+      if (f.origen === "gestor") { tr.classList.add("editable"); tr.tabIndex = 0; tr.setAttribute("aria-label", `Cambiar la factura ${f.numero}`); tr.onclick = () => abrirFactura(f); tr.onkeydown = (ev) => { if (ev.key === "Enter") abrirFactura(f); }; }
+      return tr;
+    });
+    const tb = tabla($("ctaTablaFacturas"), [["Fecha"], ["Número"], ["Cliente"], ["Base", 1], ["IVA", 1], ["Total", 1], ["Estado"], ["Origen"]], filas, "No hay facturas en este trimestre.");
+    if (lista.length) {
+      const v = lista.filter((f) => f.estado !== "anulada"), s = (k) => v.reduce((t, f) => t + Number(f[k]), 0);
+      tb.append(el("tr", { className: "total" }, celda("Total", "", ""), celda(""), celda(`${fmt(v.length)} facturas`), celda(eur(s("base")), "num", "Base"), celda(eur(s("cuota_iva")), "num", "IVA"), celda(eur(s("total")), "num", "Total"), celda(""), celda("")));
+    }
+  }
+  function rellenarNegociosFactura(sel) {
+    const s = $("fNegocio"); s.textContent = ""; s.append(new Option("Ninguno", ""));
+    for (const n of [...negocios].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))) s.append(new Option(n.nombre, n.id));
+    s.value = sel || "";
+  }
+  function totalFactura() { const b = leerImporte($("fBase").value), t = Number($("fIva").value); $("fTotal").textContent = b != null ? `Total: ${eur(b + Math.round(b * t) / 100)}` : ""; }
+  ["fBase", "fIva"].forEach((id) => $(id).addEventListener("input", totalFactura));
+  $("fNegocio").addEventListener("change", () => { const n = negocios.find((x) => x.id === $("fNegocio").value); if (n && !$("fCliente").value.trim()) $("fCliente").value = n.nombre; });
+  function abrirFactura(f) {
+    ctaFactura = f || null; const form = $("ctaFormFactura"); form.hidden = false;
+    $("fNumero").value = f ? f.numero : ""; $("fFecha").value = f ? f.fecha : hoyISO(); $("fCliente").value = f ? f.cliente : ""; $("fNif").value = f ? f.cliente_nif || "" : "";
+    $("fConcepto").value = f ? f.concepto || "" : ""; $("fBase").value = f ? String(f.base).replace(".", ",") : ""; $("fIva").value = f ? String(Number(f.tipo_iva)) : "21"; $("fEstado").value = f ? f.estado : "cobrada";
+    rellenarNegociosFactura(f && f.negocio_id); $("fBorrar").hidden = !f; totalFactura();
+    form.scrollIntoView({ behavior: "smooth", block: "nearest" }); $("fNumero").focus({ preventScroll: true });
+  }
+  $("ctaNuevaFactura").addEventListener("click", () => abrirFactura(null));
+  $("fCancelar").addEventListener("click", () => { $("ctaFormFactura").hidden = true; ctaFactura = null; });
+  $("ctaFormFactura").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const base = leerImporte($("fBase").value);
+    if (!$("fNumero").value.trim() || !$("fCliente").value.trim() || !$("fFecha").value) { aviso("Escribe el número, la fecha y el cliente.", "error"); return; }
+    if (base == null) { aviso("Escribe la base, sin IVA (por ejemplo 55,00).", "error"); $("fBase").focus(); return; }
+    try {
+      await rpc("admin_contab_factura_guardar", { p_id: ctaFactura ? ctaFactura.id : null, p_numero: $("fNumero").value, p_fecha: $("fFecha").value, p_cliente: $("fCliente").value, p_cliente_nif: $("fNif").value, p_concepto: $("fConcepto").value, p_base: base, p_tipo_iva: Number($("fIva").value), p_estado: $("fEstado").value, p_negocio: $("fNegocio").value || null });
+      aviso(ctaFactura ? "Factura guardada." : "Factura apuntada.", "ok"); $("ctaFormFactura").hidden = true; ctaFactura = null; ctaDatos = null; await cargarCuentas();
+    } catch (e) { aviso(textoError(e), "error"); }
+  });
+  $("fBorrar").addEventListener("click", async () => {
+    if (!ctaFactura || !confirm(`¿Borrar la factura ${ctaFactura.numero}? Si solo se ha anulado, mejor cambia su estado a «Anulada».`)) return;
+    try { await rpc("admin_contab_factura_borrar", { p_id: ctaFactura.id }); aviso("Factura borrada.", "ok"); $("ctaFormFactura").hidden = true; ctaFactura = null; ctaDatos = null; await cargarCuentas(); }
+    catch (e) { aviso(textoError(e), "error"); }
+  });
+
+  async function verJustificante(ruta) {
+    try {
+      const r = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/justificantes/${ruta}`, { method: "POST", headers: { apikey: SUPABASE_KEY, authorization: `Bearer ${sesion.access_token}`, "content-type": "application/json" }, body: JSON.stringify({ expiresIn: 300 }) });
+      const d = await r.json(); if (!r.ok || !d.signedURL) throw new Error();
+      window.open(`${SUPABASE_URL}/storage/v1${d.signedURL}`, "_blank", "noopener");
+    } catch { aviso("No se pudo abrir el justificante.", "error"); }
+  }
+  function pintarGastos() {
+    const lista = ctaDatos.gastos.filter((g) => enTrimestre(g.fecha));
+    const filas = lista.map((g) => {
+      const tr = el("tr");
+      const prov = el("span", {}, el("b", { textContent: g.proveedor }), g.concepto ? el("small", { textContent: g.concepto }) : null);
+      const just = g.justificante ? el("button", { type: "button", className: "enlace-texto", textContent: "Ver" }) : el("span", { className: "suave", textContent: g.origen === "stripe" ? "Stripe" : "—" });
+      if (g.justificante) just.onclick = (ev) => { ev.stopPropagation(); verJustificante(g.justificante); };
+      tr.append(celda(fechaCorta(g.fecha), "", "Fecha"), celda(prov, "prov", "Proveedor"), celda(CATEGORIAS[g.categoria] || g.categoria, "suave", "Tipo"), celda(eur(g.base), "num", "Base"),
+        celda(g.intracomunitario ? "UE" : eur(g.cuota_iva), "num", "IVA"), celda(eur(g.total), "num", "Total"), celda(g.deducible === 100 ? "Todo" : `${g.deducible} %`, "num", "Del negocio"), celda(just, "", "Factura"));
+      if (g.origen === "manual") { tr.classList.add("editable"); tr.tabIndex = 0; tr.setAttribute("aria-label", `Cambiar el gasto de ${g.proveedor}`); tr.onclick = () => abrirGasto(g); tr.onkeydown = (ev) => { if (ev.key === "Enter") abrirGasto(g); }; }
+      return tr;
+    });
+    const tb = tabla($("ctaTablaGastos"), [["Fecha"], ["Proveedor"], ["Tipo"], ["Base", 1], ["IVA", 1], ["Total", 1], ["Del negocio", 1], ["Factura"]], filas, "No hay gastos apuntados en este trimestre.");
+    if (lista.length) { const s = (k) => lista.reduce((t, g) => t + Number(g[k]), 0); tb.append(el("tr", { className: "total" }, celda("Total"), celda(`${fmt(lista.length)} gastos`), celda(""), celda(eur(s("base")), "num", "Base"), celda(eur(s("cuota_iva")), "num", "IVA"), celda(eur(s("total")), "num", "Total"), celda(""), celda(""))); }
+  }
+  function totalGasto() {
+    const b = leerImporte($("gBase").value), intra = $("gIntra").checked;
+    $("gCuota").disabled = intra; $("gIva").disabled = intra;
+    const c = intra ? 0 : (leerImporte($("gCuota").value) ?? (b != null ? Math.round(b * Number($("gIva").value)) / 100 : null));
+    $("gCuota").placeholder = intra ? "Sin IVA en la factura" : b != null ? String(Math.round(b * Number($("gIva").value)) / 100).replace(".", ",") : "Se calcula sola";
+    $("gTotal").textContent = b != null ? `Total: ${eur(b + (c || 0))}${intra ? " · el IVA se apunta solo en el 303 (sale a cero)" : ""}` : "";
+  }
+  ["gBase", "gIva", "gCuota", "gIntra"].forEach((id) => $(id).addEventListener("input", totalGasto));
+  $("gArchivo").addEventListener("change", () => { const f = $("gArchivo").files[0]; $("gArchivoInfo").textContent = f ? `${f.name} · ${Math.ceil(f.size / 1024)} KB` : (ctaGasto && ctaGasto.justificante ? "Ya tiene un justificante guardado." : ""); });
+  function abrirGasto(g) {
+    ctaGasto = g || null; const form = $("ctaFormGasto"); form.hidden = false;
+    $("gFecha").value = g ? g.fecha : hoyISO(); $("gCategoria").value = g ? g.categoria : "software"; $("gProveedor").value = g ? g.proveedor : ""; $("gNif").value = g ? g.proveedor_nif || "" : "";
+    $("gNumero").value = g ? g.numero || "" : ""; $("gConcepto").value = g ? g.concepto || "" : ""; $("gBase").value = g ? String(g.base).replace(".", ",") : "";
+    $("gIva").value = g ? String(Number(g.tipo_iva)) : "21"; $("gCuota").value = g && !g.intracomunitario ? String(g.cuota_iva).replace(".", ",") : ""; $("gDeducible").value = g ? String(g.deducible) : "100";
+    if (g && ![0, 30, 50, 100].includes(g.deducible)) $("gDeducible").append(new Option(`${g.deducible} %`, String(g.deducible), true, true));
+    $("gIntra").checked = !!(g && g.intracomunitario); $("gArchivo").value = ""; $("gArchivoInfo").textContent = g && g.justificante ? "Ya tiene un justificante guardado." : "";
+    $("gBorrar").hidden = !g; totalGasto();
+    form.scrollIntoView({ behavior: "smooth", block: "nearest" }); $("gProveedor").focus({ preventScroll: true });
+  }
+  $("ctaNuevoGasto").addEventListener("click", () => abrirGasto(null));
+  $("gCancelar").addEventListener("click", () => { $("ctaFormGasto").hidden = true; ctaGasto = null; });
+  async function subirJustificante(archivo) {
+    if (archivo.size > 10 * 1024 * 1024) throw new Error("La foto o el PDF pasa de 10 MB.");
+    const limpio = archivo.name.normalize("NFD").replace(/[^\w.-]+/g, "-").slice(-60);
+    const ruta = `${$("gFecha").value.slice(0, 4)}/${Date.now()}-${limpio}`;
+    const r = await fetch(`${SUPABASE_URL}/storage/v1/object/justificantes/${ruta}`, { method: "POST", headers: { apikey: SUPABASE_KEY, authorization: `Bearer ${sesion.access_token}`, "content-type": archivo.type || "application/octet-stream" }, body: archivo });
+    if (!r.ok) throw new Error("No se pudo guardar la foto de la factura. Usa una foto (JPG, PNG) o un PDF.");
+    return ruta;
+  }
+  $("ctaFormGasto").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const base = leerImporte($("gBase").value), cuota = leerImporte($("gCuota").value);
+    if (!$("gProveedor").value.trim() || !$("gFecha").value) { aviso("Escribe la fecha y el proveedor.", "error"); return; }
+    if (base == null) { aviso("Escribe la base, sin IVA (por ejemplo 12,40).", "error"); $("gBase").focus(); return; }
+    const b = $("gGuardar"); b.disabled = true;
+    try {
+      let just = ctaGasto ? ctaGasto.justificante : null;
+      const archivo = $("gArchivo").files[0]; if (archivo) just = await subirJustificante(archivo);
+      await rpc("admin_contab_gasto_guardar", { p_id: ctaGasto ? ctaGasto.id : null, p_fecha: $("gFecha").value, p_proveedor: $("gProveedor").value, p_proveedor_nif: $("gNif").value, p_numero: $("gNumero").value, p_concepto: $("gConcepto").value, p_categoria: $("gCategoria").value, p_base: base, p_tipo_iva: Number($("gIva").value), p_cuota_iva: cuota, p_deducible: Number($("gDeducible").value), p_intracomunitario: $("gIntra").checked, p_justificante: just });
+      aviso(ctaGasto ? "Gasto guardado." : "Gasto apuntado.", "ok"); $("ctaFormGasto").hidden = true; ctaGasto = null; ctaDatos = null; await cargarCuentas();
+    } catch (e) { aviso(e.message && !e.message.startsWith("HTTP") ? textoError(e) : "No se pudo guardar el gasto.", "error"); }
+    finally { b.disabled = false; }
+  });
+  $("gBorrar").addEventListener("click", async () => {
+    if (!ctaGasto || !confirm(`¿Borrar el gasto de ${ctaGasto.proveedor} (${eur(ctaGasto.total)})?`)) return;
+    try {
+      const just = await rpc("admin_contab_gasto_borrar", { p_id: ctaGasto.id });
+      if (just) fetch(`${SUPABASE_URL}/storage/v1/object/justificantes/${just}`, { method: "DELETE", headers: { apikey: SUPABASE_KEY, authorization: `Bearer ${sesion.access_token}` } }).catch(() => {});
+      aviso("Gasto borrado.", "ok"); $("ctaFormGasto").hidden = true; ctaGasto = null; ctaDatos = null; await cargarCuentas();
+    } catch (e) { aviso(textoError(e), "error"); }
+  });
+
+  function pintarMovimientos() {
+    const lista = ctaDatos.stripe.filter((m) => enTrimestre(m.fecha));
+    const suma = (f, k) => lista.filter(f).reduce((t, m) => t + Number(m[k]), 0);
+    const cobrado = suma((m) => m.tipo === "cobro", "importe"), comis = suma((m) => m.tipo === "cobro", "comision") - suma((m) => m.tipo === "comision", "importe");
+    const devuelto = -suma((m) => m.tipo === "devolucion", "importe"), banco = -suma((m) => m.tipo === "banco", "importe");
+    const hoy = hoyISO(), pendiente = ctaDatos.stripe.filter((m) => m.tipo !== "banco" && m.disponible && m.disponible > hoy).reduce((t, m) => t + Number(m.neto), 0);
+    const k = $("ctaStripeKpis"); k.textContent = "";
+    for (const [t, v, n] of [["Cobrado", eur(cobrado), "con IVA"], ["Comisiones", eur(comis), cobrado ? `${(comis / cobrado * 100).toLocaleString("es-ES", { maximumFractionDigits: 1 })} % de lo cobrado` : ""], ["Devoluciones", eur(devuelto), ""], ["Al banco", eur(banco), "transferido a tu cuenta"], ["Por llegar", eur(pendiente), "Stripe lo transfiere en unos días"]])
+      k.append(el("div", { className: "crm-kpi" }, el("span", { textContent: t }), el("b", { className: "pequeno", textContent: v }), n ? el("small", { textContent: n }) : null));
+    const filas = lista.map((m) => el("tr", {}, celda(fechaCorta(m.fecha), "", "Fecha"), celda(el("span", { className: "pill s-" + m.tipo, textContent: TIPOS_STRIPE[m.tipo] }), "", "Tipo"), celda(m.descripcion || "", "suave", "Detalle"),
+      celda(eur(m.importe), "num", "Importe"), celda(m.comision ? "−" + eur(m.comision) : "—", "num", "Comisión"), celda(eur(m.neto), "num", "Neto")));
+    tabla($("ctaTablaStripe"), [["Fecha"], ["Tipo"], ["Detalle"], ["Importe", 1], ["Comisión", 1], ["Neto", 1]], filas, ctaDatos.estado && ctaDatos.estado.stripe_sincronizado ? "No hay movimientos de Stripe en este trimestre." : "Pulsa «Traer de Stripe» para ver los cobros.");
+  }
+
+  // CSV para el gestor (punto y coma y coma decimal, como lo abre Excel en español)
+  function descargarCSV(nombre, filas) {
+    const txt = (v) => { const s = v == null ? "" : typeof v === "number" ? v.toFixed(2).replace(".", ",") : String(v); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+    const blob = new Blob(["\ufeff" + filas.map((f) => f.map(txt).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const a = el("a", { href: URL.createObjectURL(blob), download: nombre }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  const sufijo = () => `${ctaAnio}-${ctaTrim}T`;
+  $("ctaCsvFacturas").addEventListener("click", () => descargarCSV(`facturas-${sufijo()}.csv`, [["Fecha", "Número", "Cliente", "NIF", "Concepto", "Base", "Tipo IVA", "Cuota IVA", "Total", "Estado", "Origen"],
+    ...ctaDatos.facturas.filter((f) => enTrimestre(f.fecha)).sort((a, b) => a.fecha.localeCompare(b.fecha)).map((f) => [f.fecha, f.numero, f.cliente, f.cliente_nif, f.concepto, Number(f.base), `${Number(f.tipo_iva)} %`, Number(f.cuota_iva), Number(f.total), ESTADOS_FACTURA[f.estado], f.origen === "stripe" ? "Stripe" : "Gestor"])]));
+  $("ctaCsvGastos").addEventListener("click", () => descargarCSV(`gastos-${sufijo()}.csv`, [["Fecha", "Proveedor", "NIF", "Número", "Concepto", "Tipo", "Base", "Tipo IVA", "Cuota IVA", "Total", "% del negocio", "Proveedor de la UE"],
+    ...ctaDatos.gastos.filter((g) => enTrimestre(g.fecha)).sort((a, b) => a.fecha.localeCompare(b.fecha)).map((g) => [g.fecha, g.proveedor, g.proveedor_nif, g.numero, g.concepto, CATEGORIAS[g.categoria], Number(g.base), `${Number(g.tipo_iva)} %`, Number(g.cuota_iva), Number(g.total), `${g.deducible} %`, g.intracomunitario ? "Sí" : "No"])]));
+  $("ctaCsvResumen").addEventListener("click", () => {
+    const c = cuentasTrimestre(), iva = ctaTri.iva, irpf = ctaTri.irpf;
+    descargarCSV(`resumen-${sufijo()}.csv`, [["Modelo", "Casilla", "Concepto", "Importe"],
+      ...c.dev.flatMap((x) => [["303", "", `Base al ${x.tipo} %`, Number(x.base)], ["303", "", `Cuota al ${x.tipo} %`, Number(x.cuota)]]),
+      ["303", "10", "Servicios de proveedores de la UE: base", Number(iva.intra_base)], ["303", "11", "Servicios de proveedores de la UE: cuota", Number(iva.intra_cuota)],
+      ["303", "27", "Total IVA devengado", c.devCuota], ["303", "28", "Gastos en España: base", Number(iva.deducible_base)], ["303", "29", "Gastos en España: cuota", Number(iva.deducible_cuota)],
+      ["303", "36", "Proveedores de la UE: base", Number(iva.intra_base)], ["303", "37", "Proveedores de la UE: cuota", Number(iva.intra_cuota)], ["303", "45", "Total a deducir", c.dedCuota], ["303", "46", "Resultado", c.resultado303],
+      ["130", "01", "Ingresos desde el 1 de enero", Number(irpf.ingresos)], ["130", "02", "Gastos desde el 1 de enero", Number(irpf.gastos)], ["130", "03", "Rendimiento neto", c.rend],
+      ["130", "04", "20 % del rendimiento", Math.max(0, c.rend) * 0.2], ["130", "05", "Pagado en trimestres anteriores", Number(irpf.pagos_anteriores)], ["130", "07", "Resultado", c.pago130]]);
   });
 
   $("salir").onclick = () => { guardar(null); actual = null; verVista("resumen"); pintar(); };

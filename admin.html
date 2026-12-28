@@ -221,6 +221,44 @@
   .crm-pasos button.e-cliente[aria-pressed="true"]{background:#dcefe3;color:#21603f} .crm-pasos button.e-descartado[aria-pressed="true"]{background:#f6e3e0;color:#8a3a2f}
   .crm-ficha-estado{font-size:13px;color:var(--suave);margin-top:2px}
   @media (max-width:560px){.crm-fila{grid-template-columns:92px minmax(0,1fr) 46px}.crm-zonas .crm-fila{grid-template-columns:110px minmax(0,1fr) 56px}.crm-kpi b{font-size:28px}.crm-modos{width:100%}.crm-modos button{flex:1;padding:8px 6px}}
+  /* Cuentas */
+  .cta-periodo select{padding:11px 12px;border-radius:14px;border:1px solid var(--linea);background:var(--vidrio-fuerte);font:600 15px var(--cuerpo);color:var(--texto)}
+  .cta-estado{margin:0}
+  .cta-modelo{width:100%;border-collapse:collapse;font-size:14px}
+  .cta-modelo th{font-size:12px;font-weight:600;color:var(--suave);text-align:left;padding:0 6px 6px;border-bottom:1px solid var(--linea)}
+  .cta-modelo td{padding:7px 6px;border-bottom:1px solid var(--linea)}
+  .cta-modelo .cas{width:52px;color:var(--suave);font-variant-numeric:tabular-nums}
+  .cta-modelo .num,.cta-tabla .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .cta-modelo tr.titulo td{padding-top:14px;font-weight:600;border-bottom:0}
+  .cta-modelo tr.suma td{font-weight:600;background:#fafcfb}
+  .cta-modelo tr.resultado td{font-weight:700;font-size:15px;border-bottom:0;background:#e4edf6}
+  .cta-modelo tr.resultado td:first-child{border-radius:10px 0 0 10px} .cta-modelo tr.resultado td:last-child{border-radius:0 10px 10px 0}
+  .cta-aviso{gap:12px}
+  .cta-form{padding:16px;border-radius:18px;background:rgba(255,255,255,.55);border:1px solid var(--linea)}
+  .cta-total{align-self:end;margin:0;font-size:15px;font-weight:600;color:var(--texto)}
+  .cta-check{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--texto)} .cta-check input{width:18px;height:18px;margin-top:2px;flex:none}
+  .campo select:disabled,.campo input:disabled{opacity:.55}
+  .cta-tabla-caja{overflow-x:auto;margin:0 -4px}
+  .cta-tabla{width:100%;border-collapse:collapse;font-size:14px}
+  .cta-tabla th{font-size:12px;font-weight:600;color:var(--suave);text-align:left;padding:8px;border-bottom:1px solid var(--linea);white-space:nowrap}
+  .cta-tabla td{padding:10px 8px;border-bottom:1px solid var(--linea);vertical-align:top}
+  .cta-tabla td.vacio{text-align:center;padding:24px}
+  .cta-tabla .suave{color:var(--suave)}
+  .cta-tabla .prov b{display:block;font-weight:600} .cta-tabla .prov small{color:var(--suave)}
+  .cta-tabla tr.editable{cursor:pointer} .cta-tabla tr.editable:hover td,.cta-tabla tr.editable:focus td{background:rgba(29,42,36,.04)}
+  .cta-tabla tr.editable:focus{outline:none} .cta-tabla tr.editable:focus-visible td:first-child{box-shadow:inset 3px 0 0 var(--acento)}
+  .cta-tabla tr.total td{font-weight:700;border-bottom:0;background:#fafcfb}
+  .cta-tabla tr.tachada td{color:var(--tenue);text-decoration:line-through}
+  .cta-tabla a{color:var(--acento-osc);font-weight:600}
+  .pill.f-cobrada{background:#dcefe3;color:#21603f} .pill.f-pendiente{background:#f3ead7;color:#7a5413} .pill.f-anulada{background:#eef0ee;color:#4a564f}
+  .pill.s-cobro{background:#dcefe3;color:#21603f} .pill.s-banco{background:#e4edf6;color:#2d4c6b} .pill.s-comision,.pill.s-ajuste{background:#eef0ee;color:#4a564f} .pill.s-devolucion{background:#f6e3e0;color:#8a3a2f}
+  .crm-kpi b.pequeno{font-size:24px}
+  .cta-dentro{fill:rgba(43,127,184,.06)} .cta-mes-on{font-weight:700;fill:var(--texto)}
+  @media (max-width:640px){
+    .cta-tabla thead{display:none} .cta-tabla tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;padding:10px 4px;border-bottom:1px solid var(--linea)}
+    .cta-tabla td{border:0;padding:2px 4px} .cta-tabla td[data-etq]::before{content:attr(data-etq);display:block;font-size:11px;color:var(--suave);font-weight:600}
+    .cta-tabla .num{text-align:left} .cta-tabla td.prov{grid-column:1/-1}
+  }
   /* Negocios */
   .negocios{display:grid;gap:10px}
   .negocio{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px;border-radius:18px;background:rgba(255,255,255,.62);border:1px solid var(--linea)}
@@ -389,6 +427,7 @@
       <button type="button" data-vista="negocios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9M3 9h18M3 9v1a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0V9M5 13v7h14v-7"/><path d="M10 20v-4h4v4"/></svg><span>Negocios</span></button>
       <button type="button" data-vista="cobros"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg><span>Cobros</span></button>
       <button type="button" data-vista="ventas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.4c1.8.8 3 2.7 3 5.6"/></svg><span>Ventas</span></button>
+      <button type="button" data-vista="cuentas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg><span>Cuentas</span></button>
     </nav>
 
     <!-- Resumen -->
@@ -730,11 +769,102 @@
         </div>
       </section>
     </div>
+
+    <!-- Cuentas: facturas, cobros de Stripe, gastos e impuestos -->
+    <div class="vista" id="vistaCuentas" hidden>
+      <section class="seccion vidrio" aria-labelledby="tituloCuentas">
+        <div class="cab">
+          <div><h2 id="tituloCuentas">Cuentas</h2><p class="sub">Facturas, cobros de Stripe, gastos y los impuestos de cada trimestre.</p></div>
+          <div class="botones-cab">
+            <label class="cta-periodo"><span class="oculto">Trimestre</span><select id="ctaPeriodo" aria-label="Trimestre"></select></label>
+            <button class="btn" type="button" id="ctaStripe">Traer de Stripe</button>
+          </div>
+        </div>
+        <p class="sub cta-estado" id="ctaEstado" role="status"></p>
+        <div class="crm-modos" role="tablist" aria-label="Qué ver">
+          <button type="button" role="tab" data-cta="trimestre" aria-selected="true" aria-controls="ctaTrimestre">Trimestre</button>
+          <button type="button" role="tab" data-cta="facturas" aria-selected="false" aria-controls="ctaFacturas" tabindex="-1">Facturas</button>
+          <button type="button" role="tab" data-cta="gastos" aria-selected="false" aria-controls="ctaGastos" tabindex="-1">Gastos</button>
+          <button type="button" role="tab" data-cta="stripe" aria-selected="false" aria-controls="ctaMovimientos" tabindex="-1">Stripe</button>
+        </div>
+      </section>
+
+      <div id="ctaTrimestre" role="tabpanel" class="crm-panel">
+        <div class="crm-kpis" id="ctaKpis"></div>
+        <section class="seccion vidrio crm-tarjeta" aria-labelledby="tCtaMeses">
+          <div class="crm-tit"><h3 id="tCtaMeses">Ingresos y gastos de cada mes</h3><span class="sub" id="ctaMesesNota"></span></div>
+          <div class="crm-leyenda" aria-hidden="true"><span><i style="background:#2b7fb8"></i>Ingresos</span><span><i style="background:#b07a1e"></i>Gastos</span></div>
+          <div id="ctaMeses" class="crm-grafica"></div>
+        </section>
+        <div class="crm-rejilla">
+          <section class="seccion vidrio crm-tarjeta" aria-labelledby="t303">
+            <div class="crm-tit"><h3 id="t303">IVA · modelo 303</h3><span class="sub" id="cta303Plazo"></span></div>
+            <table class="cta-modelo" id="cta303"></table>
+          </section>
+          <section class="seccion vidrio crm-tarjeta" aria-labelledby="t130">
+            <div class="crm-tit"><h3 id="t130">IRPF · modelo 130</h3><span class="sub">Pago a cuenta del 20 %</span></div>
+            <table class="cta-modelo" id="cta130"></table>
+          </section>
+        </div>
+        <section class="seccion vidrio cta-aviso">
+          <p class="sub" style="margin:0">Son borradores calculados con lo que hay apuntado aquí. Pásalos a tu gestor para que los revise antes de presentarlos en Hacienda.</p>
+          <div class="botones-fila"><button class="btn" type="button" id="ctaCsvFacturas">Descargar facturas (CSV)</button><button class="btn" type="button" id="ctaCsvGastos">Descargar gastos (CSV)</button><button class="btn" type="button" id="ctaCsvResumen">Descargar resumen (CSV)</button></div>
+        </section>
+      </div>
+
+      <section class="seccion vidrio" id="ctaFacturas" role="tabpanel" hidden aria-labelledby="tCtaFacturas">
+        <div class="cab"><div><h3 id="tCtaFacturas">Facturas emitidas</h3><p class="sub">Las de Stripe llegan solas. Las de transferencias, apúntalas cuando te las pase tu gestor.</p></div><button class="btn principal" type="button" id="ctaNuevaFactura">Apuntar factura</button></div>
+        <form id="ctaFormFactura" class="rejilla cta-form" hidden novalidate>
+          <label class="campo">Número<input id="fNumero" maxlength="60" required autocomplete="off" placeholder="2027/001"></label>
+          <label class="campo">Fecha<input id="fFecha" type="date" required></label>
+          <label class="campo ancho">Cliente<input id="fCliente" maxlength="200" required autocomplete="off"></label>
+          <label class="campo">NIF del cliente<input id="fNif" maxlength="30" autocomplete="off"></label>
+          <label class="campo">Negocio en OnceMore<select id="fNegocio"><option value="">Ninguno</option></select></label>
+          <label class="campo ancho">Concepto<input id="fConcepto" maxlength="300" autocomplete="off" placeholder="Plan Socios, enero a marzo"></label>
+          <label class="campo">Base (sin IVA)<input id="fBase" inputmode="decimal" required autocomplete="off" placeholder="0,00"></label>
+          <label class="campo">IVA<select id="fIva"><option value="21">21 %</option><option value="10">10 %</option><option value="4">4 %</option><option value="0">Sin IVA</option></select></label>
+          <label class="campo">Estado<select id="fEstado"><option value="cobrada">Cobrada</option><option value="pendiente">Pendiente de cobro</option><option value="anulada">Anulada</option></select></label>
+          <p class="campo cta-total" id="fTotal" aria-live="polite"></p>
+          <div class="ancho botones-fila"><button class="btn principal" type="submit">Guardar factura</button><button class="btn" type="button" id="fCancelar">Cancelar</button><button class="btn peligro" type="button" id="fBorrar" hidden>Borrar</button></div>
+        </form>
+        <div class="cta-tabla-caja"><table class="cta-tabla" id="ctaTablaFacturas"></table></div>
+      </section>
+
+      <section class="seccion vidrio" id="ctaGastos" role="tabpanel" hidden aria-labelledby="tCtaGastos">
+        <div class="cab"><div><h3 id="tCtaGastos">Gastos</h3><p class="sub">Apunta cada factura o ticket y guarda la foto. Las comisiones de Stripe se apuntan solas.</p></div><button class="btn principal" type="button" id="ctaNuevoGasto">Apuntar gasto</button></div>
+        <form id="ctaFormGasto" class="rejilla cta-form" hidden novalidate>
+          <label class="campo">Fecha<input id="gFecha" type="date" required></label>
+          <label class="campo">Tipo de gasto<select id="gCategoria">
+            <option value="software">Programas y servidores</option><option value="comisiones">Comisiones bancarias</option><option value="publicidad">Publicidad</option>
+            <option value="telefono">Teléfono e internet</option><option value="material">Material y equipos</option><option value="gestoria">Gestoría</option>
+            <option value="cuota_autonomo">Cuota de autónomo</option><option value="viajes">Viajes y desplazamientos</option><option value="formacion">Formación</option><option value="otros">Otros</option></select></label>
+          <label class="campo ancho">Proveedor<input id="gProveedor" maxlength="200" required autocomplete="off" placeholder="Movistar, Google, DonDominio…"></label>
+          <label class="campo">NIF del proveedor<input id="gNif" maxlength="30" autocomplete="off"></label>
+          <label class="campo">Número de factura<input id="gNumero" maxlength="60" autocomplete="off"></label>
+          <label class="campo ancho">Concepto<input id="gConcepto" maxlength="300" autocomplete="off"></label>
+          <label class="campo">Base (sin IVA)<input id="gBase" inputmode="decimal" required autocomplete="off" placeholder="0,00"></label>
+          <label class="campo">IVA<select id="gIva"><option value="21">21 %</option><option value="10">10 %</option><option value="4">4 %</option><option value="0">Sin IVA</option></select></label>
+          <label class="campo">Cuota de IVA<input id="gCuota" inputmode="decimal" autocomplete="off" placeholder="Se calcula sola"></label>
+          <label class="campo">Parte que es del negocio<select id="gDeducible"><option value="100">Todo (100 %)</option><option value="50">La mitad (50 %)</option><option value="30">Un 30 %</option><option value="0">Nada</option></select></label>
+          <label class="campo ancho cta-check"><input type="checkbox" id="gIntra"> El proveedor es de otro país de la Unión Europea y la factura viene sin IVA (Google Ireland, Stripe, Meta…)</label>
+          <label class="campo ancho">Foto o PDF de la factura<input id="gArchivo" type="file" accept="image/*,application/pdf"><small id="gArchivoInfo"></small></label>
+          <p class="campo cta-total" id="gTotal" aria-live="polite"></p>
+          <div class="ancho botones-fila"><button class="btn principal" type="submit" id="gGuardar">Guardar gasto</button><button class="btn" type="button" id="gCancelar">Cancelar</button><button class="btn peligro" type="button" id="gBorrar" hidden>Borrar</button></div>
+        </form>
+        <div class="cta-tabla-caja"><table class="cta-tabla" id="ctaTablaGastos"></table></div>
+      </section>
+
+      <section class="seccion vidrio" id="ctaMovimientos" role="tabpanel" hidden aria-labelledby="tCtaStripe">
+        <div class="cab"><div><h3 id="tCtaStripe">Cobros de Stripe</h3><p class="sub">Lo que han pagado los clientes, lo que se queda Stripe y lo que te llega al banco.</p></div></div>
+        <div class="crm-kpis" id="ctaStripeKpis"></div>
+        <div class="cta-tabla-caja"><table class="cta-tabla" id="ctaTablaStripe"></table></div>
+      </section>
+    </div>
   </div>
   <div class="crm-tip" id="crmTip" role="tooltip" hidden></div>
   <p class="pie">OnceMore · administración · <a href="privacidad.html" style="color:inherit">Privacidad</a> · <a href="aviso-legal.html" style="color:inherit">Aviso legal</a></p>
 </div>
 <div class="toast vidrio" id="estado" role="status" aria-live="polite"></div>
-<script src="admin.js?v=15"></script>
+<script src="admin.js?v=16"></script>
 </body>
 </html>
