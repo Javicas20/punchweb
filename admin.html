@@ -127,6 +127,100 @@
   .previa .p{display:flex;justify-content:space-between;padding:10px 14px 14px;gap:10px}
   .previa .p div:last-child{text-align:right}
 
+  /* Ventas (CRM) */
+  .botones-cab,.botones-fila{display:flex;gap:8px;flex-wrap:wrap}
+  .campo textarea{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--linea);background:var(--campo);font:15px/1.45 var(--cuerpo);color:var(--texto);resize:vertical}
+  .campo textarea:focus,.campo select:focus{outline:none;border-color:var(--acento);background:#fff;box-shadow:0 0 0 4px rgba(85,123,107,.16)}
+  .crm-hoy{display:grid;gap:10px}
+  .crm-hoy li.tarde .que{color:var(--error)}
+  .pill.e-pendiente{background:#eef0ee;color:#4a564f} .pill.e-contactado{background:#e4edf6;color:#2d4c6b}
+  .pill.e-demo{background:#f3ead7;color:#7a5413} .pill.e-prueba{background:#e9e4f4;color:#4b3a78}
+  .pill.e-cliente{background:#dcefe3;color:#21603f} .pill.e-descartado{background:#f6e3e0;color:#8a3a2f}
+  .crm-atajos{display:flex;gap:8px;flex-wrap:wrap}
+  .crm-atajos a{text-decoration:none;padding:9px 14px;font-size:14px}
+  .crm-anotar{display:flex;gap:8px}
+  .crm-anotar input{flex:1;min-width:0;padding:12px 14px;border-radius:14px;border:1px solid var(--linea);background:var(--campo);font-size:15px}
+  .crm-historial{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .crm-historial li{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:#fafcfb;border:1px solid var(--linea);font-size:14px}
+  .crm-historial time{font-size:12px;color:var(--suave)}
+  .negocio .muestra.crm{background:#e3eee8;color:#2c4a3e}
+  /* Ventas (CRM): resumen con gráficas */
+  .crm-cabecera{gap:14px}
+  .crm-modos{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:rgba(29,42,36,.06);justify-self:start;width:max-content;max-width:100%}
+  .crm-modos button{border:0;background:none;border-radius:10px;padding:8px 16px;font:600 14px var(--cuerpo);color:var(--suave);cursor:pointer}
+  .crm-modos button[aria-selected="true"]{background:#fff;color:var(--texto);box-shadow:0 1px 3px rgba(30,52,42,.12)}
+  .crm-panel{display:grid;gap:16px}
+  .crm-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+  .crm-kpi{display:grid;gap:2px;text-align:left;padding:16px 16px 14px;border-radius:20px;border:1px solid var(--filo);background:var(--vidrio);box-shadow:0 1px 2px rgba(30,52,42,.05);font:inherit;color:inherit}
+  button.crm-kpi{cursor:pointer;transition:transform .15s ease,box-shadow .2s ease}
+  button.crm-kpi:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(30,52,42,.1)}
+  .crm-kpi span{font-size:13px;color:var(--suave);font-weight:500}
+  .crm-kpi b{font:400 30px/1.05 var(--display);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .crm-kpi small{font-size:12.5px;color:var(--suave)}
+  .crm-kpi.verde b{color:#21603f} .crm-kpi.alerta{background:#fbf1ee;border-color:#efd3cb} .crm-kpi.alerta b{color:#8a3a2f}
+  .crm-rejilla{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+  .crm-ancha{grid-column:1/-1}
+  .crm-rejilla > .crm-tarjeta{align-self:stretch}
+  .crm-kpi b{white-space:nowrap}
+  @media (max-width:820px){.crm-rejilla{grid-template-columns:minmax(0,1fr)}}
+  .crm-tarjeta{display:grid;gap:12px;align-content:start}
+  .crm-tit{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+  .crm-tit .sub{margin:0;font-size:13px}
+  .crm-leyenda{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--suave)}
+  .crm-leyenda span{display:inline-flex;align-items:center;gap:6px}
+  .crm-leyenda i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .crm-embudo,.crm-zonas{display:grid;gap:4px}
+  .crm-fila{display:grid;grid-template-columns:112px minmax(0,1fr) 54px;align-items:center;gap:10px;padding:7px 8px;margin:0 -8px;border:0;border-radius:10px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+  .crm-zonas .crm-fila{grid-template-columns:150px minmax(0,1fr) 62px;padding:5px 8px}
+  .crm-fila:hover{background:rgba(29,42,36,.045)}
+  .crm-etq{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .crm-num{font-size:14px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+  .crm-pista{display:flex;gap:2px;height:22px;align-items:stretch}
+  .crm-zonas .crm-pista{height:14px}
+  .crm-barra{display:block;border-radius:0 4px 4px 0;background:#2b7fb8;transition:width .5s cubic-bezier(.2,.7,.2,1)}
+  .crm-barra[data-paso="0"]{background:#9fb8c9} .crm-barra[data-paso="4"]{background:#21603f}
+  .crm-tramo{display:block;border-radius:0 4px 4px 0} .crm-tramo.azul{background:#2b7fb8} .crm-tramo.gris{background:#d5ddd8}
+  .crm-tramo.azul:has(+ .crm-tramo){border-radius:0}
+  .crm-conversion{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--linea)}
+  .crm-conversion div{display:grid;gap:2px} .crm-conversion b{font:400 26px/1 var(--display);font-variant-numeric:tabular-nums} .crm-conversion span{font-size:12.5px;color:var(--suave);line-height:1.3}
+  .crm-svg{width:100%;height:auto;display:block;overflow:visible}
+  .crm-reja{stroke:rgba(29,42,36,.08);stroke-width:1} .crm-base{stroke:rgba(29,42,36,.28);stroke-width:1}
+  .crm-eje{font:11.5px var(--cuerpo);fill:rgba(29,42,36,.6);font-variant-numeric:tabular-nums}
+  .crm-golpe{fill:transparent} .crm-col{outline:none;cursor:default} .crm-col:hover .crm-golpe,.crm-col:focus .crm-golpe{fill:rgba(29,42,36,.05)}
+  .crm-tip{position:fixed;z-index:60;pointer-events:none;display:grid;gap:2px;max-width:260px;padding:9px 12px;border-radius:12px;background:#1d2a24;color:#fff;font-size:13px;line-height:1.35;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+  .crm-tip span{color:rgba(255,255,255,.8)}
+  .crm-agenda{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .crm-agenda li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 10px;border-radius:14px;border:1px solid var(--linea);background:#fafcfb}
+  .crm-agenda li.vacio{display:block;border:0;background:none;padding:10px 0;text-align:left;font-size:14px}
+  .crm-dia{display:grid;justify-items:center;line-height:1;padding:5px 0;border-radius:10px;background:var(--arena)}
+  .crm-dia b{font:400 20px/1 var(--display)} .crm-dia span{font-size:11px;color:var(--suave);text-transform:lowercase}
+  .crm-agenda li.hoy .crm-dia{background:#e4edf6} .crm-agenda li.tarde .crm-dia{background:#f6e3e0;color:#8a3a2f}
+  .crm-que{display:grid;min-width:0} .crm-que b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .crm-que span{font-size:13px;color:var(--suave)}
+  .crm-agenda li.tarde .crm-que span{color:#8a3a2f}
+  .crm-agenda .btn{padding:8px 12px;font-size:13.5px}
+  .crm-dinero{display:grid;gap:10px}
+  .crm-euros{display:grid;gap:1px;padding:14px;border-radius:16px;background:#fafcfb;border:1px solid var(--linea)}
+  .crm-euros span{font-size:13px;color:var(--suave)} .crm-euros b{font:400 28px/1.1 var(--display);font-variant-numeric:tabular-nums} .crm-euros small{font-size:12.5px;color:var(--suave)}
+  .crm-cuenta{margin:0}
+  .filtros select{padding:11px 12px;border-radius:10px;border:1px solid rgba(27,46,39,.16);background:#fff;font-size:15px;color:var(--texto);max-width:100%}
+  .muestra.crm.e-cliente{background:#dcefe3;color:#21603f} .muestra.crm.e-prueba{background:#e9e4f4;color:#4b3a78} .muestra.crm.e-demo{background:#f3ead7;color:#7a5413}
+  .muestra.crm.e-contactado{background:#e4edf6;color:#2d4c6b} .muestra.crm.e-descartado{background:#f3ecea;color:#8a3a2f}
+  .crm-columnas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(200px,1fr);gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
+  .crm-columna{display:grid;grid-template-rows:auto 1fr;gap:8px;min-height:260px;padding:10px;border-radius:18px;background:rgba(29,42,36,.04);scroll-snap-align:start;transition:background .15s ease,box-shadow .15s ease}
+  .crm-columna.encima{background:#e4edf6;box-shadow:inset 0 0 0 2px #2b7fb8}
+  .crm-columna h4{margin:0;display:flex;justify-content:space-between;align-items:center;font-size:13px} .crm-columna h4 small{color:var(--suave);font-weight:600}
+  .crm-columna ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;align-content:start;max-height:560px;overflow:auto}
+  .crm-columna li{display:grid;gap:2px;padding:10px 11px;border-radius:12px;background:#fff;border:1px solid var(--linea);font-size:13.5px;cursor:grab;box-shadow:0 1px 2px rgba(30,52,42,.05)}
+  .crm-columna li b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .crm-columna li small{color:var(--suave);font-size:12px}
+  .crm-columna li.arrastra{opacity:.45} .crm-columna li.mas{cursor:default;background:none;border-style:dashed;color:var(--suave);box-shadow:none}
+  .crm-pasos{display:flex;flex-wrap:wrap;gap:6px}
+  .crm-pasos button{border:1px solid var(--linea);background:#fff;border-radius:999px;padding:7px 12px;font:500 13.5px var(--cuerpo);color:var(--suave);cursor:pointer}
+  .crm-pasos button[aria-pressed="true"]{font-weight:700;border-color:transparent}
+  .crm-pasos button.e-pendiente[aria-pressed="true"]{background:#eef0ee;color:#4a564f} .crm-pasos button.e-contactado[aria-pressed="true"]{background:#e4edf6;color:#2d4c6b}
+  .crm-pasos button.e-demo[aria-pressed="true"]{background:#f3ead7;color:#7a5413} .crm-pasos button.e-prueba[aria-pressed="true"]{background:#e9e4f4;color:#4b3a78}
+  .crm-pasos button.e-cliente[aria-pressed="true"]{background:#dcefe3;color:#21603f} .crm-pasos button.e-descartado[aria-pressed="true"]{background:#f6e3e0;color:#8a3a2f}
+  .crm-ficha-estado{font-size:13px;color:var(--suave);margin-top:2px}
+  @media (max-width:560px){.crm-fila{grid-template-columns:92px minmax(0,1fr) 46px}.crm-zonas .crm-fila{grid-template-columns:110px minmax(0,1fr) 56px}.crm-kpi b{font-size:28px}.crm-modos{width:100%}.crm-modos button{flex:1;padding:8px 6px}}
   /* Negocios */
   .negocios{display:grid;gap:10px}
   .negocio{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px;border-radius:18px;background:rgba(255,255,255,.62);border:1px solid var(--linea)}
@@ -294,6 +388,7 @@
       <button type="button" data-vista="resumen" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM14 4v4h6V4zM4 20h6v-4H4z"/></svg><span>Resumen</span></button>
       <button type="button" data-vista="negocios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9M3 9h18M3 9v1a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0V9M5 13v7h14v-7"/><path d="M10 20v-4h4v4"/></svg><span>Negocios</span></button>
       <button type="button" data-vista="cobros"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg><span>Cobros</span></button>
+      <button type="button" data-vista="ventas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.4c1.8.8 3 2.7 3 5.6"/></svg><span>Ventas</span></button>
     </nav>
 
     <!-- Resumen -->
@@ -527,10 +622,119 @@
         </table></div>
       </section>
     </div>
+
+    <!-- Ventas (CRM) -->
+    <div class="vista" id="vistaVentas" hidden>
+      <section class="seccion vidrio crm-cabecera" aria-labelledby="tituloVentas">
+        <div class="cab">
+          <div><h2 id="tituloVentas">Ventas</h2><p class="sub">Los clubes y negocios a los que vendes OnceMore, de la primera llamada a cliente.</p></div>
+          <div class="botones-cab"><button class="btn" type="button" id="crmImportarAbrir">Importar lista</button><button class="btn principal" type="button" id="crmNuevo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nuevo contacto</button></div>
+        </div>
+        <div class="crm-modos" role="tablist" aria-label="Cómo ver las ventas">
+          <button type="button" role="tab" id="crmModoPanel" data-modo="panel" aria-selected="true" aria-controls="crmPanel">Resumen</button>
+          <button type="button" role="tab" id="crmModoLista" data-modo="lista" aria-selected="false" aria-controls="crmListaCaja" tabindex="-1">Lista</button>
+          <button type="button" role="tab" id="crmModoTablero" data-modo="tablero" aria-selected="false" aria-controls="crmTablero" tabindex="-1">Tablero</button>
+        </div>
+      </section>
+
+      <!-- Resumen con gráficas -->
+      <div id="crmPanel" role="tabpanel" aria-labelledby="crmModoPanel" class="crm-panel">
+        <div class="crm-kpis" id="crmKpis"></div>
+        <div class="crm-rejilla">
+          <section class="seccion vidrio crm-tarjeta" aria-labelledby="tEmbudo">
+            <div class="crm-tit"><h3 id="tEmbudo">Embudo de ventas</h3><span class="sub" id="crmEmbudoNota"></span></div>
+            <div id="crmEmbudo" class="crm-grafica"></div>
+          </section>
+          <section class="seccion vidrio crm-tarjeta" aria-labelledby="tAgenda">
+            <div class="crm-tit"><h3 id="tAgenda">Agenda</h3><span class="sub" id="crmAgendaNota"></span></div>
+            <ul class="crm-agenda" id="crmAgenda"></ul>
+          </section>
+          <section class="seccion vidrio crm-tarjeta crm-ancha" aria-labelledby="tActividad">
+            <div class="crm-tit"><h3 id="tActividad">Seguimiento de las últimas 12 semanas</h3><span class="sub" id="crmActividadNota"></span></div>
+            <div class="crm-leyenda" aria-hidden="true"><span><i style="background:#2b7fb8"></i>Notas y llamadas</span><span><i style="background:#b07a1e"></i>Cambios de estado</span></div>
+            <div id="crmActividad" class="crm-grafica"></div>
+          </section>
+          <section class="seccion vidrio crm-tarjeta" aria-labelledby="tRegiones">
+            <div class="crm-tit"><h3 id="tRegiones">Por zona</h3><span class="sub">Contactos de cada zona y cuántos has trabajado</span></div>
+            <div class="crm-leyenda" aria-hidden="true"><span><i style="background:#2b7fb8"></i>Trabajados</span><span><i style="background:#d5ddd8"></i>Sin contactar</span></div>
+            <div id="crmRegiones" class="crm-grafica"></div>
+          </section>
+          <section class="seccion vidrio crm-tarjeta" aria-labelledby="tDinero">
+            <div class="crm-tit"><h3 id="tDinero">Dinero</h3><span class="sub">Cuotas de los contactos ya vinculados a su negocio</span></div>
+            <div id="crmDinero" class="crm-dinero"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Lista -->
+      <section class="seccion vidrio" id="crmListaCaja" role="tabpanel" aria-labelledby="crmModoLista" hidden>
+        <div class="filtros">
+          <input id="crmBuscar" type="search" placeholder="Buscar por nombre, persona, zona o Instagram" autocomplete="off" aria-label="Buscar contacto">
+          <select id="crmZona" aria-label="Filtrar por zona"><option value="">Todas las zonas</option></select>
+          <select id="crmOrden" aria-label="Ordenar"><option value="reciente">Últimos tocados</option><option value="nombre">Nombre</option><option value="fecha">Próxima acción</option><option value="zona">Zona</option></select>
+        </div>
+        <div class="chips" id="crmFiltros" role="group" aria-label="Filtrar por estado">
+          <button type="button" data-estado="todos" aria-pressed="true">Todos</button>
+          <button type="button" data-estado="pendiente" aria-pressed="false">Por contactar</button>
+          <button type="button" data-estado="contactado" aria-pressed="false">Contactado</button>
+          <button type="button" data-estado="demo" aria-pressed="false">Demo hecha</button>
+          <button type="button" data-estado="prueba" aria-pressed="false">En prueba</button>
+          <button type="button" data-estado="cliente" aria-pressed="false">Cliente</button>
+          <button type="button" data-estado="descartado" aria-pressed="false">Descartado</button>
+        </div>
+        <p class="sub crm-cuenta" id="crmCuenta" role="status"></p>
+        <div class="negocios" id="crmLista"></div>
+      </section>
+
+      <!-- Tablero -->
+      <section class="seccion vidrio" id="crmTablero" role="tabpanel" aria-labelledby="crmModoTablero" hidden>
+        <p class="sub" style="margin:0">Arrastra una tarjeta a otra columna para cambiar su estado, o ábrela para verla entera.</p>
+        <div class="crm-columnas" id="crmColumnas"></div>
+      </section>
+
+      <section class="seccion vidrio" id="crmImportar" hidden aria-labelledby="tituloImportar">
+        <div class="cab"><h3 id="tituloImportar">Importar una lista</h3><button class="btn" type="button" id="crmImportarCerrar">Cerrar</button></div>
+        <p class="sub" style="margin:0">Pega un club o negocio por línea: <b>nombre; teléfono; correo; localidad</b>. También vale un CSV de Excel con columnas como «club» o «nombre», «teléfono», «correo», «instagram», «localidad», «liga». Los que ya estén en la lista no se repiten.</p>
+        <label class="campo">Lista<textarea id="crmImportarTexto" rows="8" spellcheck="false" placeholder="CD Ejemplo; 600 000 000; club@ejemplo.com; Mérida"></textarea></label>
+        <div class="rejilla">
+          <label class="campo">Tipo<select id="crmImportarTipo"><option value="club">Clubes</option><option value="negocio">Negocios</option></select></label>
+          <label class="campo">De dónde salen (opcional)<input id="crmImportarOrigen" maxlength="120" placeholder="Primera División Extremeña" autocomplete="off"></label>
+        </div>
+        <button class="btn principal" type="button" id="crmImportarBoton">Importar</button>
+      </section>
+
+      <section class="seccion vidrio" id="crmFicha" hidden aria-labelledby="crmFichaTitulo">
+        <div class="cab"><div><h3 id="crmFichaTitulo">Nuevo contacto</h3><div id="crmFichaEstado" class="crm-ficha-estado"></div></div><button class="btn" type="button" id="crmCerrar">Cerrar</button></div>
+        <div class="crm-pasos" id="crmPasos" role="group" aria-label="Cambiar el estado"></div>
+        <div class="crm-atajos" id="crmAtajos"></div>
+        <form id="crmForm" class="rejilla" novalidate>
+          <label class="campo ancho">Nombre del club o negocio<input id="cNombre" maxlength="120" required autocomplete="off"></label>
+          <label class="campo">Tipo<select id="cTipo"><option value="club">Club</option><option value="negocio">Negocio</option></select></label>
+          <label class="campo">Estado<select id="cEstado"><option value="pendiente">Por contactar</option><option value="contactado">Contactado</option><option value="demo">Demo hecha</option><option value="prueba">En prueba</option><option value="cliente">Cliente</option><option value="descartado">Descartado</option></select></label>
+          <label class="campo">Persona de contacto<input id="cPersona" maxlength="120" autocomplete="off" placeholder="Presidente, secretario…"></label>
+          <label class="campo">Teléfono<input id="cTelefono" maxlength="40" inputmode="tel" autocomplete="off"></label>
+          <label class="campo">Correo<input id="cEmail" maxlength="200" type="email" autocomplete="off"></label>
+          <label class="campo">Instagram<input id="cInstagram" maxlength="80" autocomplete="off" placeholder="@club"></label>
+          <label class="campo">Localidad o zona<input id="cLocalidad" maxlength="120" autocomplete="off"></label>
+          <label class="campo">De dónde sale<input id="cOrigen" maxlength="120" autocomplete="off" placeholder="Liga, recomendación, Instagram…"></label>
+          <label class="campo">Próxima acción<input id="cAccion" maxlength="200" autocomplete="off" placeholder="Llamar para enseñar la demo"></label>
+          <label class="campo">Fecha<input id="cFecha" type="date"></label>
+          <label class="campo ancho">Su negocio en OnceMore<select id="cNegocio"><option value="">Todavía no tiene</option></select><small id="cNegocioInfo"></small></label>
+          <label class="campo ancho">Notas<textarea id="cNotas" rows="3" maxlength="4000"></textarea></label>
+          <div class="ancho botones-fila"><button class="btn principal" type="submit" id="crmGuardar">Guardar</button><button class="btn peligro" type="button" id="crmBorrar" hidden>Borrar contacto</button></div>
+        </form>
+        <div id="crmHistorialCaja" hidden style="display:grid;gap:10px">
+          <h3>Historial</h3>
+          <form class="crm-anotar" id="crmAnotar" novalidate><input id="crmNota" maxlength="2000" autocomplete="off" placeholder="Anota una llamada, un mensaje, lo que te dijo…" aria-label="Nueva nota"><button class="btn" type="submit">Anotar</button></form>
+          <ul class="crm-historial" id="crmHistorial"></ul>
+        </div>
+      </section>
+    </div>
   </div>
+  <div class="crm-tip" id="crmTip" role="tooltip" hidden></div>
   <p class="pie">OnceMore · administración · <a href="privacidad.html" style="color:inherit">Privacidad</a> · <a href="aviso-legal.html" style="color:inherit">Aviso legal</a></p>
 </div>
 <div class="toast vidrio" id="estado" role="status" aria-live="polite"></div>
-<script src="admin.js?v=13"></script>
+<script src="admin.js?v=15"></script>
 </body>
 </html>

@@ -21,6 +21,8 @@
     confirmacion_no_valida: "El nombre escrito no coincide: no se ha eliminado nada.",
     plan_no_valido: "Elige un plan válido.",
     meses_no_validos: "Elige cuántos meses se pagan.", importe_no_valido: "El importe no es válido.",
+    estado_no_valido: "Elige un estado válido.", contacto_repetido: "Ya hay un contacto con ese nombre en Ventas.",
+    contacto_no_encontrado: "Ese contacto ya no existe.", falta_texto: "Escribe la nota.", lista_no_valida: "La lista no es válida (como mucho 2.000 filas).",
   };
   let avisoT;
   function aviso(t, tipo = "") { const e = $("estado"); e.textContent = t; e.className = `toast vidrio ver ${tipo}`; clearTimeout(avisoT); avisoT = setTimeout(() => e.classList.remove("ver"), tipo === "error" ? 7000 : 4000); }
@@ -255,7 +257,7 @@
   }
 
   // ── Secciones de administración ──
-  const VISTAS = { resumen: "vistaResumen", negocios: "vistaNegocios", nuevo: "vistaNuevo", ficha: "vistaFicha", cobros: "vistaCobros" };
+  const VISTAS = { resumen: "vistaResumen", negocios: "vistaNegocios", nuevo: "vistaNuevo", ficha: "vistaFicha", cobros: "vistaCobros", ventas: "vistaVentas" };
   let vistaActual = "resumen";
   function verVista(v) {
     vistaActual = v;
@@ -264,7 +266,7 @@
     document.querySelectorAll("#secciones button").forEach((b) => { if (b.dataset.vista === nav) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     window.scrollTo({ top: 0 });
   }
-  document.querySelectorAll("#secciones button").forEach((b) => b.addEventListener("click", () => { verVista(b.dataset.vista); if (b.dataset.vista === "negocios") { actual = null; pintarLista(); } }));
+  document.querySelectorAll("#secciones button").forEach((b) => b.addEventListener("click", () => { verVista(b.dataset.vista); if (b.dataset.vista === "negocios") { actual = null; pintarLista(); } if (b.dataset.vista === "ventas") cargarCRM(); }));
   document.querySelectorAll("[data-volver]").forEach((b) => b.addEventListener("click", () => { actual = null; verVista("negocios"); pintarLista(); }));
 
   // ── Tipo de tarjeta (premio o bono) ──
@@ -807,5 +809,474 @@
     } catch (e) { aviso("No se pudo eliminar: " + e.message, "error"); }
     finally { b.disabled = false; b.textContent = "Eliminar negocio"; }
   };
+  // ── Ventas: CRM de clubes y negocios a los que se vende OnceMore ──
+  const ESTADOS_CRM = { pendiente: "Por contactar", contactado: "Contactado", demo: "Demo hecha", prueba: "En prueba", cliente: "Cliente", descartado: "Descartado" };
+  const EMBUDO = ["pendiente", "contactado", "demo", "prueba", "cliente"];
+  const AZUL = "#2b7fb8", OCRE = "#b07a1e", GRIS = "#d5ddd8";
+  let contactos = [], crmFiltro = "todos", crmActual = null, crmModo = "panel", crmZona = "", crmEst = null;
+  const hoyISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  const masDias = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const fechaCorta = (iso) => new Date(iso + (iso.length === 10 ? "T12:00:00" : "")).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+  const telLimpio = (t) => String(t || "").replace(/[^\d+]/g, "");
+  const enlaceWhatsApp = (t) => { let d = telLimpio(t).replace(/^\+/, ""); if (/^[6789]\d{8}$/.test(d)) d = "34" + d; return d.length >= 10 ? `https://wa.me/${d}` : null; };
+  const enlaceInstagram = (i) => { const u = String(i || "").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/\/.*$/, ""); return /^[\w.]{1,30}$/.test(u) ? `https://www.instagram.com/${u}/` : null; };
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+  const abiertoCRM = (c) => !["cliente", "descartado"].includes(c.estado);
+  const el = (tag, props, ...hijos) => { const e = document.createElement(tag); if (props) Object.assign(e, props); e.append(...hijos.filter((h) => h != null)); return e; };
+  const SVG = "http://www.w3.org/2000/svg";
+  const sv = (tag, at) => { const e = document.createElementNS(SVG, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
+
+  async function cargarCRM() {
+    try {
+      const [c, est] = await Promise.all([rpc("admin_crm_contactos"), rpc("admin_crm_estadisticas").catch(() => null)]);
+      contactos = c; crmEst = est;
+    } catch (e) { aviso(textoError(e), "error"); return; }
+    pintarCRM();
+  }
+  function pintarCRM() {
+    pintarZonas();
+    if (crmModo === "panel") pintarPanelCRM();
+    else if (crmModo === "lista") pintarListaCRM();
+    else pintarTablero();
+  }
+
+  // Pestañas Resumen · Lista · Tablero
+  const MODOS = { panel: "crmPanel", lista: "crmListaCaja", tablero: "crmTablero" };
+  function verModo(m) {
+    crmModo = m;
+    document.querySelectorAll(".crm-modos button").forEach((b) => { const on = b.dataset.modo === m; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
+    for (const [k, id] of Object.entries(MODOS)) $(id).hidden = k !== m;
+    pintarCRM();
+  }
+  document.querySelectorAll(".crm-modos button").forEach((b, i, todos) => {
+    b.addEventListener("click", () => verModo(b.dataset.modo));
+    b.addEventListener("keydown", (ev) => {
+      const d = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0; if (!d) return;
+      const s = todos[(i + d + todos.length) % todos.length]; s.focus(); verModo(s.dataset.modo);
+    });
+  });
+  function irALista(estado, zona) {
+    crmFiltro = estado || "todos"; crmZona = zona || "";
+    document.querySelectorAll("#crmFiltros button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.estado === crmFiltro)));
+    $("crmBuscar").value = ""; verModo("lista"); $("crmZona").value = crmZona;
+  }
+
+  // Globo con el dato al pasar por encima (también con el teclado)
+  const tip = $("crmTip");
+  function conTip(nodo, texto) {
+    const ver = (ev) => {
+      tip.textContent = ""; for (const [i, l] of texto().split("\n").entries()) tip.append(i ? el("span", { textContent: l }) : el("b", { textContent: l }));
+      tip.hidden = false;
+      const r = nodo.getBoundingClientRect(), t = tip.getBoundingClientRect();
+      const x = ev && ev.clientX != null && ev.type !== "focus" ? ev.clientX : r.left + r.width / 2;
+      const y = ev && ev.clientY != null && ev.type !== "focus" ? ev.clientY : r.top;
+      tip.style.left = Math.max(8, Math.min(innerWidth - t.width - 8, x - t.width / 2)) + "px";
+      tip.style.top = Math.max(8, y - t.height - 12) + "px";
+    };
+    const fuera = () => { tip.hidden = true; };
+    nodo.addEventListener("pointermove", ver); nodo.addEventListener("pointerleave", fuera);
+    nodo.addEventListener("focus", ver); nodo.addEventListener("blur", fuera);
+  }
+
+  function pintarPanelCRM() {
+    const total = contactos.length, hoy = hoyISO();
+    const n = (e) => contactos.filter((c) => c.estado === e).length;
+    const trabajados = contactos.filter((c) => c.estado !== "pendiente").length;
+    const clientes = n("cliente"), conversacion = n("contactado") + n("demo"), prueba = n("prueba");
+    const atrasados = contactos.filter((c) => abiertoCRM(c) && c.proxima_fecha && c.proxima_fecha < hoy).length;
+    const cuota = cuotaClientesCRM();
+    const k = $("crmKpis"); k.textContent = "";
+    const kpi = (titulo, valor, nota, cls, accion) => {
+      const d = el(accion ? "button" : "div", { className: "crm-kpi" + (cls ? " " + cls : "") }, el("span", { textContent: titulo }), el("b", { textContent: valor }), nota ? el("small", { textContent: nota }) : null);
+      if (accion) { d.type = "button"; d.onclick = accion; }
+      k.appendChild(d);
+    };
+    kpi("En la lista", fmt(total), `${fmt(n("pendiente"))} sin contactar todavía`, "", () => irALista("todos"));
+    kpi("Trabajados", `${pct(trabajados, total)} %`, `${fmt(trabajados)} de ${fmt(total)} contactados`, "", null);
+    kpi("En conversación", fmt(conversacion + prueba), `${fmt(prueba)} en prueba`, "", () => irALista("prueba"));
+    kpi("Clientes", fmt(clientes), trabajados ? `${pct(clientes, trabajados)} % de los trabajados` : "aún ninguno", "verde", () => irALista("cliente"));
+    kpi("Cuotas de clientes", `${fmt(cuota.euros)} €/mes`, cuota.sinNegocio ? `${fmt(cuota.sinNegocio)} sin negocio vinculado` : "sin IVA", "", null);
+    kpi("Atrasados", fmt(atrasados), atrasados ? "acciones con fecha pasada" : "todo al día", atrasados ? "alerta" : "", atrasados ? () => { verModo("panel"); $("crmAgenda").scrollIntoView({ behavior: "smooth", block: "center" }); } : null);
+    pintarEmbudo(); pintarAgenda(); pintarActividad(); pintarRegiones(); pintarDinero();
+  }
+
+  function cuotaClientesCRM() {
+    let euros = 0, sinNegocio = 0, conNegocio = 0;
+    for (const c of contactos.filter((x) => x.estado === "cliente")) {
+      const neg = c.negocio_id && negocios.find((x) => x.id === c.negocio_id);
+      if (!neg) { sinNegocio++; continue; }
+      conNegocio++; if (neg.plan !== "gratis" && !neg.suscripcion_pausada) euros += PRECIO_PLAN[neg.plan] || 0;
+    }
+    return { euros, sinNegocio, conNegocio };
+  }
+
+  // Embudo: barras horizontales, una por paso. La anchura es el número de contactos en ese paso.
+  function pintarEmbudo() {
+    const caja = $("crmEmbudo"); caja.textContent = "";
+    const total = contactos.length;
+    const filas = EMBUDO.map((e) => [e, contactos.filter((c) => c.estado === e).length]);
+    const desc = contactos.filter((c) => c.estado === "descartado").length;
+    // Cuántos han llegado al menos a cada paso (para la conversión entre pasos)
+    const alcanzan = EMBUDO.map((_, i) => filas.slice(i).reduce((t, [, v]) => t + v, 0));
+    $("crmEmbudoNota").textContent = total ? `${fmt(total)} contactos${desc ? ` · ${fmt(desc)} descartados` : ""}` : "";
+    if (!total) { caja.append(el("p", { className: "vacio", textContent: "Cuando añadas contactos, aquí verás en qué paso está cada uno." })); return; }
+    const max = Math.max(...filas.map(([, v]) => v), 1);
+    const lista = el("div", { className: "crm-embudo" });
+    filas.forEach(([e, v], i) => {
+      const fila = el("button", { type: "button", className: "crm-fila" });
+      fila.setAttribute("aria-label", `${ESTADOS_CRM[e]}: ${fmt(v)} contactos. Ver la lista`);
+      const barra = el("span", { className: "crm-barra" }); barra.style.width = Math.max(v ? 1.5 : 0, (v / max) * 100) + "%"; barra.dataset.paso = String(i);
+      const paso = i ? pct(alcanzan[i], alcanzan[i - 1]) : null;
+      fila.append(el("span", { className: "crm-etq", textContent: ESTADOS_CRM[e] }), el("span", { className: "crm-pista" }, barra), el("span", { className: "crm-num", textContent: fmt(v) }));
+      fila.onclick = () => irALista(e);
+      conTip(fila, () => `${ESTADOS_CRM[e]}\n${fmt(v)} contactos · ${pct(v, total)} % de la lista` + (paso != null ? `\n${paso} % de los del paso anterior han llegado hasta aquí` : ""));
+      lista.appendChild(fila);
+    });
+    caja.appendChild(lista);
+    const trab = total - filas[0][1] - desc, gan = filas[4][1];
+    const resumen = el("div", { className: "crm-conversion" });
+    const dato = (v, txt) => resumen.append(el("div", {}, el("b", { textContent: v }), el("span", { textContent: txt })));
+    dato(`${pct(trab + desc, total)} %`, "de la lista ya contactada");
+    dato(trab + desc ? `${pct(gan, trab + desc)} %` : "—", "de los contactados acaban de cliente");
+    dato(fmt(desc), "descartados");
+    caja.appendChild(resumen);
+  }
+
+  function pintarAgenda() {
+    const ul = $("crmAgenda"); ul.textContent = "";
+    const hoy = hoyISO(), semana = masDias(hoy, 7);
+    const lista = contactos.filter((c) => abiertoCRM(c) && c.proxima_fecha && c.proxima_fecha <= semana).sort((x, y) => x.proxima_fecha.localeCompare(y.proxima_fecha));
+    const tarde = lista.filter((c) => c.proxima_fecha < hoy).length, deHoy = lista.filter((c) => c.proxima_fecha === hoy).length;
+    $("crmAgendaNota").textContent = lista.length ? [tarde && `${fmt(tarde)} atrasadas`, deHoy && `${fmt(deHoy)} para hoy`, `${fmt(lista.length - tarde - deHoy)} esta semana`].filter(Boolean).join(" · ") : "";
+    if (!lista.length) {
+      const sinFecha = contactos.filter((c) => c.estado === "pendiente").length;
+      ul.append(el("li", { className: "vacio" }, sinFecha ? `Nada apuntado para esta semana. Tienes ${fmt(sinFecha)} clubes por contactar: abre uno y ponle una próxima acción con fecha.` : "Nada apuntado para esta semana."));
+      return;
+    }
+    for (const c of lista.slice(0, 6)) {
+      const cuando = c.proxima_fecha < hoy ? "tarde" : c.proxima_fecha === hoy ? "hoy" : "";
+      const li = el("li", { className: cuando });
+      const fecha = el("span", { className: "crm-dia" }, el("b", { textContent: new Date(c.proxima_fecha + "T12:00:00").getDate() }), el("span", { textContent: new Date(c.proxima_fecha + "T12:00:00").toLocaleDateString("es-ES", { month: "short" }).replace(".", "") }));
+      const info = el("div", { className: "crm-que" }, el("b", { textContent: c.nombre }), el("span", { textContent: (cuando === "tarde" ? "Atrasado · " : cuando === "hoy" ? "Hoy · " : "") + (c.proxima_accion || "Sin apuntar qué hacer") }));
+      const b = el("button", { type: "button", className: "btn", textContent: "Abrir" }); b.setAttribute("aria-label", `Abrir ${c.nombre}`); b.onclick = () => abrirContacto(c.id);
+      li.append(fecha, info, b); ul.appendChild(li);
+    }
+    if (lista.length > 6) { const b = el("button", { type: "button", className: "enlace-texto", textContent: `Ver las ${fmt(lista.length)} en el tablero` }); b.onclick = () => verModo("tablero"); ul.append(el("li", { className: "vacio" }, `Y ${fmt(lista.length - 6)} más. `, b)); }
+  }
+
+  // Seguimiento: barras apiladas por semana (notas y cambios de estado). Las altas e importaciones van aparte en la nota.
+  function pintarActividad() {
+    const caja = $("crmActividad"); caja.textContent = "";
+    const sem = (crmEst && crmEst.semanas) || [];
+    const altas = sem.reduce((t, s) => t + s.altas, 0), ganados = sem.reduce((t, s) => t + s.ganados, 0);
+    const toques = sem.reduce((t, s) => t + s.notas + s.cambios, 0);
+    $("crmActividadNota").textContent = [`${fmt(toques)} seguimientos`, ganados && `${fmt(ganados)} clientes ganados`, altas && `${fmt(altas)} contactos nuevos`].filter(Boolean).join(" · ");
+    if (!sem.length) { caja.append(el("p", { className: "vacio", textContent: "No se pudo cargar la actividad." })); return; }
+    const W = Math.max(320, Math.round(caja.clientWidth || 640)), H = W < 500 ? 190 : 220, iz = 30, ab = 26, ar = 10, de = 6;
+    const max = Math.max(4, ...sem.map((s) => s.notas + s.cambios));
+    const paso = Math.ceil(max / 4), tope = paso * 4;
+    const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "crm-svg", role: "img", "aria-label": `Seguimientos por semana en las últimas 12 semanas: ${sem.map((s) => `semana del ${fechaCorta(s.semana)}, ${s.notas} notas y ${s.cambios} cambios de estado`).join("; ")}` });
+    const y = (v) => H - ab - (v / tope) * (H - ab - ar);
+    for (let v = 0; v <= tope; v += paso) {
+      svg.append(sv("line", { x1: iz, x2: W - de, y1: y(v), y2: y(v), class: v ? "crm-reja" : "crm-base" }));
+      const t = sv("text", { x: iz - 6, y: y(v) + 4, class: "crm-eje", "text-anchor": "end" }); t.textContent = v; svg.append(t);
+    }
+    const ancho = (W - iz - de) / sem.length, barra = Math.min(28, ancho * 0.6);
+    sem.forEach((s, i) => {
+      const x = iz + i * ancho + (ancho - barra) / 2;
+      const g = sv("g", { tabindex: "0", class: "crm-col", role: "img", "aria-label": `Semana del ${fechaCorta(s.semana)}: ${s.notas} notas, ${s.cambios} cambios de estado` });
+      g.append(sv("rect", { x: iz + i * ancho, y: ar, width: ancho, height: H - ab - ar, class: "crm-golpe" }));
+      let base = 0;
+      for (const [v, color] of [[s.notas, AZUL], [s.cambios, OCRE]]) {
+        if (!v) continue;
+        const y1 = y(base + v), alto = y(base) - y1 - (base ? 2 : 0);
+        g.append(sv("rect", { x, y: y1, width: barra, height: Math.max(1, alto), rx: 3, fill: color }));
+        base += v;
+      }
+      if (i % (W < 500 ? 3 : 2) === 0 || sem.length <= 6) { const t = sv("text", { x: x + barra / 2, y: H - 8, class: "crm-eje", "text-anchor": "middle" }); t.textContent = fechaCorta(s.semana); svg.append(t); }
+      svg.append(g);
+      conTip(g, () => `Semana del ${fechaCorta(s.semana)}\nNotas y llamadas: ${fmt(s.notas)}\nCambios de estado: ${fmt(s.cambios)}` + (s.ganados ? `\nClientes ganados: ${fmt(s.ganados)}` : "") + (s.altas ? `\nContactos nuevos: ${fmt(s.altas)}` : ""));
+    });
+    caja.appendChild(svg);
+  }
+
+  // Por zona: barras apiladas, trabajados y sin contactar
+  function pintarRegiones() {
+    const caja = $("crmRegiones"); caja.textContent = "";
+    const zonas = new Map();
+    for (const c of contactos) {
+      const z = (c.localidad || "Sin zona").trim();
+      const v = zonas.get(z) || { total: 0, trabajados: 0, clientes: 0 };
+      v.total++; if (c.estado !== "pendiente") v.trabajados++; if (c.estado === "cliente") v.clientes++;
+      zonas.set(z, v);
+    }
+    if (!zonas.size) { caja.append(el("p", { className: "vacio", textContent: "Sin contactos todavía." })); return; }
+    const filas = [...zonas].sort((a, b) => b[1].trabajados - a[1].trabajados || b[1].total - a[1].total || a[0].localeCompare(b[0], "es"));
+    const max = Math.max(...filas.map(([, v]) => v.total));
+    const lista = el("div", { className: "crm-zonas" });
+    for (const [z, v] of filas.slice(0, 20)) {
+      const fila = el("button", { type: "button", className: "crm-fila" });
+      fila.setAttribute("aria-label", `${z}: ${v.trabajados} de ${v.total} trabajados. Ver la lista`);
+      const pista = el("span", { className: "crm-pista" });
+      const a = el("span", { className: "crm-tramo azul" }); a.style.width = (v.trabajados / max) * 100 + "%";
+      const b = el("span", { className: "crm-tramo gris" }); b.style.width = ((v.total - v.trabajados) / max) * 100 + "%";
+      if (v.trabajados) pista.append(a); if (v.total - v.trabajados) pista.append(b);
+      fila.append(el("span", { className: "crm-etq", textContent: z }), pista, el("span", { className: "crm-num", textContent: `${fmt(v.trabajados)}/${fmt(v.total)}` }));
+      fila.onclick = () => irALista("todos", z);
+      conTip(fila, () => `${z}\n${fmt(v.trabajados)} trabajados de ${fmt(v.total)}` + (v.clientes ? `\n${fmt(v.clientes)} clientes` : ""));
+      lista.appendChild(fila);
+    }
+    caja.appendChild(lista);
+    if (filas.length > 20) caja.append(el("p", { className: "sub", textContent: `Y ${fmt(filas.length - 20)} zonas más en la lista.` }));
+  }
+
+  function pintarDinero() {
+    const caja = $("crmDinero"); caja.textContent = "";
+    const c = cuotaClientesCRM();
+    const prueba = contactos.filter((x) => x.estado === "prueba").length;
+    const minimo = PRECIO_PLAN.socios_base;
+    const fila = (t, v, nota) => caja.append(el("div", { className: "crm-euros" }, el("span", { textContent: t }), el("b", { textContent: v }), nota ? el("small", { textContent: nota }) : null));
+    fila("Cobras ahora", `${fmt(c.euros)} €/mes`, `${fmt(c.euros * 12)} € al año, sin IVA`);
+    fila("Si se quedan los que están en prueba", `+${fmt(prueba * minimo)} €/mes`, prueba ? `${fmt(prueba)} en prueba, contando el plan más barato (${minimo} €)` : "nadie en prueba ahora");
+    if (c.sinNegocio) caja.append(el("p", { className: "sub", textContent: `${fmt(c.sinNegocio)} clientes no tienen su negocio vinculado: ábrelos y elige su negocio para que cuenten aquí.` }));
+  }
+
+  // Lista
+  function pintarZonas() {
+    const s = $("crmZona"), antes = crmZona;
+    const zonas = [...new Set(contactos.map((c) => (c.localidad || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+    s.textContent = ""; s.append(new Option("Todas las zonas", ""));
+    for (const z of zonas) s.append(new Option(z, z));
+    s.value = zonas.includes(antes) ? antes : "";
+  }
+  function filtrarCRM() {
+    const q = $("crmBuscar").value.trim().toLowerCase();
+    const lista = contactos.filter((c) => (crmFiltro === "todos" || c.estado === crmFiltro) && (!crmZona || (c.localidad || "").trim() === crmZona)
+      && (!q || [c.nombre, c.persona, c.localidad, c.origen, c.instagram].some((x) => (x || "").toLowerCase().includes(q))));
+    const o = $("crmOrden").value;
+    const cmp = {
+      nombre: (a, b) => a.nombre.localeCompare(b.nombre, "es"),
+      fecha: (a, b) => (a.proxima_fecha || "9999").localeCompare(b.proxima_fecha || "9999"),
+      zona: (a, b) => (a.localidad || "").localeCompare(b.localidad || "", "es") || a.nombre.localeCompare(b.nombre, "es"),
+      reciente: (a, b) => String(b.ultima_actividad || b.actualizado_en).localeCompare(String(a.ultima_actividad || a.actualizado_en)),
+    }[o];
+    return lista.sort(cmp);
+  }
+  const inicial = (nombre) => nombre.replace(/^((c\.?\s?[dfep]\.?|u\.?\s?d\.?|e\.?\s?f\.?|a\.?\s?d\.?|s\.?\s?d\.?|club|real|atl[eé]tico)\s*)+/i, "").charAt(0).toUpperCase() || nombre.charAt(0).toUpperCase();
+  function pintarListaCRM() {
+    const lista = filtrarCRM(), hoy = hoyISO();
+    $("crmCuenta").textContent = contactos.length ? `${fmt(lista.length)} de ${fmt(contactos.length)} contactos` : "";
+    const cont = $("crmLista"); cont.textContent = "";
+    if (!lista.length) { cont.append(el("p", { className: "vacio", textContent: contactos.length ? "Ningún contacto coincide con la búsqueda." : "Todavía no hay contactos. Añade el primero con «Nuevo contacto» o pega una lista con «Importar lista»." })); return; }
+    for (const c of lista.slice(0, 300)) {
+      const fila = el("div", { className: "negocio" + (crmActual && crmActual.id === c.id ? " activo" : "") });
+      const m = el("div", { className: "muestra crm e-" + c.estado, textContent: inicial(c.nombre) }); m.setAttribute("aria-hidden", "true");
+      const d = el("div", { className: "datos" }, el("span", { className: "pill e-" + c.estado, textContent: ESTADOS_CRM[c.estado] }));
+      const accion = c.proxima_fecha ? `${c.proxima_accion || "Seguir"} · ${c.proxima_fecha < hoy ? "atrasado, " : ""}${fechaCorta(c.proxima_fecha)}` : "";
+      d.append([c.localidad, c.persona, accion || c.instagram || c.origen].filter(Boolean).join(" · "));
+      const b = el("button", { type: "button", className: "btn", textContent: "Abrir" }); b.setAttribute("aria-label", `Abrir ${c.nombre}`); b.onclick = () => abrirContacto(c.id);
+      fila.append(m, el("div", { style: "min-width:0" }, el("div", { className: "nom", textContent: c.nombre }), d), b);
+      cont.appendChild(fila);
+    }
+    if (lista.length > 300) cont.append(el("p", { className: "vacio", textContent: `Se ven 300 de ${fmt(lista.length)}: usa el buscador, la zona o los filtros.` }));
+  }
+  $("crmBuscar").addEventListener("input", pintarListaCRM);
+  $("crmOrden").addEventListener("change", pintarListaCRM);
+  $("crmZona").addEventListener("change", () => { crmZona = $("crmZona").value; pintarListaCRM(); });
+  document.querySelectorAll("#crmFiltros button").forEach((b) => b.addEventListener("click", () => {
+    crmFiltro = b.dataset.estado; document.querySelectorAll("#crmFiltros button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); pintarListaCRM();
+  }));
+
+  // Tablero: una columna por estado; se arrastra una tarjeta para cambiarla de estado
+  async function cambiarEstado(c, estado) {
+    if (c.estado === estado) return;
+    try {
+      await rpc("admin_crm_guardar", {
+        p_id: c.id, p_nombre: c.nombre, p_tipo: c.tipo, p_estado: estado, p_persona: c.persona, p_telefono: c.telefono, p_email: c.email,
+        p_instagram: c.instagram, p_localidad: c.localidad, p_origen: c.origen, p_notas: c.notas, p_proxima_accion: c.proxima_accion,
+        p_proxima_fecha: c.proxima_fecha, p_negocio: c.negocio_id,
+      });
+      aviso(`«${c.nombre}» pasa a ${ESTADOS_CRM[estado]}.`, "ok");
+      await cargarCRM(); if (crmActual && crmActual.id === c.id) abrirContacto(c.id, true);
+    } catch (e) { aviso(textoError(e), "error"); }
+  }
+  function pintarTablero() {
+    const cont = $("crmColumnas"); cont.textContent = "";
+    for (const e of Object.keys(ESTADOS_CRM)) {
+      const de = contactos.filter((c) => c.estado === e).sort((a, b) => String(b.ultima_actividad || b.actualizado_en).localeCompare(String(a.ultima_actividad || a.actualizado_en)));
+      const col = el("section", { className: "crm-columna e-" + e });
+      col.setAttribute("aria-label", `${ESTADOS_CRM[e]}: ${de.length}`);
+      col.append(el("h4", {}, el("span", { className: "pill e-" + e, textContent: ESTADOS_CRM[e] }), el("small", { textContent: fmt(de.length) })));
+      const ul = el("ul");
+      for (const c of de.slice(0, 40)) {
+        const li = el("li", { draggable: true, tabIndex: 0 }, el("b", { textContent: c.nombre }), el("small", { textContent: [c.localidad, c.proxima_fecha && fechaCorta(c.proxima_fecha)].filter(Boolean).join(" · ") }));
+        li.dataset.id = c.id; li.setAttribute("role", "button"); li.setAttribute("aria-label", `${c.nombre}, ${ESTADOS_CRM[e]}. Abrir`);
+        li.addEventListener("dragstart", (ev) => { ev.dataTransfer.setData("text/plain", c.id); li.classList.add("arrastra"); });
+        li.addEventListener("dragend", () => li.classList.remove("arrastra"));
+        li.addEventListener("click", () => abrirContacto(c.id));
+        li.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); abrirContacto(c.id); } });
+        ul.appendChild(li);
+      }
+      if (de.length > 40) ul.append(el("li", { className: "mas", textContent: `Y ${fmt(de.length - 40)} más: búscalos en la lista.` }));
+      col.append(ul);
+      col.addEventListener("dragover", (ev) => { ev.preventDefault(); col.classList.add("encima"); });
+      col.addEventListener("dragleave", () => col.classList.remove("encima"));
+      col.addEventListener("drop", (ev) => {
+        ev.preventDefault(); col.classList.remove("encima");
+        const c = contactos.find((x) => x.id === ev.dataTransfer.getData("text/plain")); if (c) cambiarEstado(c, e);
+      });
+      cont.appendChild(col);
+    }
+  }
+
+  // Ficha de un contacto (nuevo si id es nulo)
+  const CAMPOS_CRM = { cNombre: "nombre", cTipo: "tipo", cEstado: "estado", cPersona: "persona", cTelefono: "telefono", cEmail: "email", cInstagram: "instagram", cLocalidad: "localidad", cOrigen: "origen", cAccion: "proxima_accion", cFecha: "proxima_fecha", cNotas: "notas" };
+  function rellenarNegociosCRM(sel) {
+    const s = $("cNegocio"); s.textContent = "";
+    s.append(new Option("Todavía no tiene", ""));
+    for (const n of [...negocios].sort((x, y) => x.nombre.localeCompare(y.nombre, "es"))) s.append(new Option(n.nombre, n.id));
+    s.value = sel || ""; infoNegocioCRM();
+  }
+  function infoNegocioCRM() {
+    const n = negocios.find((x) => x.id === $("cNegocio").value);
+    $("cNegocioInfo").textContent = n ? `${nombreConLinea(n)} · ${fmt(n.tarjetas)} tarjetas${estadoPagoTexto(n).corto ? " · " + estadoPagoTexto(n).corto : ""}` : "";
+  }
+  $("cNegocio").addEventListener("change", infoNegocioCRM);
+  function pintarAtajos(c) {
+    const cont = $("crmAtajos"); cont.textContent = "";
+    const enlace = (texto, href, nuevo) => { const a = document.createElement("a"); a.className = "btn"; a.href = href; a.textContent = texto; if (nuevo) { a.target = "_blank"; a.rel = "noopener"; } cont.appendChild(a); };
+    if (!c) return;
+    if (telLimpio(c.telefono)) enlace("Llamar", "tel:" + telLimpio(c.telefono));
+    const wa = enlaceWhatsApp(c.telefono); if (wa) enlace("WhatsApp", wa, true);
+    if (c.email) enlace("Correo", "mailto:" + c.email);
+    const ig = enlaceInstagram(c.instagram); if (ig) enlace("Instagram", ig, true);
+    const n = c.negocio_id && negocios.find((x) => x.id === c.negocio_id);
+    if (n) { const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = "Ver su negocio"; b.onclick = () => abrir(n.id); cont.appendChild(b); }
+  }
+  function pintarPasos(c) {
+    const cont = $("crmPasos"); cont.textContent = ""; cont.hidden = !c;
+    $("crmFichaEstado").textContent = c ? `${c.tipo === "negocio" ? "Negocio" : "Club"}${c.origen ? " · " + c.origen : ""}${c.ultima_actividad ? " · último movimiento el " + fechaCorta(c.ultima_actividad.slice(0, 10)) : ""}` : "";
+    if (!c) return;
+    for (const e of Object.keys(ESTADOS_CRM)) {
+      const b = el("button", { type: "button", className: "e-" + e, textContent: ESTADOS_CRM[e] });
+      b.setAttribute("aria-pressed", String(c.estado === e));
+      b.onclick = () => cambiarEstado(c, e);
+      cont.appendChild(b);
+    }
+  }
+  function abrirContacto(id, sinMover) {
+    crmActual = id ? contactos.find((c) => c.id === id) || null : null;
+    pintarPasos(crmActual);
+    $("crmImportar").hidden = true; $("crmFicha").hidden = false;
+    $("crmFichaTitulo").textContent = crmActual ? crmActual.nombre : "Nuevo contacto";
+    for (const [campo, k] of Object.entries(CAMPOS_CRM)) $(campo).value = crmActual ? (crmActual[k] || "") : "";
+    if (!crmActual) { $("cTipo").value = "club"; $("cEstado").value = "pendiente"; }
+    rellenarNegociosCRM(crmActual && crmActual.negocio_id);
+    $("crmBorrar").hidden = !crmActual; $("crmHistorialCaja").hidden = !crmActual;
+    pintarAtajos(crmActual);
+    if (crmActual) cargarHistorial(); else $("crmHistorial").textContent = "";
+    if (crmModo === "lista") pintarListaCRM();
+    if (!sinMover) $("crmFicha").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!crmActual) $("cNombre").focus({ preventScroll: true });
+  }
+  async function cargarHistorial() {
+    const id = crmActual && crmActual.id; if (!id) return;
+    const ul = $("crmHistorial");
+    try {
+      const filas = await rpc("admin_crm_actividad", { p_id: id });
+      if (!crmActual || crmActual.id !== id) return;
+      ul.textContent = "";
+      for (const a of filas) {
+        const li = document.createElement("li");
+        const t = document.createElement("time"); t.dateTime = a.creado_en;
+        t.textContent = new Date(a.creado_en).toLocaleString("es-ES", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+        li.append(t, Object.assign(document.createElement("span"), { textContent: a.texto })); ul.appendChild(li);
+      }
+    } catch (e) { aviso(textoError(e), "error"); }
+  }
+  $("crmNuevo").addEventListener("click", () => abrirContacto(null));
+  $("crmCerrar").addEventListener("click", () => { $("crmFicha").hidden = true; crmActual = null; if (crmModo === "lista") pintarListaCRM(); });
+  $("crmForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (!$("cNombre").value.trim()) { aviso("Escribe el nombre del club o negocio.", "error"); $("cNombre").focus(); return; }
+    const b = $("crmGuardar"); b.disabled = true;
+    try {
+      const v = (id) => $(id).value.trim() || null;
+      const id = await rpc("admin_crm_guardar", {
+        p_id: crmActual ? crmActual.id : null, p_nombre: $("cNombre").value, p_tipo: $("cTipo").value, p_estado: $("cEstado").value,
+        p_persona: v("cPersona"), p_telefono: v("cTelefono"), p_email: v("cEmail"), p_instagram: v("cInstagram"), p_localidad: v("cLocalidad"),
+        p_origen: v("cOrigen"), p_notas: v("cNotas"), p_proxima_accion: v("cAccion"), p_proxima_fecha: v("cFecha"), p_negocio: v("cNegocio"),
+      });
+      aviso(crmActual ? "Contacto guardado." : "Contacto añadido.", "ok");
+      await cargarCRM(); abrirContacto(id, true);
+    } catch (e) { aviso(textoError(e), "error"); }
+    finally { b.disabled = false; }
+  });
+  $("crmBorrar").addEventListener("click", async () => {
+    if (!crmActual || !confirm(`¿Borrar «${crmActual.nombre}» y todo su historial de Ventas? Su negocio en OnceMore, si lo tiene, no se toca.`)) return;
+    try { await rpc("admin_crm_borrar", { p_id: crmActual.id }); aviso("Contacto borrado.", "ok"); $("crmFicha").hidden = true; crmActual = null; await cargarCRM(); }
+    catch (e) { aviso(textoError(e), "error"); }
+  });
+  $("crmAnotar").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const t = $("crmNota").value.trim(); if (!t || !crmActual) return;
+    try { await rpc("admin_crm_anotar", { p_id: crmActual.id, p_texto: t }); $("crmNota").value = ""; cargarHistorial(); }
+    catch (e) { aviso(textoError(e), "error"); }
+  });
+
+  // Importar una lista pegada o un CSV de Excel
+  const COLUMNAS_CRM = { nombre: "nombre", club: "nombre", negocio: "nombre", equipo: "nombre", telefono: "telefono", "teléfono": "telefono", movil: "telefono", "móvil": "telefono",
+    correo: "email", email: "email", "e-mail": "email", instagram: "instagram", localidad: "localidad", pueblo: "localidad", ciudad: "localidad", municipio: "localidad",
+    persona: "persona", contacto: "persona", responsable: "persona", liga: "origen", liga_en_la_lista: "origen", origen: "origen", grupo: "grupo" };
+  function partirLinea(l) {
+    const sep = l.includes("\t") ? "\t" : l.includes(";") ? ";" : ",";
+    const out = []; let cur = "", com = false;
+    for (const ch of l) { if (ch === '"') com = !com; else if (ch === sep && !com) { out.push(cur.trim()); cur = ""; } else cur += ch; }
+    out.push(cur.trim()); return out;
+  }
+  function leerListaCRM(texto, tipo, origen) {
+    const lineas = texto.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    if (!lineas.length) return [];
+    const cab = partirLinea(lineas[0]).map((x) => x.toLowerCase());
+    const mapa = cab.map((h) => COLUMNAS_CRM[h] || null);
+    const conCabecera = mapa.includes("nombre");
+    const iFilial = cab.indexOf("filial");
+    const filas = [];
+    for (const l of conCabecera ? lineas.slice(1) : lineas) {
+      const c = partirLinea(l), f = { tipo };
+      if (conCabecera) {
+        if (iFilial >= 0 && /^s[ií]$/i.test(c[iFilial] || "")) continue; // los filiales van con su club
+        mapa.forEach((k, i) => { if (k && c[i]) f[k] = c[i]; });
+        if (f.grupo) { f.origen = [f.origen, "grupo " + f.grupo].filter(Boolean).join(", "); delete f.grupo; }
+      } else {
+        // nombre; teléfono; correo; localidad (si el segundo dato es un correo, va al correo)
+        const [nombre, ...resto] = c; f.nombre = nombre;
+        for (const x of resto) {
+          if (!x) continue;
+          if (x.includes("@") && !f.email) f.email = x;
+          else if (/^[+\d][\d\s.-]{6,}$/.test(x) && !f.telefono) f.telefono = x;
+          else if (!f.localidad) f.localidad = x;
+        }
+      }
+      if (!f.origen && origen) f.origen = origen;
+      if (f.nombre) filas.push(f);
+    }
+    return filas;
+  }
+  $("crmImportarAbrir").addEventListener("click", () => { $("crmFicha").hidden = true; crmActual = null; $("crmImportar").hidden = false; $("crmImportar").scrollIntoView({ behavior: "smooth", block: "start" }); $("crmImportarTexto").focus({ preventScroll: true }); });
+  $("crmImportarCerrar").addEventListener("click", () => { $("crmImportar").hidden = true; });
+  $("crmImportarBoton").addEventListener("click", async () => {
+    const filas = leerListaCRM($("crmImportarTexto").value, $("crmImportarTipo").value, $("crmImportarOrigen").value.trim());
+    if (!filas.length) { aviso("Pega al menos una línea con el nombre.", "error"); return; }
+    const b = $("crmImportarBoton"); b.disabled = true;
+    try {
+      const n = await rpc("admin_crm_importar", { p_filas: filas });
+      const rep = filas.length - n;
+      aviso(`Añadidos ${fmt(n)}${rep ? ` · ${fmt(rep)} ya estaban` : ""}.`, "ok");
+      $("crmImportarTexto").value = ""; $("crmImportar").hidden = true; await cargarCRM();
+    } catch (e) { aviso(textoError(e), "error"); }
+    finally { b.disabled = false; }
+  });
+
   $("salir").onclick = () => { guardar(null); actual = null; verVista("resumen"); pintar(); };
   pintar();
