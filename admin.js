@@ -23,6 +23,10 @@
     meses_no_validos: "Elige cuántos meses se pagan.", importe_no_valido: "El importe no es válido.",
     faltan_datos: "Faltan datos obligatorios.", factura_repetida: "Ya hay una factura con ese número.", factura_no_encontrada: "No se encuentra esa factura (las de Stripe no se cambian aquí).",
     gasto_no_encontrado: "No se encuentra ese gasto (las comisiones de Stripe no se cambian aquí).", trimestre_no_valido: "El trimestre no es válido.",
+    faltan_datos_emisor: "Antes de la primera factura, rellena «Mis datos de factura» (nombre, NIF y domicilio fiscal).", faltan_datos_cliente: "Escribe el nombre, el NIF y la dirección del cliente.",
+    fecha_no_valida: "La fecha no es válida (no puede ser de días que aún no han llegado).", fecha_anterior: "La fecha no puede ser anterior a la de la última factura: las facturas van en orden.",
+    lineas_no_validas: "Revisa las líneas: cada una necesita concepto, cantidad y precio.", falta_motivo: "Escribe el motivo de la rectificación.",
+    ya_rectificada: "Esa factura ya tiene una rectificativa.", email_no_valido: "El correo no es válido.", correo_sin_configurar: "El correo de salida no está configurado.", correo_no_enviado: "No se pudo enviar el correo. Prueba otra vez en un rato.",
     estado_no_valido: "Elige un estado válido.", contacto_repetido: "Ya hay un contacto con ese nombre en Ventas.",
     contacto_no_encontrado: "Ese contacto ya no existe.", falta_texto: "Escribe la nota.", lista_no_valida: "La lista no es válida (como mucho 2.000 filas).",
   };
@@ -1362,7 +1366,7 @@
     const devCuota = dev.reduce((t, x) => t + Number(x.cuota), 0) + Number(iva.intra_cuota);
     const dedCuota = Number(iva.deducible_cuota) + Number(iva.intra_cuota);
     const rend = Number(irpf.ingresos) - Number(irpf.gastos);
-    const pago130 = Math.max(0, Math.round((Math.max(0, rend) * 0.2 - Number(irpf.pagos_anteriores)) * 100) / 100);
+    const pago130 = Math.max(0, Math.round((Math.max(0, rend) * 0.2 - Number(irpf.retenciones || 0) - Number(irpf.pagos_anteriores)) * 100) / 100);
     return { dev, devCuota, dedCuota, resultado303: Math.round((devCuota - dedCuota) * 100) / 100, rend, pago130 };
   }
 
@@ -1415,6 +1419,7 @@
     filaModelo(tb, "03", "Rendimiento neto", eur(c.rend), "suma");
     filaModelo(tb, "04", "20 % del rendimiento", eur(Math.max(0, c.rend) * 0.2));
     filaModelo(tb, "05", "Pagado en trimestres anteriores", eur(irpf.pagos_anteriores));
+    if (Number(irpf.retenciones)) filaModelo(tb, "06", "Retenciones que te han hecho los clientes", eur(irpf.retenciones));
     filaModelo(tb, "07", "Resultado: a pagar", eur(c.pago130), "resultado");
   }
 
@@ -1464,9 +1469,11 @@
     const lista = ctaDatos.facturas.filter((f) => enTrimestre(f.fecha));
     const filas = lista.map((f) => {
       const tr = el("tr", { className: f.estado === "anulada" ? "tachada" : "" });
+      const rectificada = ctaDatos.facturas.some((o) => o.rectifica_id === f.id);
       const num = f.pdf_url ? el("a", { href: f.pdf_url, target: "_blank", rel: "noopener", textContent: f.numero }) : el("span", { textContent: f.numero });
       tr.append(celda(fechaCorta(f.fecha), "", "Fecha"), celda(num, "", "Número"), celda(f.negocio || f.cliente, "", "Cliente"), celda(eur(f.base), "num", "Base"), celda(eur(f.cuota_iva), "num", "IVA"), celda(eur(f.total), "num", "Total"),
-        celda(el("span", { className: "pill f-" + f.estado, textContent: ESTADOS_FACTURA[f.estado] }), "", "Estado"), celda(f.origen === "stripe" ? "Stripe" : "Gestor", "suave", "Origen"));
+        celda(el("span", { className: "pill f-" + (rectificada ? "rectificada" : f.rectifica_id ? "cobrada" : f.estado), textContent: rectificada ? "Rectificada" : f.rectifica_id ? "Rectificativa" : ESTADOS_FACTURA[f.estado] }), "", "Estado"), celda({ stripe: "Stripe", gestor: "Gestor", panel: "Panel" }[f.origen], "suave", "Origen"));
+      if (f.origen === "panel") { tr.classList.add("editable"); tr.tabIndex = 0; tr.setAttribute("aria-label", `Ver la factura ${f.numero}`); tr.onclick = () => abrirDetalle(f); tr.onkeydown = (ev) => { if (ev.key === "Enter") abrirDetalle(f); }; }
       if (f.origen === "gestor") { tr.classList.add("editable"); tr.tabIndex = 0; tr.setAttribute("aria-label", `Cambiar la factura ${f.numero}`); tr.onclick = () => abrirFactura(f); tr.onkeydown = (ev) => { if (ev.key === "Enter") abrirFactura(f); }; }
       return tr;
     });
@@ -1491,7 +1498,7 @@
     rellenarNegociosFactura(f && f.negocio_id); $("fBorrar").hidden = !f; totalFactura();
     form.scrollIntoView({ behavior: "smooth", block: "nearest" }); $("fNumero").focus({ preventScroll: true });
   }
-  $("ctaNuevaFactura").addEventListener("click", () => abrirFactura(null));
+  $("ctaNuevaFactura").addEventListener("click", () => { cerrarFormsFactura(); abrirFactura(null); });
   $("fCancelar").addEventListener("click", () => { $("ctaFormFactura").hidden = true; ctaFactura = null; });
   $("ctaFormFactura").addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -1506,6 +1513,164 @@
   $("fBorrar").addEventListener("click", async () => {
     if (!ctaFactura || !confirm(`¿Borrar la factura ${ctaFactura.numero}? Si solo se ha anulado, mejor cambia su estado a «Anulada».`)) return;
     try { await rpc("admin_contab_factura_borrar", { p_id: ctaFactura.id }); aviso("Factura borrada.", "ok"); $("ctaFormFactura").hidden = true; ctaFactura = null; ctaDatos = null; await cargarCuentas(); }
+    catch (e) { aviso(textoError(e), "error"); }
+  });
+
+
+  // Facturas hechas en el panel: mis datos, nueva factura, PDF, correo y rectificativa
+  let ctaEmisor = null, ctaDetalleF = null;
+  const cerrarFormsFactura = () => { ["ctaFormEmisor", "ctaFormEmitir", "ctaFormFactura", "ctaDetalle"].forEach((id) => { $(id).hidden = true; }); ctaFactura = null; ctaDetalleF = null; };
+  const CAMPOS_EMISOR = { eNombre: "nombre", eNif: "nif", eDireccion: "direccion", eCp: "cp", eLocalidad: "localidad", eProvincia: "provincia", eEmail: "email", eTelefono: "telefono", eIban: "iban", ePie: "pie" };
+  const emisorCompleto = () => !!(ctaEmisor && ctaEmisor.nombre && ctaEmisor.nif && ctaEmisor.direccion);
+  async function cargarEmisor() { if (!ctaEmisor) ctaEmisor = (await rpc("admin_contab_emisor")) || {}; return ctaEmisor; }
+  async function abrirEmisor() {
+    cerrarFormsFactura();
+    try { await cargarEmisor(); } catch (e) { aviso(textoError(e), "error"); return; }
+    for (const [id, k] of Object.entries(CAMPOS_EMISOR)) $(id).value = ctaEmisor[k] || "";
+    $("ctaFormEmisor").hidden = false; $("eNombre").focus();
+  }
+  $("ctaMisDatos").addEventListener("click", abrirEmisor);
+  $("eCancelar").addEventListener("click", () => { $("ctaFormEmisor").hidden = true; });
+  $("ctaFormEmisor").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (!$("eNombre").value.trim() || !$("eNif").value.trim() || !$("eDireccion").value.trim()) { aviso("Escribe al menos el nombre, el NIF y el domicilio fiscal.", "error"); return; }
+    const args = {}; for (const [id, k] of Object.entries(CAMPOS_EMISOR)) args["p_" + k] = $(id).value;
+    try { await rpc("admin_contab_emisor_guardar", args); ctaEmisor = null; await cargarEmisor(); aviso("Datos de factura guardados.", "ok"); $("ctaFormEmisor").hidden = true; }
+    catch (e) { aviso(textoError(e), "error"); }
+  });
+
+  function siguienteNumero(fecha) {
+    const serie = (fecha || hoyISO()).slice(0, 4);
+    const usados = ctaDatos ? ctaDatos.facturas.filter((f) => f.origen === "panel" && f.serie === serie).map((f) => Number(f.numero.split("/")[1]) || 0) : [];
+    return `${serie}/${String((usados.length ? Math.max(...usados) : 0) + 1).padStart(3, "0")}`;
+  }
+  function filaLinea(l = {}) {
+    const tr = el("tr");
+    const concepto = el("input", { maxLength: 300, value: l.concepto || "", placeholder: "Plan Socios, enero", autocomplete: "off" });
+    const cantidad = el("input", { inputMode: "decimal", value: l.cantidad != null ? String(l.cantidad).replace(".", ",") : "1", autocomplete: "off" });
+    const precio = el("input", { inputMode: "decimal", value: l.precio != null ? String(l.precio).replace(".", ",") : "", placeholder: "0,00", autocomplete: "off" });
+    concepto.setAttribute("aria-label", "Concepto"); cantidad.setAttribute("aria-label", "Cantidad"); precio.setAttribute("aria-label", "Precio sin IVA");
+    const importe = el("td", { className: "num" });
+    const quitar = el("button", { type: "button", className: "cta-quitar", textContent: "×" }); quitar.setAttribute("aria-label", "Quitar esta línea");
+    quitar.onclick = () => { if ($("xLineas").children.length > 1) { tr.remove(); resumenEmitir(); } else { concepto.value = ""; precio.value = ""; resumenEmitir(); } };
+    [concepto, cantidad, precio].forEach((i) => i.addEventListener("input", resumenEmitir));
+    tr.append(el("td", {}, concepto), el("td", { className: "num" }, cantidad), el("td", { className: "num" }, precio), importe, el("td", {}, quitar));
+    tr._leer = () => ({ concepto: concepto.value.trim(), cantidad: leerImporte(cantidad.value), precio: leerImporte(precio.value) });
+    tr._importe = importe;
+    $("xLineas").append(tr); return concepto;
+  }
+  function leerEmitir() {
+    const lineas = [...$("xLineas").children].map((tr) => tr._leer()).filter((l) => l.concepto || l.precio != null);
+    const base = Math.round(lineas.reduce((t, l) => t + (l.cantidad > 0 && l.precio >= 0 ? Math.round(l.cantidad * l.precio * 100) / 100 : 0), 0) * 100) / 100;
+    const iva = Number($("xIva").value), ret = Number($("xRetencion").value);
+    const cuota = Math.round(base * iva) / 100, cRet = Math.round(base * ret) / 100;
+    return { lineas, base, iva, ret, cuota, cRet, total: Math.round((base + cuota - cRet) * 100) / 100 };
+  }
+  function resumenEmitir() {
+    for (const tr of $("xLineas").children) { const l = tr._leer(); tr._importe.textContent = l.cantidad > 0 && l.precio >= 0 ? eur(Math.round(l.cantidad * l.precio * 100) / 100) : ""; }
+    const r = leerEmitir(), caja = $("xResumen"); caja.textContent = "";
+    const par = (k, v, fin) => caja.append(el("span", { textContent: k, className: fin ? "fin" : "" }), el("span", { textContent: v, className: fin ? "fin" : "" }));
+    par("Base imponible", eur(r.base)); par(r.iva ? `IVA ${r.iva} %` : "IVA", eur(r.cuota));
+    if (r.ret) par(`Retención IRPF ${r.ret} %`, eur(-r.cRet));
+    par("Total", eur(r.total), true);
+    $("xSiguiente").textContent = siguienteNumero($("xFecha").value);
+  }
+  ["xIva", "xRetencion", "xFecha"].forEach((id) => $(id).addEventListener("input", resumenEmitir));
+  $("xMasLinea").addEventListener("click", () => { filaLinea().focus(); resumenEmitir(); });
+  $("xNegocio").addEventListener("change", () => { const n = negocios.find((x) => x.id === $("xNegocio").value); if (n && !$("xCliente").value.trim()) $("xCliente").value = n.nombre; if (n && n.email && !$("xEmail").value.trim()) $("xEmail").value = n.email; });
+  async function abrirEmitir() {
+    cerrarFormsFactura();
+    try { await cargarEmisor(); } catch (e) { aviso(textoError(e), "error"); return; }
+    if (!emisorCompleto()) { aviso("Antes de la primera factura, rellena tus datos de factura.", "error"); abrirEmisor(); return; }
+    const s = $("xNegocio"); s.textContent = ""; s.append(new Option("Ninguno", ""));
+    for (const n of [...negocios].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))) s.append(new Option(n.nombre, n.id));
+    ["xCliente", "xNif", "xDireccion", "xEmail", "xNotas", "xVence"].forEach((id) => { $(id).value = ""; });
+    $("xFecha").value = hoyISO(); $("xIva").value = "21"; $("xRetencion").value = "0"; $("xPago").value = "Transferencia bancaria";
+    $("xLineas").textContent = ""; filaLinea();
+    resumenEmitir(); $("ctaFormEmitir").hidden = false; $("ctaFormEmitir").scrollIntoView({ behavior: "smooth", block: "nearest" }); $("xNegocio").focus({ preventScroll: true });
+  }
+  $("ctaEmitirFactura").addEventListener("click", abrirEmitir);
+  $("xCancelar").addEventListener("click", () => { $("ctaFormEmitir").hidden = true; });
+  $("ctaFormEmitir").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const r = leerEmitir();
+    if (!$("xCliente").value.trim() || !$("xNif").value.trim() || !$("xDireccion").value.trim()) { aviso("Escribe el nombre, el NIF y la dirección del cliente.", "error"); return; }
+    if (!r.lineas.length || r.lineas.some((l) => !l.concepto || !(l.cantidad > 0) || l.precio == null || l.precio < 0)) { aviso("Revisa las líneas: cada una necesita concepto, cantidad y precio.", "error"); return; }
+    if (!(r.base > 0)) { aviso("La factura tiene que tener algún importe.", "error"); return; }
+    const correo = $("xEmail").value.trim();
+    if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) { aviso("El correo del cliente no es válido.", "error"); $("xEmail").focus(); return; }
+    if (!confirm(`¿Emitir la factura ${siguienteNumero($("xFecha").value)} a ${$("xCliente").value.trim()} por ${eur(r.total)}?\n\nUna vez emitida no se puede cambiar ni borrar.`)) return;
+    $("xEmitir").disabled = true;
+    try {
+      const d = await rpc("admin_contab_factura_emitir", {
+        p_fecha: $("xFecha").value, p_cliente: $("xCliente").value, p_cliente_nif: $("xNif").value, p_cliente_direccion: $("xDireccion").value, p_cliente_email: correo || null,
+        p_negocio: $("xNegocio").value || null, p_lineas: r.lineas, p_tipo_iva: r.iva, p_retencion: r.ret, p_forma_pago: $("xPago").value, p_vencimiento: $("xVence").value || null, p_notas: $("xNotas").value,
+      });
+      aviso(`Factura ${d.numero} emitida.`, "ok"); $("ctaFormEmitir").hidden = true;
+      await recargarYVer(d.id);
+    } catch (e) { aviso(textoError(e), "error"); }
+    finally { $("xEmitir").disabled = false; }
+  });
+
+  async function recargarYVer(id) {
+    const [a, t] = [ctaAnio, ctaTrim]; ctaDatos = null; await cargarCuentas();
+    let f = ctaDatos && ctaDatos.facturas.find((x) => x.id === id);
+    if (f && !enTrimestre(f.fecha)) { const m = Number(f.fecha.slice(5, 7)); ctaAnio = Number(f.fecha.slice(0, 4)); ctaTrim = Math.ceil(m / 3); }
+    if (f && (a !== ctaAnio || t !== ctaTrim)) { $("ctaPeriodo").value = `${ctaAnio}-${ctaTrim}`; ctaDatos = null; await cargarCuentas(); f = ctaDatos.facturas.find((x) => x.id === id); }
+    if (f) abrirDetalle(f);
+  }
+  function abrirDetalle(f) {
+    cerrarFormsFactura(); ctaDetalleF = f;
+    const rect = ctaDatos.facturas.find((o) => o.rectifica_id === f.id), original = f.rectifica_id && ctaDatos.facturas.find((o) => o.id === f.rectifica_id);
+    $("dTitulo").textContent = `${f.rectifica_id ? "Factura rectificativa" : "Factura"} ${f.numero} · ${eur(f.total)}`;
+    $("dSub").textContent = `${f.cliente}${f.cliente_nif ? " (" + f.cliente_nif + ")" : ""} · ${fechaLarga(f.fecha)}${f.vencimiento && !f.rectifica_id ? " · vence el " + fechaLarga(f.vencimiento) : ""}${original ? " · rectifica la " + original.numero : ""}${f.motivo ? ". Motivo: " + f.motivo : ""}`;
+    const est = rect ? ["rectificada", `Rectificada con la ${rect.numero}`] : f.rectifica_id ? ["cobrada", "Rectificativa"] : [f.estado, ESTADOS_FACTURA[f.estado]];
+    $("dEstado").className = "pill f-" + est[0]; $("dEstado").textContent = est[1];
+    $("dEnvio").textContent = f.enviada_en ? `Enviada a ${f.enviada_a} el ${new Date(f.enviada_en).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" })}.` : "Aún no se ha enviado por correo.";
+    $("dEmail").value = f.enviada_a || f.cliente_email || "";
+    $("dCobro").hidden = !!(rect || f.rectifica_id); $("dCobro").textContent = f.estado === "cobrada" ? "Marcar pendiente" : "Marcar cobrada";
+    $("dRectificar").hidden = !!(rect || f.rectifica_id);
+    $("ctaDetalle").hidden = false; $("ctaDetalle").scrollIntoView({ behavior: "smooth", block: "nearest" }); $("ctaDetalle").focus({ preventScroll: true });
+  }
+  $("dCerrar").addEventListener("click", () => { $("ctaDetalle").hidden = true; ctaDetalleF = null; });
+  async function llamarFactura(cuerpo) {
+    if (!(await asegurarSesion())) throw new Error("sin_sesion");
+    return fetch(`${SUPABASE_URL}/functions/v1/factura`, { method: "POST", headers: { apikey: SUPABASE_KEY, authorization: `Bearer ${sesion.access_token}`, "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
+  }
+  $("dPdf").addEventListener("click", async () => {
+    const f = ctaDetalleF; if (!f) return; const b = $("dPdf"); b.disabled = true;
+    try {
+      const r = await llamarFactura({ id: f.id, accion: "pdf" });
+      if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || `HTTP ${r.status}`); }
+      const url = URL.createObjectURL(await r.blob());
+      const a = el("a", { href: url, download: `factura-${f.numero.replace(/[^A-Za-z0-9]+/g, "-")}.pdf` }); document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) { aviso(textoError(e), "error"); }
+    finally { b.disabled = false; }
+  });
+  $("dEnviar").addEventListener("click", async () => {
+    const f = ctaDetalleF; if (!f) return; const correo = $("dEmail").value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) { aviso("Escribe el correo al que mandar la factura.", "error"); $("dEmail").focus(); return; }
+    if (f.enviada_en && !confirm(`Esta factura ya se envió a ${f.enviada_a}. ¿Mandarla otra vez a ${correo}?`)) return;
+    const b = $("dEnviar"); b.disabled = true; b.textContent = "Enviando…";
+    try {
+      const r = await llamarFactura({ id: f.id, accion: "enviar", email: correo }); const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+      aviso(`Factura enviada a ${d.enviada_a}.`, "ok"); await recargarYVer(f.id);
+    } catch (e) { aviso(textoError(e), "error"); }
+    finally { b.disabled = false; b.textContent = "Enviar por correo"; }
+  });
+  $("dCobro").addEventListener("click", async () => {
+    const f = ctaDetalleF; if (!f) return;
+    try { await rpc("admin_contab_factura_cobro", { p_id: f.id, p_cobrada: f.estado !== "cobrada" }); aviso(f.estado !== "cobrada" ? "Marcada como cobrada." : "Marcada como pendiente.", "ok"); await recargarYVer(f.id); }
+    catch (e) { aviso(textoError(e), "error"); }
+  });
+  $("dRectificar").addEventListener("click", async () => {
+    const f = ctaDetalleF; if (!f) return;
+    const motivo = prompt(`Se hará una factura rectificativa que anula la ${f.numero} entera (${eur(-f.total)}). Después, si hace falta, haz una nueva con los datos buenos.\n\n¿Cuál es el motivo?`, "Error en los datos de la factura");
+    if (motivo == null) return;
+    if (!motivo.trim()) { aviso("Escribe el motivo de la rectificación.", "error"); return; }
+    try { const d = await rpc("admin_contab_factura_rectificar", { p_id: f.id, p_motivo: motivo }); aviso(`Rectificativa ${d.numero} emitida.`, "ok"); await recargarYVer(d.id); }
     catch (e) { aviso(textoError(e), "error"); }
   });
 
@@ -1616,7 +1781,7 @@
       ["303", "27", "Total IVA devengado", c.devCuota], ["303", "28", "Gastos en España: base", Number(iva.deducible_base)], ["303", "29", "Gastos en España: cuota", Number(iva.deducible_cuota)],
       ["303", "36", "Proveedores de la UE: base", Number(iva.intra_base)], ["303", "37", "Proveedores de la UE: cuota", Number(iva.intra_cuota)], ["303", "45", "Total a deducir", c.dedCuota], ["303", "46", "Resultado", c.resultado303],
       ["130", "01", "Ingresos desde el 1 de enero", Number(irpf.ingresos)], ["130", "02", "Gastos desde el 1 de enero", Number(irpf.gastos)], ["130", "03", "Rendimiento neto", c.rend],
-      ["130", "04", "20 % del rendimiento", Math.max(0, c.rend) * 0.2], ["130", "05", "Pagado en trimestres anteriores", Number(irpf.pagos_anteriores)], ["130", "07", "Resultado", c.pago130]]);
+      ["130", "04", "20 % del rendimiento", Math.max(0, c.rend) * 0.2], ["130", "05", "Pagado en trimestres anteriores", Number(irpf.pagos_anteriores)], ["130", "06", "Retenciones", Number(irpf.retenciones || 0)], ["130", "07", "Resultado", c.pago130]]);
   });
 
   $("salir").onclick = () => { guardar(null); actual = null; verVista("resumen"); pintar(); };

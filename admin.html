@@ -366,6 +366,35 @@
   .barra .izq{min-width:0}
   @media (max-width:400px){.barra .titulo{display:none}}
   @media (max-width:440px){.seccion{padding:16px}.uso{grid-template-columns:minmax(0,1fr)}.plan-fila .fila{flex-wrap:wrap}.plan-fila .fila select,.plan-fila .fila input{flex:1 1 100%}.pestanas button{padding:8px 11px}.uso div{min-width:0}}
+
+    /* Facturas hechas en el panel */
+    .cta-form-tit { margin: 0; color: var(--suave); line-height: 1.45; }
+    .cta-lineas { display: grid; gap: 10px; justify-items: start; }
+    .cta-tabla-lineas { width: 100%; }
+    .cta-tabla-lineas input { width: 100%; min-width: 0; font: inherit; padding: 8px 10px; border: 1px solid var(--linea); border-radius: 10px; background: #fff; }
+    .cta-tabla-lineas td { vertical-align: middle; }
+    .cta-tabla-lineas td.num input { text-align: right; }
+    .cta-tabla-lineas td:nth-child(2) { width: 90px; } .cta-tabla-lineas td:nth-child(3) { width: 130px; } .cta-tabla-lineas td:nth-child(4) { width: 110px; white-space: nowrap; } .cta-tabla-lineas td:nth-child(5) { width: 44px; }
+    .cta-quitar { border: 0; background: none; font-size: 22px; line-height: 1; cursor: pointer; color: #8a3b33; padding: 6px 10px; border-radius: 8px; }
+    .cta-quitar:focus-visible { outline: 2px solid #2b7fb8; }
+    .cta-resumen-factura { display: grid; grid-template-columns: auto auto; justify-content: end; gap: 4px 28px; font-variant-numeric: tabular-nums; }
+    .cta-resumen-factura span:nth-child(odd) { color: var(--suave); text-align: right; }
+    .cta-resumen-factura span:nth-child(even) { text-align: right; }
+    .cta-resumen-factura .fin { font-weight: 700; font-size: 1.15em; color: inherit; }
+    .cta-detalle { margin: 4px 0 18px; padding: 18px 20px; border-radius: 18px; background: #fff; border: 1px solid var(--linea); display: grid; gap: 12px; }
+    .cta-detalle-cab { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+    .cta-detalle h4 { margin: 0; font-size: 1.15rem; }
+    .cta-detalle .sub { margin: 2px 0 0; }
+    .cta-envio { margin: 0; min-width: 220px; flex: 1 1 220px; }
+    .cta-envio input { width: 100%; }
+    .pill.f-rectificada { background: #eef0ef; color: #4e5a55; }
+    @media (max-width: 700px) {
+      .cta-tabla-lineas thead { display: none; }
+      .cta-tabla-lineas tr { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--linea); }
+      .cta-tabla-lineas td { width: auto !important; padding: 0; border: 0; }
+      .cta-tabla-lineas td:first-child { grid-column: 1 / -1; }
+      .cta-tabla-lineas td:nth-child(4) { grid-column: 1 / 3; text-align: left; }
+    }
 </style>
 <link rel="stylesheet" href="tema-app.css">
 </head>
@@ -813,8 +842,57 @@
       </div>
 
       <section class="seccion vidrio" id="ctaFacturas" role="tabpanel" hidden aria-labelledby="tCtaFacturas">
-        <div class="cab"><div><h3 id="tCtaFacturas">Facturas emitidas</h3><p class="sub">Las de Stripe llegan solas. Las de transferencias, apúntalas cuando te las pase tu gestor.</p></div><button class="btn principal" type="button" id="ctaNuevaFactura">Apuntar factura</button></div>
-        <form id="ctaFormFactura" class="rejilla cta-form" hidden novalidate>
+        <div class="cab"><div><h3 id="tCtaFacturas">Facturas emitidas</h3><p class="sub">Hazlas aquí y mándalas por correo. Las de Stripe llegan solas, y las que te haga tu gestor las puedes apuntar.</p></div>
+          <div class="botones-fila"><button class="btn principal" type="button" id="ctaEmitirFactura">Nueva factura</button><button class="btn" type="button" id="ctaNuevaFactura">Apuntar del gestor</button><button class="btn" type="button" id="ctaMisDatos">Mis datos de factura</button></div></div>
+
+        <form id="ctaFormEmisor" class="rejilla cta-form" hidden novalidate aria-labelledby="tCtaEmisor">
+          <p class="ancho cta-form-tit" id="tCtaEmisor"><b>Tus datos de factura.</b> Salen en todas las facturas que hagas desde aquí. Hacienda exige nombre completo, NIF y domicilio fiscal; solo los ven los clientes a los que mandas la factura.</p>
+          <label class="campo ancho">Nombre y apellidos o razón social<input id="eNombre" maxlength="200" autocomplete="name" required></label>
+          <label class="campo">NIF<input id="eNif" maxlength="20" autocomplete="off" required></label>
+          <label class="campo ancho">Domicilio fiscal<input id="eDireccion" maxlength="200" autocomplete="street-address" required placeholder="Calle, número y piso"></label>
+          <label class="campo">Código postal<input id="eCp" maxlength="10" inputmode="numeric" autocomplete="postal-code"></label>
+          <label class="campo">Localidad<input id="eLocalidad" maxlength="100" autocomplete="address-level2"></label>
+          <label class="campo">Provincia<input id="eProvincia" maxlength="100" autocomplete="address-level1"></label>
+          <label class="campo">Correo de contacto<input id="eEmail" type="email" maxlength="200" autocomplete="email"></label>
+          <label class="campo">Teléfono<input id="eTelefono" maxlength="40" autocomplete="tel"></label>
+          <label class="campo ancho">IBAN para transferencias<input id="eIban" maxlength="40" autocomplete="off" placeholder="ES00 0000 0000 0000 0000 0000"></label>
+          <label class="campo ancho">Texto al pie (opcional)<input id="ePie" maxlength="500" autocomplete="off"></label>
+          <div class="ancho botones-fila"><button class="btn principal" type="submit">Guardar mis datos</button><button class="btn" type="button" id="eCancelar">Cancelar</button></div>
+        </form>
+
+        <form id="ctaFormEmitir" class="rejilla cta-form" hidden novalidate aria-labelledby="tCtaEmitir">
+          <p class="ancho cta-form-tit" id="tCtaEmitir"><b>Nueva factura.</b> El número se pone solo (<span id="xSiguiente">2027/001</span>). Cuando la emitas ya no se puede cambiar ni borrar: si te equivocas, se hace una rectificativa.</p>
+          <label class="campo">Negocio en OnceMore<select id="xNegocio"><option value="">Ninguno</option></select></label>
+          <label class="campo ancho">Cliente (nombre o razón social)<input id="xCliente" maxlength="200" required autocomplete="off"></label>
+          <label class="campo">NIF o CIF del cliente<input id="xNif" maxlength="30" required autocomplete="off"></label>
+          <label class="campo ancho">Dirección del cliente<input id="xDireccion" maxlength="300" required autocomplete="off" placeholder="Calle, número, código postal y localidad"></label>
+          <label class="campo">Correo del cliente<input id="xEmail" type="email" maxlength="200" autocomplete="off"></label>
+          <label class="campo">Fecha<input id="xFecha" type="date" required></label>
+          <div class="ancho cta-lineas"><table class="cta-tabla cta-tabla-lineas"><thead><tr><th scope="col">Concepto</th><th scope="col" class="num">Cantidad</th><th scope="col" class="num">Precio sin IVA</th><th scope="col" class="num">Importe</th><th scope="col"><span class="oculto">Quitar</span></th></tr></thead><tbody id="xLineas"></tbody></table>
+            <button class="btn" type="button" id="xMasLinea">Añadir línea</button></div>
+          <label class="campo">IVA<select id="xIva"><option value="21">21 %</option><option value="10">10 %</option><option value="4">4 %</option><option value="0">Sin IVA (exenta)</option></select></label>
+          <label class="campo">Retención de IRPF<select id="xRetencion"><option value="0">Sin retención</option><option value="15">15 %</option><option value="7">7 % (primeros años)</option></select></label>
+          <label class="campo">Forma de pago<input id="xPago" maxlength="200" autocomplete="off" value="Transferencia bancaria"></label>
+          <label class="campo">Vence el<input id="xVence" type="date"></label>
+          <label class="campo ancho">Notas (opcional)<input id="xNotas" maxlength="1000" autocomplete="off"></label>
+          <div class="ancho cta-resumen-factura" id="xResumen" aria-live="polite"></div>
+          <div class="ancho botones-fila"><button class="btn principal" type="submit" id="xEmitir">Emitir factura</button><button class="btn" type="button" id="xCancelar">Cancelar</button></div>
+        </form>
+
+        <div id="ctaDetalle" class="cta-detalle" hidden tabindex="-1" aria-labelledby="dTitulo">
+          <div class="cta-detalle-cab"><div><h4 id="dTitulo"></h4><p class="sub" id="dSub"></p></div><span class="pill" id="dEstado"></span></div>
+          <p class="sub" id="dEnvio"></p>
+          <div class="botones-fila">
+            <button class="btn principal" type="button" id="dPdf">Descargar PDF</button>
+            <label class="campo cta-envio"><span class="oculto">Correo al que se manda</span><input id="dEmail" type="email" maxlength="200" placeholder="correo@cliente.es" autocomplete="off"></label>
+            <button class="btn" type="button" id="dEnviar">Enviar por correo</button>
+            <button class="btn" type="button" id="dCobro"></button>
+            <button class="btn peligro" type="button" id="dRectificar">Rectificar</button>
+            <button class="btn" type="button" id="dCerrar">Cerrar</button>
+          </div>
+        </div>
+
+        <form id="ctaFormFactura" class="rejilla cta-form" hidden novalidate aria-label="Apuntar una factura del gestor">
           <label class="campo">Número<input id="fNumero" maxlength="60" required autocomplete="off" placeholder="2027/001"></label>
           <label class="campo">Fecha<input id="fFecha" type="date" required></label>
           <label class="campo ancho">Cliente<input id="fCliente" maxlength="200" required autocomplete="off"></label>
@@ -865,6 +943,6 @@
   <p class="pie">OnceMore · administración · <a href="privacidad.html" style="color:inherit">Privacidad</a> · <a href="aviso-legal.html" style="color:inherit">Aviso legal</a></p>
 </div>
 <div class="toast vidrio" id="estado" role="status" aria-live="polite"></div>
-<script src="admin.js?v=16"></script>
+<script src="admin.js?v=17"></script>
 </body>
 </html>
