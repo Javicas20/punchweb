@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "100";
+  const VERSION = "101";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -625,6 +625,7 @@
     ya_en_equipo: "Esa persona ya está en el equipo del club.",
     limite_taquilla: "Ya tienes 10 personas en la taquilla. Quita a alguien o anula una invitación para invitar a otra.",
     plan_sin_puerta: "La taquilla viene con el modo puerta de los planes de OnceMore Socios.",
+    solo_clubes: "Los partidos, la taquilla y las entradas son de los clubes: tu negocio está como gimnasio.",
     limite_correo: "Se han enviado demasiados correos seguidos. Prueba dentro de unos minutos.",
   };
   async function pintarEquipoTaquilla() {
@@ -1059,7 +1060,7 @@
   let negocioActivoId = null;
   const filtroNegocio = () => (negocioActivoId ? `&negocio_id=eq.${negocioActivoId}` : "");
   async function cargarNegocios() {
-    const filas = await leer("miembros?select=rol,negocio:negocios(id,nombre,funciones,plan,linea)");
+    const filas = await leer("miembros?select=rol,negocio:negocios(id,nombre,funciones,plan,linea,tipo_negocio)");
     const porId = new Map();
     for (const f of filas) {
       if (!f.negocio) continue;
@@ -1176,22 +1177,32 @@
   }
   // OnceMore Socios: Inicio (dueños) · Socios · Eventos. Fidelización: Clientes · Tarjeta, como siempre
   const ICONO_TARJETA = $("navTarjetaIcono").innerHTML;
+  const ICONO_PUERTA = '<path d="M6 20.5V4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5v16M3.5 20.5h17"/><circle cx="14.5" cy="12" r="1"/>';
   const ICONO_EVENTOS = '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>';
   let inicioVisto = false;
   const esClubSocios = (n) => !!n && lineaDe(n) === "socios";
+  // OnceMore Socios para gimnasios: cuotas y puerta, sin partidos, taquilla ni entradas (lo que es solo de club lleva .solo-club)
+  const esGimnasio = (n) => esClubSocios(n) && n.tipo_negocio === "gimnasio";
+  const entraVariasVeces = (n) => !!n && (!!n.puerta_varias_entradas || esGimnasio(n));
   function aplicarLinea() {
     const activo = todosNegocios.find((n) => n.id === negocioActivoId) || misNegocios[0];
     const club = esClubSocios(activo), f = funcionesDe(activo), dueno = misNegocios.length > 0;
+    const gym = esGimnasio(activo);
+    document.body.classList.toggle("es-gimnasio", gym);
+    $("tabSociosTexto").textContent = gym ? "Entradas" : "Eventos";
+    $("tituloSocios").textContent = gym ? "Entradas en la puerta" : "Partidos y eventos";
+    $("resCerrar").textContent = gym ? "← Volver" : "← Volver a los eventos";
+    $("lModalidad").placeholder = gym ? "Cuota mensual" : "Abono temporada";
     const soloSocios = club && !f.includes("fidelidad") && !f.includes("regalos");
     $("navClientes").textContent = club && !f.includes("fidelidad") ? "Socios" : "Clientes";
-    $("navTarjeta").textContent = !club ? "Tarjeta" : soloSocios ? "Eventos" : "Club";
-    $("navTarjetaIcono").innerHTML = club ? ICONO_EVENTOS : ICONO_TARJETA;
+    $("navTarjeta").textContent = !club ? "Tarjeta" : gym ? (soloSocios ? "Entradas" : "Gimnasio") : soloSocios ? "Eventos" : "Club";
+    $("navTarjetaIcono").innerHTML = !club ? ICONO_TARJETA : gym ? ICONO_PUERTA : ICONO_EVENTOS;
     iconosTrazables();
     $("tabPromoTexto").textContent = club ? "Avisos" : "Promociones";
     $("enlaceGuia").href = club ? "guia.html#socios" : "guia.html#fidelizacion";
     $("secciones").querySelector('[data-vista="inicio"]').hidden = !(club && dueno);
     // «Entradas»: solo el administrador de un club con un plan que las incluye (Socios, Plus, Pro o la prueba)
-    $("navEntradas").hidden = !(club && dueno && planConEntradas(activo));
+    $("navEntradas").hidden = !(club && !gym && dueno && planConEntradas(activo));
     if (vistaActual === "entradas" && $("navEntradas").hidden) verVista("tarjeta");
     $("btnAltaSocio").hidden = !(dueno && f.includes("socios"));
     if (!dueno || !f.includes("socios")) { cerrarGestion(); $("avisoEnvio").hidden = true; }
@@ -1279,7 +1290,7 @@
       btn.hidden = false; btn.textContent = ult.en_curso ? "Ver cómo va la entrada" : "Ver el resumen del último";
       btn.onclick = () => { verVista("tarjeta"); verApartado("socios", false); abrirResumen({ evento: ult.id }); };
     } else if (totalDias) {
-      txt.textContent = `Entradas de los últimos 14 días: ${fmtNum(totalDias)}. Si creas eventos (partidos, clases), aquí verás la asistencia de cada uno.`;
+      txt.textContent = `Entradas de los últimos 14 días: ${fmtNum(totalDias)}.${esGimnasio(n) ? "" : " Si creas eventos (partidos, clases), aquí verás la asistencia de cada uno."}`;
       $("inicioTablaTitulo").textContent = "Entradas de los últimos 14 días";
       const max = Math.max(1, ...dias.map((x) => Number(x.entradas)));
       dias.forEach((x, i) => {
@@ -1296,7 +1307,7 @@
       btn.onclick = () => { verVista("tarjeta"); verApartado("socios", false); abrirResumen({ dia: d.hoy }); };
     } else {
       g.hidden = true;
-      txt.textContent = "Aún no hay entradas. Cuando abras el modo puerta y escanees los carnets, aquí verás cuántos socios vienen a cada evento.";
+      txt.textContent = `Aún no hay entradas. Cuando abras el modo puerta y escanees los carnets, aquí verás cuántos socios vienen ${esGimnasio(n) ? "cada día" : "a cada evento"}.`;
     }
   }
   $("inicioVerSocios").addEventListener("click", () => { verVista("clientes"); elegirModoLista("socios"); pintar(); });
@@ -1998,7 +2009,7 @@
     // Sin un plan con puerta no hay resumen: se dice en qué planes viene
     eventosConPuerta = !n.plan || planConPuerta(n);
     $("formDiaPuerta").hidden = !eventosConPuerta; $("avisoPlanPuerta").hidden = eventosConPuerta;
-    $("puertaVariasCaja").hidden = !eventosConPuerta || n.linea !== "socios"; $("puertaVarias").checked = !!n.puerta_varias_entradas; $("puertaVariasMsg").textContent = "";
+    $("puertaVariasCaja").hidden = !eventosConPuerta || n.linea !== "socios" || esGimnasio(n); $("puertaVarias").checked = !!n.puerta_varias_entradas; $("puertaVariasMsg").textContent = "";
     if (!eventosConPuerta) cerrarResumen();
     try {
       const lista = await rpcDatos("eventos_negocio", { p_negocio: n.id });
@@ -3214,7 +3225,7 @@
     const nom = d.nombre || "";
     switch (d.resultado) {
       case "ok": return mostrarResultadoPuerta("ok", "Adelante", nom, datoSocio(d.numero_socio, d.modalidad) + (sinRed ? " · sin conexión, se subirá luego" : ""));
-      case "ya_entro": return mostrarResultadoPuerta("aviso", d.evento ? "Ya ha entrado en este evento" : puerta.negocio && puerta.negocio.puerta_varias_entradas ? "Acaba de entrar" : "Ya ha entrado hoy", nom || datoSocio(d.numero_socio), `Entró a las ${horaMadrid(d.entrada_en)}. Si es otra persona, puede ser una copia del carnet.`);
+      case "ya_entro": return mostrarResultadoPuerta("aviso", d.evento ? "Ya ha entrado en este evento" : entraVariasVeces(puerta.negocio) ? "Acaba de entrar" : "Ya ha entrado hoy", nom || datoSocio(d.numero_socio), `Entró a las ${horaMadrid(d.entrada_en)}. Si es otra persona, puede ser una copia del carnet.`);
       case "vencida": return mostrarResultadoPuerta("error", "Cuota vencida", nom || datoSocio(d.numero_socio), `Estaba al día hasta el ${fechaLargaES(d.caduca_en)}. ${esTaquilla() ? "Que hable con el club para renovarla." : "Se renueva desde la ficha del socio."}`);
       case "otra_zona": return mostrarResultadoPuerta("error", `Socio de ${d.zona || "otra zona"}`, nom || datoSocio(d.numero_socio), `Esta es la puerta de ${zonaPuerta()}: que entre por la de ${d.zona || "su zona"}.`);
       case "baja": return mostrarResultadoPuerta("error", "Carnet dado de baja", "", "Este carnet ya no es válido.");
@@ -3235,7 +3246,7 @@
     if (s.caduca && s.caduca < hoy) return Object.assign(base, { resultado: "vencida" });
     if (!mismaZona(s.zona)) return Object.assign(base, { resultado: "otra_zona", zona: s.zona });
     // Gimnasios («Varias entradas al día»), sin evento en curso: solo se avisa si el carnet pasó hace menos de 30 minutos
-    const varias = !!puerta.negocio.puerta_varias_entradas && !eventoActivo();
+    const varias = entraVariasVeces(puerta.negocio) && !eventoActivo();
     if (s.entrada && (varias ? Date.now() - Date.parse(s.entrada) < 30 * 60 * 1000 : mismoPeriodo(s.entrada, s.ev))) { const ev = eventoActivo(); return Object.assign(base, { resultado: "ya_entro", entrada_en: s.entrada, evento: ev ? ev.nombre : null }); }
     const cuando = new Date().toISOString();
     const evAhora = eventoActivo();
@@ -3582,7 +3593,7 @@
     $("puerta").hidden = false; pintarPuertaEstado(); textoPuerta("Preparando la puerta…");
     $("puertaSalir").focus();
     let negocios = null;
-    try { negocios = await Promise.race([leer("negocios?select=id,nombre,plan,linea,puerta_varias_entradas&order=nombre"), new Promise((ok, ko) => setTimeout(() => ko(new Error("red")), 6000))]); } catch {}
+    try { negocios = await Promise.race([leer("negocios?select=id,nombre,plan,linea,puerta_varias_entradas,tipo_negocio&order=nombre"), new Promise((ok, ko) => setTimeout(() => ko(new Error("red")), 6000))]); } catch {}
     if (puerta !== yo) return;
     // Clubes en los que lleva la taquilla (llegan por mis_puertas, no por la tabla negocios)
     if (negocios) negocios = negocios.concat(todosNegocios.filter((t) => t.rol === "taquilla" && !negocios.some((x) => x.id === t.id)).map(({ id, nombre, plan, linea }) => ({ id, nombre, plan, linea })));

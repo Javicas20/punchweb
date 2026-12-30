@@ -323,6 +323,10 @@
   ["nNombre", "nPremio", "nVisitas", "nSingular", "nPlural", "cFondo", "cTexto", "cAcento"].forEach((id) => $(id).addEventListener("input", previa));
   $("btnNuevo").onclick = () => { verVista("nuevo"); previa(); $("nNombre").focus(); };
   $("cancelarNuevo").onclick = () => verVista("negocios");
+  // OnceMore Socios: club deportivo o gimnasio (un gimnasio no ve partidos, taquilla ni entradas)
+  const planDeSocios = (sel) => { const o = sel.selectedOptions[0]; return !!o && /Socios/.test((o.parentElement && o.parentElement.label) || o.value); };
+  const verTipoNuevo = () => { $("nTipoSociosCampo").hidden = !planDeSocios($("nPlan")); };
+  $("nPlan").addEventListener("change", verTipoNuevo); verTipoNuevo();
   $("formNegocio").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const m = $("msgNuevo"); m.className = "msg";
@@ -339,7 +343,8 @@
         p_telefono: $("nTelefono").value, p_direccion: $("nDireccion").value,
       });
       if ($("nPlan").value !== "gratis:fidelizacion") await rpc("admin_cambiar_plan", { p_negocio: n.id, ...leerPlan($("nPlan").value) });
-      m.textContent = ""; $("formNegocio").reset(); elegirTipo("nuevo", "premio");
+      if (planDeSocios($("nPlan"))) await rpc("admin_tipo_socios", { p_negocio: n.id, p_tipo: $("nTipoSocios").value });
+      m.textContent = ""; $("formNegocio").reset(); elegirTipo("nuevo", "premio"); verTipoNuevo();
       aviso(`Negocio creado. Ahora invita a su dueño.`, "ok");
       await cargarNegocios(); abrir(n.id, "tabEquipo");
     } catch (e) { m.className = "msg error"; m.textContent = textoError(e); }
@@ -470,6 +475,7 @@
   function pintarUso() {
     pintarUbic(); pintarPago();
     $("dPlan").value = valorPlan(actual);
+    $("formTipoSocios").hidden = actual.linea !== "socios"; $("dTipoSocios").value = actual.tipo_negocio === "gimnasio" ? "gimnasio" : "club";
     const c = $("usoPlan"); c.textContent = "";
     for (const [titulo, usado, limite] of [["Tarjetas activas", actual.tarjetas, actual.limite_tarjetas], ["Equipo", actual.personal, actual.limite_equipo]]) {
       const d = document.createElement("div");
@@ -490,6 +496,19 @@
       const id = actual.id; await cargarNegocios(); abrir(id);
     } catch (e) { aviso(textoError(e), "error"); $("dPlan").value = valorPlan(actual); }
     finally { $("guardarPlan").disabled = false; }
+  });
+
+  $("formTipoSocios").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const tipo = $("dTipoSocios").value;
+    if (tipo === (actual.tipo_negocio === "gimnasio" ? "gimnasio" : "club")) return;
+    $("guardarTipoSocios").disabled = true;
+    try {
+      await rpc("admin_tipo_socios", { p_negocio: actual.id, p_tipo: tipo });
+      aviso(tipo === "gimnasio" ? "Ahora es un gimnasio: su panel ya no enseña partidos, taquilla ni entradas, y sus socios pueden entrar varias veces al día." : "Ahora es un club deportivo: su panel enseña partidos, taquilla y entradas.", "ok");
+      const id = actual.id; await cargarNegocios(); abrir(id);
+    } catch (e) { aviso(textoError(e), "error"); }
+    finally { $("guardarTipoSocios").disabled = false; }
   });
 
   // ── Ubicación del local ──
