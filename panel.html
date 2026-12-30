@@ -1203,6 +1203,10 @@
           <label class="campo" for="diaPuerta">Resumen de la puerta de un día<input id="diaPuerta" type="date"></label>
           <button class="btn" type="submit">Ver el día</button>
         </form>
+        <div class="puerta-varias" id="puertaVariasCaja" hidden>
+          <label class="casilla ancho" for="puertaVarias"><input id="puertaVarias" type="checkbox"><span>Pueden entrar varias veces al día (gimnasios). La puerta solo avisa si el mismo carnet pasa dos veces en menos de 30 minutos.</span></label>
+          <p class="msg" id="puertaVariasMsg" role="status"></p>
+        </div>
         </div>
         <section class="resumen-puerta" id="resumenPuerta" aria-labelledby="resTitulo" tabindex="-1" hidden>
           <button class="enlace-texto volver" type="button" id="resCerrar">← Volver a los eventos</button>
@@ -1550,6 +1554,6 @@
 </div>
 
 <div id="ticketImpresion" aria-hidden="true"></div>
-<script src="panel.js?v=105"></script>
+<script src="panel.js?v=106"></script>
 </body>
 </html>

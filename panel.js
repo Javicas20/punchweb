@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "99";
+  const VERSION = "100";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -722,7 +722,7 @@
     : `Tarjeta de premio: ${n.premio} al llegar a ${n.visitas_para_premio} ${n.unidad_plural}.`;
   async function cargarAjustes() {
     try {
-      const filas = await leer("miembros?select=rol,negocio:negocios(id,nombre,tipo,premio,visitas_para_premio,unidad_singular,unidad_plural,programa,funciones,tipo_negocio,plan,linea,puntos_por_euro,premios_puntos)&rol=eq.dueno");
+      const filas = await leer("miembros?select=rol,negocio:negocios(id,nombre,tipo,premio,visitas_para_premio,unidad_singular,unidad_plural,programa,funciones,tipo_negocio,plan,linea,puntos_por_euro,premios_puntos,puerta_varias_entradas)&rol=eq.dueno");
       misNegociosTodos = filas.map((f) => f.negocio).filter(Boolean);
     } catch { misNegociosTodos = []; }
     aplicarAjustes();
@@ -1998,6 +1998,7 @@
     // Sin un plan con puerta no hay resumen: se dice en qué planes viene
     eventosConPuerta = !n.plan || planConPuerta(n);
     $("formDiaPuerta").hidden = !eventosConPuerta; $("avisoPlanPuerta").hidden = eventosConPuerta;
+    $("puertaVariasCaja").hidden = !eventosConPuerta || n.linea !== "socios"; $("puertaVarias").checked = !!n.puerta_varias_entradas; $("puertaVariasMsg").textContent = "";
     if (!eventosConPuerta) cerrarResumen();
     try {
       const lista = await rpcDatos("eventos_negocio", { p_negocio: n.id });
@@ -2402,6 +2403,19 @@
   });
   $("resCerrar").addEventListener("click", cerrarResumen);
   $("verPlanesPuerta").addEventListener("click", () => verVista("plan"));
+  // Gimnasios: el socio puede entrar varias veces al día (mañana y tarde). Ajuste del dueño, por negocio
+  $("puertaVarias").addEventListener("change", async (ev) => {
+    const n = negocioPromo(), c = ev.target, activa = c.checked; if (!n) return;
+    c.disabled = true; $("puertaVariasMsg").textContent = "";
+    try {
+      await rpcDatos("ajustar_puerta_varias_entradas", { p_negocio: n.id, p_activa: activa });
+      n.puerta_varias_entradas = activa;
+      $("puertaVariasMsg").textContent = activa
+        ? "Activado: cada socio puede entrar las veces que quiera en el día. La puerta solo avisa si el mismo carnet pasa dos veces en menos de 30 minutos. Vuelve a abrir el modo puerta en los móviles de la entrada."
+        : "Apagado: cada socio entra una vez al día (o una vez por evento).";
+    } catch (e) { c.checked = !activa; $("puertaVariasMsg").textContent = MENSAJES[e.message] || "No se pudo guardar el ajuste: " + e.message; }
+    finally { c.disabled = false; }
+  });
   $("formDiaPuerta").addEventListener("submit", (ev) => {
     ev.preventDefault();
     const d = $("diaPuerta").value || fechaInput(new Date());
@@ -3200,7 +3214,7 @@
     const nom = d.nombre || "";
     switch (d.resultado) {
       case "ok": return mostrarResultadoPuerta("ok", "Adelante", nom, datoSocio(d.numero_socio, d.modalidad) + (sinRed ? " · sin conexión, se subirá luego" : ""));
-      case "ya_entro": return mostrarResultadoPuerta("aviso", d.evento ? "Ya ha entrado en este evento" : "Ya ha entrado hoy", nom || datoSocio(d.numero_socio), `Entró a las ${horaMadrid(d.entrada_en)}. Si es otra persona, puede ser una copia del carnet.`);
+      case "ya_entro": return mostrarResultadoPuerta("aviso", d.evento ? "Ya ha entrado en este evento" : puerta.negocio && puerta.negocio.puerta_varias_entradas ? "Acaba de entrar" : "Ya ha entrado hoy", nom || datoSocio(d.numero_socio), `Entró a las ${horaMadrid(d.entrada_en)}. Si es otra persona, puede ser una copia del carnet.`);
       case "vencida": return mostrarResultadoPuerta("error", "Cuota vencida", nom || datoSocio(d.numero_socio), `Estaba al día hasta el ${fechaLargaES(d.caduca_en)}. ${esTaquilla() ? "Que hable con el club para renovarla." : "Se renueva desde la ficha del socio."}`);
       case "otra_zona": return mostrarResultadoPuerta("error", `Socio de ${d.zona || "otra zona"}`, nom || datoSocio(d.numero_socio), `Esta es la puerta de ${zonaPuerta()}: que entre por la de ${d.zona || "su zona"}.`);
       case "baja": return mostrarResultadoPuerta("error", "Carnet dado de baja", "", "Este carnet ya no es válido.");
@@ -3220,7 +3234,9 @@
     const base = { nombre: s.nombre, numero_socio: s.numero, caduca_en: s.caduca }, hoy = diaMadrid();
     if (s.caduca && s.caduca < hoy) return Object.assign(base, { resultado: "vencida" });
     if (!mismaZona(s.zona)) return Object.assign(base, { resultado: "otra_zona", zona: s.zona });
-    if (s.entrada && mismoPeriodo(s.entrada, s.ev)) { const ev = eventoActivo(); return Object.assign(base, { resultado: "ya_entro", entrada_en: s.entrada, evento: ev ? ev.nombre : null }); }
+    // Gimnasios («Varias entradas al día»), sin evento en curso: solo se avisa si el carnet pasó hace menos de 30 minutos
+    const varias = !!puerta.negocio.puerta_varias_entradas && !eventoActivo();
+    if (s.entrada && (varias ? Date.now() - Date.parse(s.entrada) < 30 * 60 * 1000 : mismoPeriodo(s.entrada, s.ev))) { const ev = eventoActivo(); return Object.assign(base, { resultado: "ya_entro", entrada_en: s.entrada, evento: ev ? ev.nombre : null }); }
     const cuando = new Date().toISOString();
     const evAhora = eventoActivo();
     s.entrada = cuando; s.ev = evAhora ? evAhora.id : null; puerta.hoy++;
@@ -3566,7 +3582,7 @@
     $("puerta").hidden = false; pintarPuertaEstado(); textoPuerta("Preparando la puerta…");
     $("puertaSalir").focus();
     let negocios = null;
-    try { negocios = await Promise.race([leer("negocios?select=id,nombre,plan,linea&order=nombre"), new Promise((ok, ko) => setTimeout(() => ko(new Error("red")), 6000))]); } catch {}
+    try { negocios = await Promise.race([leer("negocios?select=id,nombre,plan,linea,puerta_varias_entradas&order=nombre"), new Promise((ok, ko) => setTimeout(() => ko(new Error("red")), 6000))]); } catch {}
     if (puerta !== yo) return;
     // Clubes en los que lleva la taquilla (llegan por mis_puertas, no por la tabla negocios)
     if (negocios) negocios = negocios.concat(todosNegocios.filter((t) => t.rol === "taquilla" && !negocios.some((x) => x.id === t.id)).map(({ id, nombre, plan, linea }) => ({ id, nombre, plan, linea })));
@@ -4092,6 +4108,9 @@
       const li = document.createElement("li"); li.className = `${f.tipo} regalo`;
       const dia = document.createElement("span"); dia.className = "dia"; dia.textContent = fmt(new Date(f.fecha));
       const que = document.createElement("span"); que.className = "que"; que.textContent = nombre[f.tipo];
+      // Alta y renovaciones: hasta cuándo quedó pagada la cuota (las anteriores a enero de 2027 no lo guardaban)
+      const hasta = (f.tipo === "emision" || f.tipo === "renovacion") && /^hasta \d{4}-\d{2}-\d{2}$/.test(f.concepto || "") ? f.concepto.slice(6) : null;
+      if (hasta) que.textContent += ` · pagada hasta el ${fechaLargaES(hasta)}`;
       que.append(Object.assign(document.createElement("small"), { className: "autor", textContent: f.autor || f.quien || "" }));
       li.append(dia, que, Object.assign(document.createElement("span"), { className: "n" }));
       ol.appendChild(li);
