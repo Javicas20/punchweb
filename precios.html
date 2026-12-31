@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f5f7f3">
+<meta name="theme-color" content="#13261d">
 <title>Precios: Fidelización y Socios, desde 20 € al mes | OnceMore</title>
 <meta name="description" content="Precios de OnceMore. Fidelización para negocios desde 20 € al mes y Socios, con modo puerta, para gimnasios y clubes desde 32 € al mes + IVA. Diseño incluido y sin permanencia.">
 <link rel="canonical" href="https://www.oncemore.es/precios.html">
@@ -13,7 +13,10 @@
 <link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/fuentes/fuentes.css">
 <link rel="stylesheet" href="web.css?v=9">
+<link rel="stylesheet" href="socios.css?v=2">
+<link rel="stylesheet" href="portada.css?v=1">
 <script src="web.js?v=2"></script>
+<script src="portada.js?v=1" defer></script>
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -34,14 +37,56 @@
     </div>
   </nav>
 </header>
-<main id="contenido" tabindex="-1">
-<header class="portada-pagina">
-  <div class="env">
-    <h1>Pagas por los clientes que vuelven.</h1>
-    <p class="entrada">En Fidelización, la cuota depende de tus tarjetas activas: las de los clientes que han venido en los últimos 6 meses. Los que no vuelven dejan de contar solos. En Socios, de los socios que tienes dados de alta.</p>
+<main id="contenido" tabindex="-1" class="om">
+<header class="om-heroe om-heroe-precios">
+  <div class="om-anillos" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="env om-precios-in">
+    <div class="om-heroe-txt">
+      <h1>Pagas por los clientes <em>que vuelven.</em></h1>
+      <p class="om-entrada">En Fidelización, la cuota depende de tus tarjetas activas: las de los clientes que han venido en los últimos 6 meses. Los que no vuelven dejan de contar solos. En Socios, de los socios que tienes dados de alta.</p>
+      <ul class="om-claves">
+        <li>Sin coste de alta</li>
+        <li>Diseño de la tarjeta incluido</li>
+        <li>Sin permanencia</li>
+        <li>Pago anual: 12 meses por el precio de 10</li>
+      </ul>
+    </div>
+    <div class="om-calc om-calc-grande" data-calc data-calc-planes>
+      <div class="om-tabs om-tabs-linea" role="group" aria-label="Qué necesitas"><button type="button" data-calc-linea="fidelizacion" aria-pressed="true">Fidelización</button><button type="button" data-calc-linea="socios" aria-pressed="false">Socios</button></div>
+      <label class="om-calc-l" for="omN2" data-calc-pregunta>¿Cuántos clientes vuelven a tu negocio en 6 meses?</label>
+      <div class="om-calc-num"><output for="omN2" data-calc-num>300</output><span data-calc-unidad>clientes</span></div>
+      <input type="range" id="omN2" min="0" max="100" value="25" data-calc-rango>
+      <div class="om-escala" data-calc-escala aria-hidden="true"></div>
+      <div class="om-tabs" role="group" aria-label="Cómo quieres pagar"><button type="button" data-calc-pago="mes" aria-pressed="true">Mensual</button><button type="button" data-calc-pago="anio" aria-pressed="false">Anual, 2 meses gratis</button></div>
+      <div class="om-calc-res">
+        <p class="om-calc-plan" data-calc-plan>Semilla</p>
+        <p class="om-calc-precio"><b data-calc-precio>20 €</b><span data-calc-per>al mes + IVA</span></p>
+        <p data-calc-det></p>
+        <p class="om-calc-socio" data-calc-socio></p>
+        <a class="om-mas om-mas-claro" href="#planes" data-calc-ver>Ver el plan y lo que incluye</a>
+      </div>
+    </div>
   </div>
 </header>
-<section class="seccion" style="padding-top:56px" aria-label="Planes">
+<section class="om-sec om-papel om-activas" id="tarjeta-activa" aria-labelledby="tituloActivas">
+  <div class="env om-act-in">
+    <div>
+      <h2 id="tituloActivas">¿Qué es una tarjeta activa?</h2>
+      <p class="om-intro">La de un cliente que ha venido, o se ha dado de alta, en los últimos 6 meses. Los que pasaron una vez y no vuelven dejan de contar solos, sin que hagas nada. Si vuelven y les sellas, cuentan otra vez. Su tarjeta nunca se borra.</p>
+      <div class="om-act-ctl">
+        <button class="btn btn-primario" id="omMes" type="button">Pasa un mes</button>
+        <button class="btn btn-linea" id="omMesReinicio" type="button">Empezar de nuevo</button>
+      </div>
+      <p class="om-act-txt" id="omActTxt" aria-live="polite"></p>
+      <p class="om-nota">Es un ejemplo con clientes inventados para ver cómo funciona la cuenta.</p>
+    </div>
+    <div class="om-act-vista">
+      <div class="om-puntos" id="omPuntos" aria-hidden="true"></div>
+      <ul class="om-leyenda"><li><i class="si"></i>Cuenta en tu plan: ha venido en los últimos 6 meses</li><li><i class="vuelve"></i>Ha vuelto este mes: cuenta otra vez</li><li><i></i>Ya no cuenta, pero su tarjeta sigue en su móvil</li></ul>
+    </div>
+  </div>
+</section>
+<section class="seccion" id="planes" style="padding-top:72px" aria-label="Planes">
   <div class="env">
     <div class="elegir-precios">
       <nav class="lineas" aria-label="Qué necesitas">
@@ -61,7 +106,7 @@
   <p class="extra">Sellos, bono o puntos, tarjetas regalo y promociones</p>
   <a class="btn btn-linea" href="./#contacto">Empezar con Semilla</a>
 </article><article class="plan destacado" aria-labelledby="plan-Tallo">
-  <span class="sello-mas">El más elegido</span><h3 id="plan-Tallo">Tallo</h3>
+  <span class="sello-mas">Recomendado</span><h3 id="plan-Tallo">Tallo</h3>
   <p class="desc">Para negocios con clientela fija que crece.</p>
   <p class="cuota"><span data-mensual="49 €" data-anual="490 €">49 €</span><small data-mensual="al mes + IVA" data-anual="al año + IVA">al mes + IVA</small></p>
   <p class="equivale" data-mensual="" data-anual="Sale a 40,83 € al mes"></p>
@@ -109,7 +154,7 @@
   <p class="extra">Carnets con cuota, modo puerta, eventos y avisos a tus socios</p>
   <a class="btn btn-linea" href="./#contacto" aria-label="Empezar con Socios Base">Empezar</a>
 </article><article class="plan destacado" aria-labelledby="plan-SociosMedio">
-  <span class="sello-mas">El más elegido</span><h3 id="plan-SociosMedio">Socios</h3>
+  <span class="sello-mas">Recomendado</span><h3 id="plan-SociosMedio">Socios</h3>
   <p class="desc">Para gimnasios y clubes con cantera.</p>
   <p class="cuota"><span data-mensual="55 €" data-anual="550 €">55 €</span><small data-mensual="al mes + IVA" data-anual="al año + IVA">al mes + IVA</small></p>
   <p class="equivale" data-mensual="" data-anual="Sale a 45,83 € al mes"></p>

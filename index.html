@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f5f7f3">
+<meta name="theme-color" content="#13261d">
 <title>OnceMore: tarjetas de sellos, bonos, tarjetas regalo y carnets de socio en Apple Wallet y Google Wallet</title>
 <meta name="description" content="OnceMore pone tu tarjeta de sellos, tu bono, tu tarjeta regalo o tu carnet de socio en el móvil de tus clientes, en Apple Wallet y Google Wallet. Con tu marca, sin apps y sin cartón. Desde 20 € al mes.">
 <link rel="canonical" href="https://www.oncemore.es/">
@@ -30,8 +30,10 @@
 <link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/fuentes/fuentes.css">
 <link rel="stylesheet" href="web.css?v=9">
-<link rel="stylesheet" href="socios.css?v=1">
-<script src="web.js"></script>
+<link rel="stylesheet" href="socios.css?v=2">
+<link rel="stylesheet" href="portada.css?v=1">
+<script src="web.js?v=2"></script>
+<script src="portada.js?v=1" defer></script>
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -52,43 +54,41 @@
     </div>
   </nav>
 </header>
-<main id="contenido" tabindex="-1">
-<section class="heroe" aria-labelledby="tituloHeroe">
-  <div class="env rejilla">
-    <div>
-      <h1 id="tituloHeroe">Tus clientes, otra vez.</h1>
-      <p class="entrada">Tu tarjeta de sellos, tu bono, tus tarjetas regalo o tus carnets de socio, en el móvil de tus clientes. Con tu marca, en Apple Wallet y Google Wallet, sin apps y sin cartón.</p>
-      <div class="acciones">
-        <a class="btn btn-primario" href="#contacto">Pedir una demo</a>
-        <a class="btn btn-linea" href="funciones.html">Ver qué incluye</a>
-      </div>
-      <p class="garantia">Desde 20 € al mes + IVA. Sin permanencia y sin coste de alta.</p>
+<main id="contenido" tabindex="-1" class="om">
+<section class="om-heroe" aria-labelledby="tituloHeroe">
+  <div class="om-anillos" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="env om-heroe-in">
+    <div class="om-heroe-txt">
+      <h1 id="tituloHeroe">Tus clientes, <em>otra vez.</em></h1>
+      <p class="om-entrada">Tu tarjeta de sellos, tu bono, tus tarjetas regalo o tus carnets de socio, en el móvil de tus clientes. Con tu marca, en Apple Wallet y Google Wallet, sin apps y sin cartón.</p>
+      <div class="om-ctas"><a class="btn sx-btn-menta" href="#contacto">Pedir una demo</a><a class="btn btn-claro" href="funciones.html">Ver qué incluye</a></div>
+      <p class="om-letra">Desde 20 € al mes + IVA. Sin permanencia y sin coste de alta.</p>
     </div>
-    <div class="abanico" aria-label="Tres tarjetas reales de clientes de OnceMore" role="group">
-      <div class="pase p-isa">
-  <div class="cab-p"><img src="marca/ejemplos/isa-logo.png" alt="" width="477" height="75"><span class="der"><span class="k">Pedidos</span><span class="v">5/8</span></span></div>
-  <div class="franja"><img src="marca/ejemplos/isa-franja.jpg" alt="Tarjeta de El Rincón de Isa con estrellas como sellos" width="750" height="288"><div class="sellos" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div></div>
-  <div class="campos"><div><span class="k">Te quedan</span><span class="v">3 pedidos</span></div><div class="der"><span class="k">Premio</span><span class="v">Llavero gratis</span></div></div>
-</div>
-      <div class="pase p-ukemi">
-  <div class="cab-p"><img src="marca/ejemplos/ukemi-logo.png" alt="" width="278" height="150"><span class="der"><span class="k">Visitas</span><span class="v">7/10</span></span></div>
-  <div class="franja"><img src="marca/ejemplos/ukemi-franja.jpg" alt="Tarjeta de Salón UKEMI" width="750" height="288"></div>
-  <div class="campos"><div><span class="k">Te quedan</span><span class="v">3 visitas</span></div><div class="der"><span class="k">Premio</span><span class="v">Tratamiento gratis</span></div></div>
-</div>
-      <div class="pase p-leo">
-  <div class="cab-p"><img src="marca/ejemplos/leo-logo.png" alt="" width="448" height="73"><span class="der"><span class="k">Sesiones</span><span class="v">4/10</span></span></div>
-  <div class="franja"><img src="marca/ejemplos/leo-franja.jpg" alt="Tarjeta de bono de Leo Rivas" width="750" height="288"></div>
-  <div class="campos"><div><span class="k">Te quedan</span><span class="v">4 sesiones</span></div><div class="der"><span class="k">Bono</span><span class="v">10 sesiones</span></div></div>
-</div>
+    <div class="om-demo">
+      <div class="om-sectores" id="omSectores" role="group" aria-label="Elige tu tipo de negocio">
+        <button type="button" data-s="pelu" aria-pressed="true">Peluquería</button><button type="button" data-s="cafe" aria-pressed="false">Cafetería</button><button type="button" data-s="tienda" aria-pressed="false">Tienda</button><button type="button" data-s="gym" aria-pressed="false">Gimnasio</button>
+      </div>
+      <div class="om-escena">
+        <div class="sx-movil om-movil">
+          <span class="sx-isla" aria-hidden="true"></span>
+          <div class="sx-pantalla om-pantalla">
+            <p class="om-hora" aria-hidden="true"><small>miércoles, 14 de octubre</small>17:42</p>
+            <div class="om-noti" id="omNoti" role="status" aria-live="polite"></div>
+            <div class="om-tarjeta" id="omTarjeta"></div>
+          </div>
+        </div>
+        <button class="om-sellar" id="omSellar" type="button"><span id="omSellarTxt">Sellar</span></button>
+      </div>
+      <p class="om-pista">Pulsa el botón: así sellas desde tu panel y esto le llega a tu cliente.</p>
     </div>
   </div>
   <div class="env">
-    <div class="base"><ul>
-      <li>Funciona en iPhone y Android</li>
-      <li>Tus clientes no descargan ninguna app</li>
-      <li>Solo guardamos su nombre</li>
-      <li>Datos alojados en la Unión Europea</li>
-    </ul></div>
+    <ul class="om-hechos">
+      <li><b>iPhone y Android</b>en la cartera que ya traen</li>
+      <li><b>Ninguna app</b>para tus clientes</li>
+      <li><b>Solo su nombre</b>sin teléfono ni correo</li>
+      <li><b>Unión Europea</b>donde se guardan los datos</li>
+    </ul>
   </div>
 </section>
 
@@ -110,49 +110,80 @@
   </div>
 </section>
 
-<section class="seccion blanca" id="que-hacemos" aria-labelledby="tituloQue">
+<section class="om-sec om-papel" id="que-hacemos" aria-labelledby="tituloQue">
   <div class="env">
-    <div class="titular">
-      <h2 id="tituloQue">Una tarjeta en el móvil para cada forma de volver.</h2>
-      <p>Diseñamos la tarjeta con tu logo, tus colores y una foto de tu negocio. Tu cliente la guarda junto a las del banco y tú la gestionas desde un panel en tu móvil.</p>
+    <div class="om-cabeza">
+      <h2 id="tituloQue">Una tarjeta para cada forma de volver.</h2>
+      <p class="om-intro">Diseñamos la tarjeta con tu logo, tus colores y una foto de tu negocio. Tu cliente la guarda junto a las del banco y tú la gestionas desde un panel en tu móvil.</p>
     </div>
-    <div class="productos">
-      <article class="producto">
-        <h3>Tarjeta de sellos o bono</h3>
-        <p class="para">Peluquerías, cafeterías, tiendas, estética</p>
-        <p>Cada visita suma un sello hasta el premio, o descuenta una sesión del bono. Tu cliente siempre sabe cuánto le falta.</p>
-        <ul><li>Sellas escaneando su tarjeta, en un segundo</li><li>Le llega un aviso con lo que le queda</li><li>Hasta 2 promociones al mes en su móvil</li></ul>
-        <a class="mas" href="funciones.html#fidelidad">Cómo funciona la fidelidad</a>
-      </article>
-      <article class="producto">
-        <h3>Tarjetas regalo</h3>
-        <p class="para">Cualquier negocio que se pueda regalar</p>
-        <p>Vendes la tarjeta en tu caja y la creas en el panel con el importe y una dedicatoria. Al usarla, la escaneas y se descuenta del saldo.</p>
-        <ul><li>De 1 € a 1.000 €, gastadas en una o varias veces</li><li>Cada cobro queda registrado con quién lo hizo</li><li>Sin comisión y sin contar en tu plan</li></ul>
-        <a class="mas" href="funciones.html#regalo">Cómo funcionan las tarjetas regalo</a>
-      </article>
-      <article class="producto">
-        <h3>Carnets de socio</h3>
-        <p class="para">Gimnasios, academias, clubes y asociaciones</p>
-        <p>Cada socio lleva su carnet con su número, hasta cuándo tiene la cuota pagada y el próximo partido o evento, que se actualiza solo.</p>
-        <ul><li>Altas una a una o con una lista de Excel</li><li>Modo puerta con <a href="socios.html">OnceMore Socios</a>: verde, ámbar o rojo al escanear</li><li>Sigue funcionando sin cobertura</li></ul>
-        <a class="mas" href="funciones.html#socios">Cómo funcionan los carnets</a>
-      </article>
+    <div class="om-prod">
+      <div class="om-pestanas" role="tablist" aria-label="Tipos de tarjeta">
+        <button type="button" role="tab" id="omT0" aria-controls="omP0" aria-selected="true"><b>Tarjeta de sellos o bono</b><span>Peluquerías, cafeterías, tiendas, estética</span></button>
+        <button type="button" role="tab" id="omT1" aria-controls="omP1" aria-selected="false" tabindex="-1"><b>Tarjetas regalo</b><span>Cualquier negocio que se pueda regalar</span></button>
+        <button type="button" role="tab" id="omT2" aria-controls="omP2" aria-selected="false" tabindex="-1"><b>Carnets de socio</b><span>Gimnasios, academias, clubes y asociaciones</span></button>
+      </div>
+      <div class="om-paneles">
+        <div class="om-panel" role="tabpanel" id="omP0" aria-labelledby="omT0">
+          <div class="om-vista">
+            <div class="pase p-ukemi" style="--w:330px">
+              <div class="cab-p"><img src="marca/ejemplos/ukemi-logo.png" alt="" width="278" height="150"><span class="der"><span class="k">Visitas</span><span class="v">7/10</span></span></div>
+              <div class="franja"><img src="marca/ejemplos/ukemi-franja.jpg" alt="Tarjeta de sellos de Salón UKEMI, cliente de OnceMore" width="750" height="288"></div>
+              <div class="campos"><div><span class="k">Te quedan</span><span class="v">3 visitas</span></div><div class="der"><span class="k">Premio</span><span class="v">Tratamiento gratis</span></div></div>
+            </div>
+          </div>
+          <div class="om-panel-txt">
+            <p>Cada visita suma un sello hasta el premio, o descuenta una sesión del bono. Tu cliente siempre sabe cuánto le falta.</p>
+            <ul><li>Sellas escaneando su tarjeta, en un segundo</li><li>Le llega un aviso con lo que le queda</li><li>Hasta 2 promociones al mes en su móvil</li></ul>
+            <a class="om-mas" href="funciones.html#fidelidad">Cómo funciona la fidelidad</a>
+          </div>
+        </div>
+        <div class="om-panel" role="tabpanel" id="omP1" aria-labelledby="omT1" hidden>
+          <div class="om-vista">
+            <div class="om-regalo">
+              <div class="om-regalo-cab"><b>Tu negocio</b><span>Tarjeta regalo</span></div>
+              <p class="om-regalo-para">Para Marta, ¡feliz cumpleaños!</p>
+              <div class="om-regalo-saldo"><small>Saldo</small><output id="omSaldo">50,00 €</output></div>
+              <div class="om-regalo-barra"><i id="omSaldoBarra"></i></div>
+            </div>
+            <button class="btn btn-primario om-cobrar" id="omCobrar" type="button">Cobrar 12 €</button>
+            <ul class="om-movs" id="omMovs" aria-live="polite"><li><span>Tarjeta creada en caja</span><b>50,00 €</b></li></ul>
+          </div>
+          <div class="om-panel-txt">
+            <p>Vendes la tarjeta en tu caja y la creas en el panel con el importe y una dedicatoria. Al usarla, la escaneas y se descuenta del saldo.</p>
+            <ul><li>De 1 € a 1.000 €, gastadas en una o varias veces</li><li>Cada cobro queda registrado con quién lo hizo</li><li>Sin comisión y sin contar en tu plan</li></ul>
+            <a class="om-mas" href="funciones.html#regalo">Cómo funcionan las tarjetas regalo</a>
+          </div>
+        </div>
+        <div class="om-panel" role="tabpanel" id="omP2" aria-labelledby="omT2" hidden>
+          <div class="om-vista">
+            <div class="om-carnet-demo">
+              <div class="om-carnet" id="omCarnet"></div>
+              <div class="sx-res om-carnet-res" id="omCarnetRes" aria-live="polite"></div>
+            </div>
+            <button class="btn btn-primario om-cobrar" id="omEscanear" type="button">Escanear en la puerta</button>
+          </div>
+          <div class="om-panel-txt">
+            <p>Cada socio lleva su carnet con su número, hasta cuándo tiene la cuota pagada y el próximo partido o evento, que se actualiza solo.</p>
+            <ul><li>Altas una a una o con una lista de Excel</li><li>Modo puerta: verde, ámbar o rojo al escanear</li><li>Sigue funcionando sin cobertura</li></ul>
+            <a class="om-mas" href="socios.html">Conoce OnceMore Socios</a>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="seccion" id="como-funciona" aria-labelledby="tituloComo">
+<section class="om-sec om-blanco" id="como-funciona" aria-labelledby="tituloComo">
   <div class="env">
-    <div class="titular">
+    <div class="om-cabeza">
       <h2 id="tituloComo">En marcha en unos días.</h2>
-      <p>No hay que instalar nada en el local ni comprar lectores: basta con el móvil que ya usas.</p>
+      <p class="om-intro">No hay que instalar nada en el local ni comprar lectores: basta con el móvil que ya usas.</p>
     </div>
-    <ol class="pasos">
-      <li><h3>Diseñamos tu tarjeta</h3><p>Con tu logo, tus colores y una foto de tu negocio. Te damos el cartel con el QR para el mostrador.</p></li>
-      <li><h3>Tu cliente la guarda</h3><p>Escanea el QR, escribe su nombre y la añade a Apple Wallet o Google Wallet. Sin app ni contraseñas.</p></li>
-      <li><h3>La sellas en un segundo</h3><p>Desde el panel en tu móvil escaneas su tarjeta y pulsas Sellar. A él le llega el aviso al momento.</p></li>
-      <li><h3>Vuelve a por su premio</h3><p>Cuando la completa, canjeas el premio y la tarjeta empieza otra vez. Si tarda en volver, una promoción se lo recuerda.</p></li>
+    <ol class="om-pasos">
+      <li><span class="om-paso-n" aria-hidden="true">1</span><h3>Diseñamos tu tarjeta</h3><p>Con tu logo, tus colores y una foto de tu negocio. Te damos el cartel con el QR para el mostrador.</p></li>
+      <li><span class="om-paso-n" aria-hidden="true">2</span><h3>Tu cliente la guarda</h3><p>Escanea el QR, escribe su nombre y la añade a Apple Wallet o Google Wallet. Sin app ni contraseñas.</p></li>
+      <li><span class="om-paso-n" aria-hidden="true">3</span><h3>La sellas en un segundo</h3><p>Desde el panel en tu móvil escaneas su tarjeta y pulsas Sellar. A él le llega el aviso al momento.</p></li>
+      <li><span class="om-paso-n" aria-hidden="true">4</span><h3>Vuelve a por su premio</h3><p>Cuando la completa, canjeas el premio y la tarjeta empieza otra vez. Si tarda en volver, una promoción se lo recuerda.</p></li>
     </ol>
   </div>
 </section>
@@ -220,17 +251,25 @@
   </div>
 </section>
 
-<section class="seccion blanca" id="precio" aria-labelledby="tituloPrecio">
-  <div class="env">
-    <div class="titular">
+<section class="om-sec om-noche" id="precio" aria-labelledby="tituloPrecio">
+  <div class="env om-precio-in">
+    <div>
       <h2 id="tituloPrecio">Pagas por los clientes que vuelven.</h2>
+      <p class="om-intro">Cuentan tus tarjetas activas: las de los clientes que han venido en los últimos 6 meses. Los que no vuelven dejan de contar solos. El diseño de la tarjeta y el cartel del mostrador van incluidos. Sin permanencia.</p>
+      <a class="om-mas om-mas-claro" href="precios.html">Ver todos los planes y lo que incluyen</a>
     </div>
-    <div class="precio-resumen">
-      <div>
-        <p class="cifra">20 €<small>al mes + IVA</small></p>
-        <p>Cuatro planes según tus tarjetas activas: las de los clientes que han venido en los últimos 6 meses. El diseño de la tarjeta y el cartel del mostrador van incluidos. Sin permanencia.</p>
+    <div class="om-calc" data-calc data-calc-linea-fija="fidelizacion">
+      <label class="om-calc-l" for="omN1" data-calc-pregunta>¿Cuántos clientes vuelven a tu negocio en 6 meses?</label>
+      <div class="om-calc-num"><output for="omN1" data-calc-num>300</output><span data-calc-unidad>clientes</span></div>
+      <input type="range" id="omN1" min="0" max="100" value="25" data-calc-rango>
+      <div class="om-escala" data-calc-escala aria-hidden="true"></div>
+      <div class="om-tabs" role="group" aria-label="Cómo quieres pagar"><button type="button" data-calc-pago="mes" aria-pressed="true">Mensual</button><button type="button" data-calc-pago="anio" aria-pressed="false">Anual, 2 meses gratis</button></div>
+      <div class="om-calc-res">
+        <p class="om-calc-plan" data-calc-plan>Semilla</p>
+        <p class="om-calc-precio"><b data-calc-precio>20 €</b><span data-calc-per>al mes + IVA</span></p>
+        <p data-calc-det></p>
+        <p class="om-calc-socio" data-calc-socio></p>
       </div>
-      <a class="btn btn-linea" href="precios.html">Ver planes y precios</a>
     </div>
   </div>
 </section>
