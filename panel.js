@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "101";
+  const VERSION = "102";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -252,10 +252,10 @@
       const negocios = await cargarNegocios();
       if (!negocioListo(negocios)) return;
       const activoT = negocios.find((n) => n.id === negocioActivoId);
-      document.body.classList.toggle("modo-taquilla", !!(activoT && activoT.rol === "taquilla"));
-      if (activoT && activoT.rol === "taquilla") {
+      document.body.classList.toggle("modo-taquilla", !!(activoT && esPersonal(activoT.rol)));
+      if (activoT && esPersonal(activoT.rol)) {
         nombresNegocio = activoT.nombre;
-        $("negocio").textContent = nombresNegocio; $("rolBarra").textContent = "Puerta de";
+        $("negocio").textContent = nombresNegocio; $("rolBarra").textContent = activoT.rol === "camarero" ? "Barra de" : "Puerta de";
         $("cambiarNegocioNombre").textContent = nombresNegocio;
         $("cambiarNegocio").setAttribute("aria-label", `Cambiar de negocio (ahora: ${nombresNegocio})`);
         verVista("taquilla");
@@ -613,7 +613,7 @@
     try {
       const filas = await leer("miembros?select=rol,negocio:negocios(nombre,linea)");
       const nombres = filas.filter((f) => f.negocio).map((f) => `${nombreRol(f.rol, f.negocio)} de ${f.negocio.nombre}`)
-        .concat(todosNegocios.filter((n) => n.rol === "taquilla").map((n) => `Taquilla de ${n.nombre}`));
+        .concat(todosNegocios.filter((n) => esPersonal(n.rol)).map((n) => `${n.rol === "camarero" ? "Camarero" : "Taquilla"} de ${n.nombre}`));
       $("cuentaRol").textContent = nombres.join(" · ") || "Sin negocio asignado";
     } catch { $("cuentaRol").textContent = "—"; }
     pintarEquipoTaquilla();
@@ -625,7 +625,10 @@
     ya_en_equipo: "Esa persona ya está en el equipo del club.",
     limite_taquilla: "Ya tienes 10 personas en la taquilla. Quita a alguien o anula una invitación para invitar a otra.",
     plan_sin_puerta: "La taquilla viene con el modo puerta de los planes de OnceMore Socios.",
-    solo_clubes: "Los partidos, la taquilla y las entradas son de los clubes: tu negocio está como gimnasio.",
+    solo_clubes: "Los partidos y las entradas de partido son de los clubes (y la taquilla, de clubes y de eventos y ocio).",
+    tipo_no_encontrado: "Ese tipo de pase ya no existe. Recarga la página.",
+    demasiados_tipos: "Ya tienes 100 tipos de pase. Quita alguno que ya no vendas.",
+    sin_copas: "No le quedan copas suficientes.",
     limite_correo: "Se han enviado demasiados correos seguidos. Prueba dentro de unos minutos.",
   };
   async function pintarEquipoTaquilla() {
@@ -650,16 +653,18 @@
       li.append(Object.assign(document.createElement("b"), { textContent: titulo }), Object.assign(document.createElement("span"), { textContent: detalle }), b);
       ul.appendChild(li);
     };
+    const ocio = esOcio(n), rolTxt = (r) => (ocio ? (r === "camarero" ? "Camarero · " : "Taquilla · ") : "");
+    $("tituloEquipoTaquilla").textContent = ocio ? "Personal" : "Taquilla";
     for (const m of d.miembros) {
-      fila(m.email, m.ultimo_acceso ? `Último acceso el ${diaCorto(m.ultimo_acceso)}` : "Todavía no ha entrado", "Quitar", async () => {
-        if (!confirm(`¿Quitar a ${m.email} de la taquilla? Dejará de poder abrir la puerta al momento.`)) throw new Error("cancelado");
+      fila(m.email, rolTxt(m.rol) + (m.ultimo_acceso ? `Último acceso el ${diaCorto(m.ultimo_acceso)}` : "Todavía no ha entrado"), "Quitar", async () => {
+        if (!confirm(`¿Quitar a ${m.email} ${ocio ? "del personal" : "de la taquilla"}? Dejará de poder ${m.rol === "camarero" ? "usar la barra" : "abrir la puerta"} al momento.`)) throw new Error("cancelado");
         await rpcDatos("quitar_taquilla", { p_negocio: n.id, p_user: m.user_id });
       });
     }
     for (const i of d.invitaciones) {
-      fila(i.email, `Invitación enviada · caduca el ${diaCorto(i.expira_en)}`, "Anular", () => rpcDatos("anular_invitacion_taquilla", { p_negocio: n.id, p_id: i.id }));
+      fila(i.email, `${rolTxt(i.rol)}Invitación enviada · caduca el ${diaCorto(i.expira_en)}`, "Anular", () => rpcDatos("anular_invitacion_taquilla", { p_negocio: n.id, p_id: i.id }));
     }
-    if (!ul.children.length) ul.append(Object.assign(document.createElement("li"), { className: "vacio", textContent: "Todavía no hay nadie en la taquilla." }));
+    if (!ul.children.length) ul.append(Object.assign(document.createElement("li"), { className: "vacio", textContent: ocio ? "Todavía no has invitado a nadie." : "Todavía no hay nadie en la taquilla." }));
     const usados = d.miembros.length + d.invitaciones.length;
     $("taqCuenta").textContent = `${usados} de ${d.limite}`;
     $("taqInvitar").disabled = usados >= d.limite;
@@ -672,7 +677,7 @@
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { m.className = "msg error"; m.textContent = ERRORES_TAQUILLA.email_no_valido; $("taqEmail").focus(); return; }
     $("taqInvitar").disabled = true; m.textContent = "Enviando la invitación…";
     try {
-      const [inv] = await rpcDatos("invitar_taquilla", { p_negocio: n.id, p_email: email });
+      const [inv] = await rpcDatos("invitar_taquilla", { p_negocio: n.id, p_email: email, p_rol: esOcio(n) ? $("taqRol").value : "taquilla" });
       const r = await fetch(`${SUPABASE_URL}/functions/v1/invitar`, { method: "POST", headers: { ...cabeceras(), "content-type": "application/json" }, body: JSON.stringify({ token: inv.token }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -693,6 +698,16 @@
     $("taqDia").textContent = masUno(diaMadridLargo(new Date().toISOString()));
     if (!planConPuerta(n)) { ev.textContent = ""; cifra.textContent = MSG_PLAN_PUERTA; $("taqAbrir").disabled = true; return; }
     $("taqAbrir").disabled = false;
+    const camarero = n.rol === "camarero", ocio = esOcio(n);
+    $("tituloTaquillaHoy").textContent = camarero ? "Hoy en la barra" : "Hoy en la puerta";
+    $("taqAbrir").lastChild.textContent = camarero ? " Abrir la barra" : " Abrir la puerta";
+    $("taqAyudaPuerta").textContent = camarero ? "Escanea el pase de cada cliente: verás cuántas copas le quedan y las descuentas al servir. La barra necesita conexión."
+      : ocio ? "Escanea el pase de cada cliente al entrar. Si se va la cobertura, la puerta sigue funcionando con la lista guardada y sube las entradas sola cuando vuelve."
+      : "Escanea el carnet de cada socio. Si se va la cobertura, la puerta sigue funcionando con la lista guardada y sube las entradas sola cuando vuelve.";
+    $("taqAyudaCuenta").textContent = camarero ? "Tu cuenta es de camarero: solo sirve copas en la barra. Para recargar copas o cualquier otra cosa, habla con el encargado."
+      : ocio ? "Tu cuenta es de taquilla: solo valida los pases en la puerta. Para cualquier otra cosa, habla con el encargado."
+      : "Tu cuenta es de taquilla: da acceso a la puerta y, si el club tiene entradas, a vender en la taquilla. Para cualquier otra cosa, habla con el club.";
+    if (camarero) { $("taqEvento").textContent = ""; cifra.textContent = ""; return; }
     cargarTaquilla(n, "taquilla");
     try {
       const [eventos, res] = await Promise.all([rpcDatos("eventos_negocio", { p_negocio: n.id }), rpcDatos("resumen_puerta", { p_negocio: n.id })]);
@@ -704,7 +719,7 @@
         const esHoy = diaMadrid(new Date(e.empieza_en)) === hoy;
         ev.append(Object.assign(document.createElement("b"), { textContent: e.nombre }),
           Object.assign(document.createElement("span"), { textContent: `${e.en_curso ? "En curso" : esHoy ? "Hoy" : masUno(diaMadridLargo(e.empieza_en))} · ${horaMadrid(e.empieza_en)}${e.lugar ? ` · ${e.lugar}` : ""}` }));
-      } else ev.append(Object.assign(document.createElement("span"), { textContent: "No hay ningún partido programado. La puerta registra las entradas del día." }));
+      } else ev.append(Object.assign(document.createElement("span"), { textContent: ocio ? "La puerta registra las entradas de cada día." : "No hay ningún partido programado. La puerta registra las entradas del día." }));
       cifra.textContent = "";
       const conEnt = Number(res.con_entrada) || 0;
       cifra.append(Object.assign(document.createElement("b"), { textContent: fmtNum(res.entradas) }), `${Number(res.entradas) === 1 ? "socio ha entrado" : "socios han entrado"} hoy${conEnt ? ` y ${fmtNum(conEnt)} con entrada del partido` : ""}`);
@@ -1067,8 +1082,8 @@
       const previo = porId.get(f.negocio.id);
       porId.set(f.negocio.id, Object.assign({}, f.negocio, { rol: previo && previo.rol === "dueno" ? "dueno" : f.rol }));
     }
-    if (filas.some((f) => f.rol === "taquilla" && !f.negocio)) {
-      for (const n of await rpc("mis_puertas")) if (!porId.has(n.id)) porId.set(n.id, Object.assign({}, n, { rol: "taquilla" }));
+    if (filas.some((f) => esPersonal(f.rol) && !f.negocio)) {
+      for (const n of await rpc("mis_puertas")) if (!porId.has(n.id)) porId.set(n.id, Object.assign({}, n, { rol: n.rol || "taquilla" }));
     }
     todosNegocios = Array.from(porId.values()).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
     $("cambiarNegocio").hidden = todosNegocios.length < 2;
@@ -1076,9 +1091,12 @@
     return todosNegocios;
   }
   // En un club de OnceMore Socios quien lo lleva es «Administrador» (suele ser un directivo); en fidelización, «Dueño»
-  const nombreRol = (r, n) => (r === "dueno" ? (n && lineaDe(n) === "socios" ? "Administrador" : "Dueño") : r === "taquilla" ? "Taquilla" : "Trabajador");
+  const nombreRol = (r, n) => (r === "dueno" ? (n && lineaDe(n) === "socios" ? "Administrador" : "Dueño") : r === "taquilla" ? "Taquilla" : r === "camarero" ? "Camarero" : "Trabajador");
+  // Personal sin acceso a los datos: taquilla (puerta) y, en eventos y ocio, camarero (barra)
+  function esPersonal(r) { return r === "taquilla" || r === "camarero"; }
+  const rolEn = (id) => (todosNegocios.find((x) => x.id === id) || {}).rol || null;
   // ¿El negocio con el que trabaja es uno en el que solo lleva la taquilla?
-  const esTaquilla = () => { const n = todosNegocios.find((x) => x.id === negocioActivoId); return !!(n && n.rol === "taquilla"); };
+  const esTaquilla = () => { const n = todosNegocios.find((x) => x.id === negocioActivoId); return !!(n && esPersonal(n.rol)); };
   function fijarActivo(id) {
     if (id !== negocioActivoId) haySocios = false;   // el botón de la puerta se vuelve a comprobar para este negocio
     negocioActivoId = id;
@@ -1184,17 +1202,37 @@
   // OnceMore Socios para gimnasios: cuotas y puerta, sin partidos, taquilla ni entradas (lo que es solo de club lleva .solo-club)
   const esGimnasio = (n) => esClubSocios(n) && n.tipo_negocio === "gimnasio";
   const entraVariasVeces = (n) => !!n && (!!n.puerta_varias_entradas || esGimnasio(n));
+  // Eventos y ocio (discotecas, ferias): pases con días y copas que se descuentan en la barra
+  const esOcio = (n) => esClubSocios(n) && n.tipo_negocio === "ocio";
+  const esPase = (t) => !!t && t.clase === "socio" && t.copas != null;
+  const textoCopas = (c) => `${fmtNum(c)} ${Number(c) === 1 ? "copa" : "copas"}`;
+  const diaMesES = (d, año) => new Date(`${d}T12:00:00Z`).toLocaleDateString("es-ES", { day: "numeric", month: "short", ...(año ? { year: "numeric" } : {}), timeZone: "UTC" }).replace(".", "");
+  function diasPaseES(desde, hasta) {
+    const a = desde || hasta || "", b = hasta || a;
+    if (!a) return "";
+    if (a === b) return diaMesES(a, true);
+    if (a.slice(0, 7) === b.slice(0, 7)) return `del ${Number(a.slice(8))} al ${diaMesES(b, true)}`;
+    return `del ${diaMesES(a)} al ${diaMesES(b, true)}`;
+  }
   function aplicarLinea() {
     const activo = todosNegocios.find((n) => n.id === negocioActivoId) || misNegocios[0];
     const club = esClubSocios(activo), f = funcionesDe(activo), dueno = misNegocios.length > 0;
-    const gym = esGimnasio(activo);
-    document.body.classList.toggle("es-gimnasio", gym);
+    const ocio = esOcio(activo), gym = esGimnasio(activo) || ocio;
+    document.body.classList.toggle("es-gimnasio", esGimnasio(activo));
+    document.body.classList.toggle("es-ocio", ocio);
     $("tabSociosTexto").textContent = gym ? "Entradas" : "Eventos";
-    $("tituloSocios").textContent = gym ? "Entradas en la puerta" : "Partidos y eventos";
+    $("tituloSocios").textContent = ocio ? "Entradas y copas" : gym ? "Entradas en la puerta" : "Partidos y eventos";
+    $("tituloGestion").textContent = ocio ? "Dar pases" : "Dar de alta socios";
+    $("tabSocioAlta").textContent = ocio ? "Un pase" : "Un socio";
+    $("crearSocio").textContent = ocio ? "Dar el pase" : "Dar de alta al socio";
+    $("sNombre").placeholder = ocio ? "Nombre del cliente" : "Nombre del socio";
+    $("btnAltaSocioTexto").textContent = ocio ? "Dar pases" : "Dar de alta socios";
+    $("sCorreo").placeholder = ocio ? "Le enviamos el pase aquí" : "Le enviamos el carnet aquí";
+    $("socioListaTitulo").textContent = ocio ? "Últimos pases" : "Últimas altas";
     $("resCerrar").textContent = gym ? "← Volver" : "← Volver a los eventos";
     $("lModalidad").placeholder = gym ? "Cuota mensual" : "Abono temporada";
     const soloSocios = club && !f.includes("fidelidad") && !f.includes("regalos");
-    $("navClientes").textContent = club && !f.includes("fidelidad") ? "Socios" : "Clientes";
+    $("navClientes").textContent = ocio ? "Pases" : club && !f.includes("fidelidad") ? "Socios" : "Clientes";
     $("navTarjeta").textContent = !club ? "Tarjeta" : gym ? (soloSocios ? "Entradas" : "Gimnasio") : soloSocios ? "Eventos" : "Club";
     $("navTarjetaIcono").innerHTML = !club ? ICONO_TARJETA : gym ? ICONO_PUERTA : ICONO_EVENTOS;
     iconosTrazables();
@@ -1203,6 +1241,7 @@
     $("secciones").querySelector('[data-vista="inicio"]').hidden = !(club && dueno);
     // «Entradas»: solo el administrador de un club con un plan que las incluye (Socios, Plus, Pro o la prueba)
     $("navEntradas").hidden = !(club && !gym && dueno && planConEntradas(activo));
+    if (ocio && subSocioActual === "lista") subSocioActual = "alta";
     if (vistaActual === "entradas" && $("navEntradas").hidden) verVista("tarjeta");
     $("btnAltaSocio").hidden = !(dueno && f.includes("socios"));
     if (!dueno || !f.includes("socios")) { cerrarGestion(); $("avisoEnvio").hidden = true; }
@@ -1250,11 +1289,24 @@
       if (nota) c.append(Object.assign(document.createElement("small"), { textContent: nota }));
       cif.appendChild(c);
     };
-    cifra("Socios", d.socios, "con carnet");
-    cifra("Al día", d.al_dia, d.socios ? `${pct(d.al_dia, d.socios)} % de tus socios` : "");
-    cifra("Cuota vencida", d.vencidos, d.vencidos ? "sin renovar" : "ninguno", d.vencidos ? "ojo" : "");
-    cifra("Vencen este mes", d.vencen_mes, `hasta el ${fin.getUTCDate()} de ${new Intl.DateTimeFormat("es-ES", { month: "long", timeZone: "UTC" }).format(fin)}`);
-    cifra("Altas este mes", d.altas_mes, "socios nuevos");
+    const ocio = esOcio(n);
+    cifra(ocio ? "Pases" : "Socios", d.socios, ocio ? "dados" : "con carnet");
+    cifra(ocio ? "En vigor" : "Al día", d.al_dia, d.socios ? `${pct(d.al_dia, d.socios)} % de ${ocio ? "los pases" : "tus socios"}` : "");
+    cifra(ocio ? "Terminados" : "Cuota vencida", d.vencidos, ocio ? "ya pasaron sus días" : d.vencidos ? "sin renovar" : "ninguno", d.vencidos && !ocio ? "ojo" : "");
+    cifra(ocio ? "Terminan este mes" : "Vencen este mes", d.vencen_mes, `hasta el ${fin.getUTCDate()} de ${new Intl.DateTimeFormat("es-ES", { month: "long", timeZone: "UTC" }).format(fin)}`);
+    cifra(ocio ? "Pases este mes" : "Altas este mes", d.altas_mes, ocio ? "dados este mes" : "socios nuevos");
+    if (ocio) {
+      // Hoy en la puerta y en las barras
+      try {
+        const o = await rpcDatos("resumen_ocio", { p_negocio: n.id });
+        if ((negocioPromo() || {}).id !== n.id || vistaActual !== "inicio") return;
+        const porBarra = (k) => (o.barras || []).filter((b) => b[k] > 0).map((b) => `${b.barra}: ${fmtNum(b[k])}`).join(" · ");
+        cifra("Pueden entrar hoy", o.pases_validos, "pases válidos hoy");
+        cifra("Entradas hoy", o.entradas, "escaneadas en la puerta");
+        cifra("Copas servidas hoy", o.servidas, porBarra("servidas") || "ninguna todavía");
+        cifra("Copas recargadas hoy", o.recargadas, porBarra("recargadas") || "ninguna todavía");
+      } catch { /* el resumen de hoy es un extra: si falla, se ve el resto */ }
+    }
     const alDia = cif.children[1]; if (alDia && d.socios) { alDia.classList.add("anillo"); alDia.style.setProperty("--p", pct(d.al_dia, d.socios)); }
     contarCifras(cif);
     // Próximo evento
@@ -1529,9 +1581,9 @@
     const caja = $("qrRegalo"); caja.innerHTML = qr.createImgTag(6, 0);
     const expira = new Date(d.expira_en).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
     if (d.socio) {
-      caja.querySelector("img").alt = "Código QR para guardar el carnet de socio";
-      $("tituloCapaRegalo").textContent = nueva ? "Carnet de socio listo" : "Enviar el carnet";
-      $("textoRegalo").textContent = `${d.para}, socio nº ${numSocio(d.numero_socio)}. Que lo escanee con su móvil o envíale el enlace para guardarlo en Apple Wallet o Google Wallet.`;
+      caja.querySelector("img").alt = d.pase ? "Código QR para guardar el pase" : "Código QR para guardar el carnet de socio";
+      $("tituloCapaRegalo").textContent = d.pase ? (nueva ? "Pase listo" : "Enviar el pase") : nueva ? "Carnet de socio listo" : "Enviar el carnet";
+      $("textoRegalo").textContent = `${d.para}, ${d.pase ? "pase" : "socio"} nº ${numSocio(d.numero_socio)}. Que lo escanee con su móvil o envíale el enlace para guardarlo en Apple Wallet o Google Wallet.`;
       $("caducaEnlace").textContent = `El enlace vale hasta el ${expira}. Sirve para un solo móvil: en cuanto lo guarde, deja de funcionar. Si creas otro desde su ficha, este deja de valer.`;
     } else {
       caja.querySelector("img").alt = "Código QR para guardar la tarjeta regalo";
@@ -1585,9 +1637,94 @@
       }
     } catch { $("socioLista").hidden = true; }
   }
+  // ── Eventos y ocio: tipos de pase (nombre, días, copas y si se entra una vez por día) ──
+  let editandoTipoPase = null;
+  function limpiarTipoPase() {
+    editandoTipoPase = null; $("tpNombre").value = ""; $("tpCopas").value = "0"; $("tpEntrada").value = "dia";
+    $("tpGuardar").textContent = "Crear tipo de pase"; $("tpCancelar").hidden = true;
+  }
+  async function pintarTiposPase() {
+    const n = negocioPromo(); if (!n || !esOcio(n)) return;
+    const ul = $("tiposPaseUl"), sel = $("sTipoPase");
+    let tipos;
+    try { tipos = (await rpcDatos("tipos_pase", { p_negocio: n.id })) || []; }
+    catch (e) { $("msgTipoPase").className = "msg ancho error"; $("msgTipoPase").textContent = MENSAJES[e.message] || "No se pudieron cargar los tipos de pase: " + e.message; return; }
+    if ((negocioPromo() || {}).id !== n.id) return;
+    const previo = sel.value; ul.textContent = ""; sel.textContent = "";
+    if (!tipos.length) sel.append(new Option("Primero crea un tipo de pase", ""));
+    const hoy = hoyLocal();
+    for (const p of tipos) {
+      const resumen = `${diasPaseES(p.desde, p.hasta)} · ${textoCopas(p.copas)} · ${p.una_por_dia ? "una entrada por día" : "entra y sale"}`;
+      if (p.hasta >= hoy) sel.append(new Option(`${p.nombre} (${resumen})`, String(p.id)));
+      const li = document.createElement("li");
+      li.append(Object.assign(document.createElement("span"), { className: "nom", textContent: p.nombre }),
+        Object.assign(document.createElement("span"), { className: "sub", textContent: `${resumen}${p.hasta < hoy ? " · ya terminó" : ""} · ${fmtNum(p.emitidos)} dados` }));
+      const cambiar = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: "Cambiar" });
+      cambiar.onclick = () => {
+        editandoTipoPase = p.id; $("tpNombre").value = p.nombre; $("tpDesde").value = p.desde; $("tpHasta").value = p.hasta;
+        $("tpCopas").value = String(p.copas); $("tpEntrada").value = p.una_por_dia ? "dia" : "libre";
+        $("tpGuardar").textContent = `Guardar «${p.nombre}»`; $("tpCancelar").hidden = false; $("msgTipoPase").textContent = ""; $("tpNombre").focus();
+      };
+      const quitar = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: "Quitar" });
+      quitar.onclick = async () => {
+        if (!confirm(`¿Quitar el tipo «${p.nombre}»?\n\nNo podrás dar más pases de este tipo. Los que ya has dado siguen valiendo igual.`)) return;
+        try { await rpcDatos("archivar_tipo_pase", { p_negocio: n.id, p_id: p.id }); if (editandoTipoPase === p.id) limpiarTipoPase(); pintarTiposPase(); }
+        catch (e) { aviso(MENSAJES[e.message] || "No se pudo quitar: " + e.message, "error"); }
+      };
+      li.append(cambiar, quitar); ul.appendChild(li);
+    }
+    if (!sel.options.length) sel.append(new Option("No hay pases a la venta: crea un tipo nuevo", ""));
+    if (previo && [...sel.options].some((o) => o.value === previo)) sel.value = previo;
+  }
+  $("tpCancelar").addEventListener("click", () => { limpiarTipoPase(); $("msgTipoPase").textContent = ""; });
+  $("formTipoPase").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const n = negocioPromo(), m = $("msgTipoPase"); if (!n) return;
+    const nombre = $("tpNombre").value.trim().replace(/\s+/g, " "), desde = $("tpDesde").value, hasta = $("tpHasta").value, copas = Number($("tpCopas").value);
+    m.className = "msg ancho error";
+    if (!nombre) { m.textContent = "Ponle un nombre al pase (por ejemplo «Abono feria»)."; $("tpNombre").focus(); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(desde) || !/^\d{4}-\d{2}-\d{2}$/.test(hasta)) { m.textContent = "Elige el primer y el último día del pase."; $("tpDesde").focus(); return; }
+    if (hasta < desde) { m.textContent = "El último día no puede ser antes que el primero."; $("tpHasta").focus(); return; }
+    if (hasta < hoyLocal()) { m.textContent = "Ese pase ya habría terminado: elige días a partir de hoy."; $("tpHasta").focus(); return; }
+    if (!Number.isInteger(copas) || copas < 0 || copas > 999) { m.textContent = "Las copas tienen que ser un número entre 0 y 999."; $("tpCopas").focus(); return; }
+    $("tpGuardar").disabled = true; m.className = "msg ancho"; m.textContent = "Guardando…";
+    try {
+      const id = await rpcDatos("guardar_tipo_pase", { p_negocio: n.id, p_id: editandoTipoPase, p_nombre: nombre, p_desde: desde, p_hasta: hasta, p_copas: copas, p_una_por_dia: $("tpEntrada").value === "dia" });
+      const nuevo = !editandoTipoPase; limpiarTipoPase();
+      m.className = "msg ancho ok"; m.textContent = nuevo ? `Listo: «${nombre}». Ya puedes darlo abajo.` : `«${nombre}» guardado. Los pases que ya diste no cambian.`;
+      await pintarTiposPase(); if (nuevo && id != null) $("sTipoPase").value = String(id);
+    } catch (e) {
+      m.className = "msg ancho error";
+      m.textContent = e.message === "fecha_no_valida" ? "Revisa los días: el pase puede durar como mucho un año y no puede haber terminado." : MENSAJES[e.message] || "No se pudo guardar: " + e.message;
+    } finally { $("tpGuardar").disabled = false; }
+  });
+  async function darPase(n) {
+    const m = $("msgSocio"), tipo = Number($("sTipoPase").value);
+    const nombre = $("sNombre").value.trim().replace(/\s+/g, " "), correo = $("sCorreo").value.trim().toLowerCase();
+    m.className = "msg ancho error";
+    if (!tipo) { m.textContent = "Elige el tipo de pase (o crea uno arriba)."; $("sTipoPase").focus(); return; }
+    if (nombre.length < 2) { m.textContent = MENSAJES.falta_nombre; $("sNombre").focus(); return; }
+    if (correo && !RE_CORREO.test(correo)) { m.textContent = TEXTO_SOCIOS.correo_no_valido; $("sCorreo").focus(); return; }
+    $("crearSocio").disabled = true; m.className = "msg ancho"; m.textContent = "Preparando el pase…";
+    try {
+      const d = await llamarFuncion("socio", { accion: "emitir_pase", negocio_id: n.id, tipo_id: tipo, nombre, correo: correo || null });
+      const tipoTxt = ($("sTipoPase").selectedOptions[0] || {}).textContent || "";
+      m.className = "msg ancho ok"; m.textContent = `${nombre} tiene el pase nº ${numSocio(d.numero_socio)}: ${tipoTxt}.${d.correo ? ` Le enviamos el pase a ${correo}.` : ""}`;
+      $("sNombre").value = ""; $("sCorreo").value = "";
+      if (d.correo) enviarCorreos(n); else await mostrarEnlaceRegalo({ ...d, socio: true, pase: true, para: nombre, negocio: n.nombre }, true);
+      pintarSocios(); pintarTiposPase();
+      haySocios = true; $("btnPuerta").hidden = false;
+      if (modoLista === "socios") pintar();
+    } catch (e) {
+      m.className = "msg ancho error";
+      m.textContent = e.message === "suscripcion_inactiva" ? "No se pueden dar pases con un pago pendiente o la suscripción pausada. Revisa «Plan y pagos»."
+        : e.message === "fecha_no_valida" ? "Ese tipo de pase ya ha terminado." : TEXTO_SOCIOS[e.message] || MENSAJES[e.message] || "No se pudo dar el pase: " + e.message;
+    } finally { $("crearSocio").disabled = false; }
+  }
   $("formSocio").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const n = negocioPromo(), m = $("msgSocio"); if (!n) return;
+    if (esOcio(n)) return darPase(n);
     const nombre = $("sNombre").value.trim().replace(/\s+/g, " "), modalidad = $("sModalidad").value.trim().replace(/\s+/g, " "), zona = $("sZona").value.trim().replace(/\s+/g, " ");
     const cuota = leerCuota("sMeses", "sHasta"), correo = $("sCorreo").value.trim().toLowerCase();
     m.className = "msg ancho error";
@@ -1691,7 +1828,7 @@
       $(b.getAttribute("aria-controls")).hidden = !si;
       if (si && foco) b.focus();
     }
-    if (sub === "alta") pintarSocios();
+    if (sub === "alta") { pintarSocios(); pintarTiposPase(); }
   }
   pestanasSocio().forEach((b, i, todas) => {
     b.addEventListener("click", () => { if (b.dataset.sub !== subSocioActual) verSubSocio(b.dataset.sub); });
@@ -3043,7 +3180,8 @@
   const MSG_PAGO = "Hay un pago de OnceMore pendiente: no se pueden registrar entradas. Revisa «Plan y pagos».";
   const MSG_PLAN_PUERTA = "El modo puerta viene en los planes de OnceMore Socios. El dueño del negocio puede cambiarse en «Plan y pagos».";
   const mensajeReposo = (yo) => yo.sinPlan ? MSG_PLAN_PUERTA : yo.sinSesion ? MSG_SESION : yo.pagoPendiente ? MSG_PAGO : yo.avisoLista ? yo.avisoLista
-    : yo.lista.size ? (yo.entradas && yo.entradas.size ? "Apunta al QR del carnet o de la entrada" : "Apunta al QR del carnet") : "Descargando la lista de socios…";
+    : yo.modoBarra ? "Apunta al QR del pase para ver sus copas"
+    : yo.lista.size ? (yo.entradas && yo.entradas.size ? "Apunta al QR del carnet o de la entrada" : yo.negocio && esOcio(yo.negocio) ? "Apunta al QR del pase" : "Apunta al QR del carnet") : "Descargando la lista de socios…";
 
   // Cuenta las entradas de hoy de la lista y añade las que están en la cola sin subir
   function prepararLista(mapa) {
@@ -3105,13 +3243,13 @@
       if (proximos) yo.proximo = proximos.find((e) => !e.en_curso && Date.parse(e.empieza_en) > Date.now()) || null;
       const mapa = new Map();
       // La lista ya trae solo las entradas del periodo actual (del evento en curso o del día sin evento)
-      for (const f of filas) mapa.set(f.serie, { nombre: f.nombre, numero: f.numero_socio, caduca: f.caduca_en, zona: f.zona || null, entrada: f.entrada_hoy || null, ev: f.entrada_hoy ? (yo.evento ? yo.evento.id : null) : undefined });
+      for (const f of filas) mapa.set(f.serie, { nombre: f.nombre, numero: f.numero_socio, caduca: f.caduca_en, zona: f.zona || null, desde: f.valido_desde || null, libre: f.una_por_dia === false, entrada: f.entrada_hoy || null, ev: f.entrada_hoy ? (yo.evento ? yo.evento.id : null) : undefined });
       yo.enLinea = true; yo.sinSesion = false; yo.pagoPendiente = false; yo.avisoLista = null;
       const filasEnt = (entradas || []).map((e) => [e.codigo, e.tipo, e.zona, e.numero, e.usado_en]);
       yo.entradas = mapaEntradas(filasEnt); yo.entradasEvento = yo.evento ? yo.evento.id : null;
       prepararLista(mapa);
       // Copia sin nombres por si el móvil recarga la página sin cobertura
-      const copia = []; mapa.forEach((s, serie) => { copia.push([serie, s.numero, s.caduca, s.zona || null]); });
+      const copia = []; mapa.forEach((s, serie) => { copia.push([serie, s.numero, s.caduca, s.zona || null, s.desde || null, s.libre ? 1 : 0]); });
       guardarLocal(CLAVE_PUERTA_LISTA, { usuario: usuarioActual(), negocio: yo.negocio.id, dia: diaMadrid(), evento: yo.evento, proximo: yo.proximo || null, socios: copia, entradas: filasEnt, zonas: yo.zonas });
       const ev = eventoActivo();
       const conEnt = yo.entradas.size ? ` y ${fmtNum(yo.entradas.size)} entrada${yo.entradas.size === 1 ? "" : "s"} del partido` : "";
@@ -3127,7 +3265,7 @@
         // Sin red: se usa la copia guardada (sin nombres) si es de este usuario, este negocio y de hoy o ayer
         const c = leerLocal(CLAVE_PUERTA_LISTA, null);
         if (c && c.usuario === usuarioActual() && c.negocio === yo.negocio.id && Array.isArray(c.socios)) {
-          const mapa = new Map(); c.socios.forEach((x) => mapa.set(x[0], { nombre: "", numero: x[1], caduca: x[2], zona: x[3] || null, entrada: null }));
+          const mapa = new Map(); c.socios.forEach((x) => mapa.set(x[0], { nombre: "", numero: x[1], caduca: x[2], zona: x[3] || null, desde: x[4] || null, libre: x[5] === 1, entrada: null }));
           if (c.evento && c.evento.id && c.evento.desde && c.evento.hasta) yo.evento = c.evento;
           if (c.proximo && c.proximo.empieza_en) yo.proximo = c.proximo;
           if (Array.isArray(c.entradas) && yo.evento) { yo.entradas = mapaEntradas(c.entradas); yo.entradasEvento = yo.evento.id; }
@@ -3220,13 +3358,17 @@
     textoPuerta(mensajeReposo(puerta));
   }
 
-  const datoSocio = (numero, modalidad) => [numero ? `Socio nº ${numSocio(numero)}` : "", modalidad || ""].filter(Boolean).join(" · ");
+  const datoSocio = (numero, modalidad) => [numero ? `${puerta && esOcio(puerta.negocio) ? "Pase" : "Socio"} nº ${numSocio(numero)}` : "", modalidad || ""].filter(Boolean).join(" · ");
   function pintarRespuestaPuerta(d, sinRed) {
     const nom = d.nombre || "";
     switch (d.resultado) {
       case "ok": return mostrarResultadoPuerta("ok", "Adelante", nom, datoSocio(d.numero_socio, d.modalidad) + (sinRed ? " · sin conexión, se subirá luego" : ""));
       case "ya_entro": return mostrarResultadoPuerta("aviso", d.evento ? "Ya ha entrado en este evento" : entraVariasVeces(puerta.negocio) ? "Acaba de entrar" : "Ya ha entrado hoy", nom || datoSocio(d.numero_socio), `Entró a las ${horaMadrid(d.entrada_en)}. Si es otra persona, puede ser una copia del carnet.`);
       case "vencida": return mostrarResultadoPuerta("error", "Cuota vencida", nom || datoSocio(d.numero_socio), `Estaba al día hasta el ${fechaLargaES(d.caduca_en)}. ${esTaquilla() ? "Que hable con el club para renovarla." : "Se renueva desde la ficha del socio."}`);
+      case "aun_no": {
+        const desde = d.valido_desde || ((puerta.lista.get(d.serie) || {}).desde);
+        return mostrarResultadoPuerta("error", "Su pase aún no vale", nom || datoSocio(d.numero_socio), desde ? `Vale ${diasPaseES(desde, d.caduca_en)}.` : "Su pase todavía no ha empezado.");
+      }
       case "otra_zona": return mostrarResultadoPuerta("error", `Socio de ${d.zona || "otra zona"}`, nom || datoSocio(d.numero_socio), `Esta es la puerta de ${zonaPuerta()}: que entre por la de ${d.zona || "su zona"}.`);
       case "baja": return mostrarResultadoPuerta("error", "Carnet dado de baja", "", "Este carnet ya no es válido.");
       case "no_es_socio": return mostrarResultadoPuerta("error", "No es un carnet de socio", nom, "Es una tarjeta de sellos o de regalo.");
@@ -3244,9 +3386,10 @@
     if (!s) return { resultado: "no_encontrada" };
     const base = { nombre: s.nombre, numero_socio: s.numero, caduca_en: s.caduca }, hoy = diaMadrid();
     if (s.caduca && s.caduca < hoy) return Object.assign(base, { resultado: "vencida" });
+    if (s.desde && s.desde > hoy) return Object.assign(base, { resultado: "aun_no", valido_desde: s.desde });
     if (!mismaZona(s.zona)) return Object.assign(base, { resultado: "otra_zona", zona: s.zona });
-    // Gimnasios («Varias entradas al día»), sin evento en curso: solo se avisa si el carnet pasó hace menos de 30 minutos
-    const varias = entraVariasVeces(puerta.negocio) && !eventoActivo();
+    // Gimnasios («Varias entradas al día») y pases de «entrar y salir», sin evento en curso: solo se avisa si el carnet pasó hace menos de 30 minutos
+    const varias = (s.desde ? s.libre : entraVariasVeces(puerta.negocio)) && !eventoActivo();
     if (s.entrada && (varias ? Date.now() - Date.parse(s.entrada) < 30 * 60 * 1000 : mismoPeriodo(s.entrada, s.ev))) { const ev = eventoActivo(); return Object.assign(base, { resultado: "ya_entro", entrada_en: s.entrada, evento: ev ? ev.nombre : null }); }
     const cuando = new Date().toISOString();
     const evAhora = eventoActivo();
@@ -3273,6 +3416,7 @@
       if (puerta !== yo) return;
       if (sinRed) d = entradaSinRed(serie);
       else {
+        if (d.resultado === "aun_no" && !d.valido_desde) d.serie = serie;
         const s = yo.lista.get(serie);
         if (d.resultado === "ok") { yo.hoy++; if (s) s.entrada = d.entrada_en; }
         if (d.resultado === "ya_entro" && s) s.entrada = d.entrada_en;
@@ -3288,6 +3432,100 @@
       mostrarResultadoPuerta("error", "No se pudo comprobar", "", "Vuelve a escanear el carnet.");
     } finally { if (puerta === yo) { yo.ocupado = false; pintarPuertaEstado(); } }
   }
+
+  // ── Barra (eventos y ocio): ver las copas del pase, servirlas y recargarlas. Necesita conexión ──
+  const CLAVE_BARRA = "oncemore-barra";
+  const nombreBarra = () => { try { return (JSON.parse(localStorage.getItem(CLAVE_BARRA) || "{}") || {})[puerta && puerta.negocio ? puerta.negocio.id : ""] || "Barra"; } catch { return "Barra"; } };
+  function pintarBotonesBarra() {
+    const yo = puerta, ocio = !!(yo && yo.negocio && esOcio(yo.negocio)), rol = yo && yo.negocio ? rolEn(yo.negocio.id) : null;
+    if (!ocio && yo) yo.modoBarra = false;
+    // Camarero: siempre barra. Taquilla: siempre puerta. Dueño y trabajadores eligen
+    if (ocio && yo) { if (rol === "camarero") yo.modoBarra = true; else if (rol === "taquilla") yo.modoBarra = false; }
+    $("puertaModoBarra").hidden = !ocio || esPersonal(rol); $("puertaBarraNombre").hidden = !ocio || !(yo && yo.modoBarra);
+    $("copasRecargar").hidden = rol !== "dueno";
+    const barra = !!(yo && yo.modoBarra);
+    $("puertaModoBarra").textContent = barra ? "Usar como puerta (entradas)" : "Usar como barra (copas)"; $("puertaModoBarra").setAttribute("aria-pressed", String(barra));
+    $("puerta").classList.toggle("barra", barra);
+    $("puertaBarraNombre").textContent = `Nombre de esta barra: ${nombreBarra()}`;
+    $("puertaNegocio").textContent = yo && yo.negocio ? (barra ? `${nombreBarra()} · ${yo.negocio.nombre}` : yo.negocio.nombre) : "Modo puerta";
+    if (yo && yo.negocio && !yo.resultadoVisible && $("puertaCopas").hidden) textoPuerta(barra ? "Apunta al QR del pase para ver sus copas" : mensajeReposo(yo));
+  }
+  // Cada móvil recuerda si es la puerta o una barra de cada negocio
+  const CLAVE_BARRA_MODO = "oncemore-barra-modo";
+  const modoBarraGuardado = (id) => { try { return !!(JSON.parse(localStorage.getItem(CLAVE_BARRA_MODO) || "{}") || {})[id]; } catch { return false; } };
+  $("puertaModoBarra").addEventListener("click", () => {
+    if (!puerta || !puerta.negocio) return;
+    puerta.modoBarra = !puerta.modoBarra;
+    try { const m = JSON.parse(localStorage.getItem(CLAVE_BARRA_MODO) || "{}") || {}; m[puerta.negocio.id] = puerta.modoBarra; localStorage.setItem(CLAVE_BARRA_MODO, JSON.stringify(m)); } catch { /* sin almacenamiento */ }
+    abrirMenuPuerta(false); cerrarCopas(); pintarBotonesBarra();
+  });
+  $("puertaBarraNombre").addEventListener("click", () => {
+    if (!puerta || !puerta.negocio) return;
+    const txt = prompt("¿Cómo se llama esta barra? (por ejemplo Barra 1, Terraza o Vip)\nSale en el historial de cada copa y en el resumen de copas por barra.", nombreBarra());
+    if (txt == null) return;
+    const nombre = String(txt).trim().replace(/\s+/g, " ").slice(0, 40) || "Barra";
+    try { const m = JSON.parse(localStorage.getItem(CLAVE_BARRA) || "{}") || {}; m[puerta.negocio.id] = nombre; localStorage.setItem(CLAVE_BARRA, JSON.stringify(m)); } catch { /* sin almacenamiento */ }
+    abrirMenuPuerta(false); pintarBotonesBarra();
+  });
+  function cerrarCopas() {
+    const c = $("puertaCopas"), conFoco = c.contains(document.activeElement);
+    c.hidden = true; if (puerta) puerta.copas = null;
+    if (conFoco) $("puertaSalir").focus();
+    if (puerta) pintarBotonesBarra();
+  }
+  $("copasCerrar").addEventListener("click", cerrarCopas);
+  function pintarCopas(d, titulo) {
+    const c = $("puertaCopas"), copas = Number(d.copas) || 0, hoy = diaMadrid(), espera = d.valido_desde && d.valido_desde > hoy;
+    puerta.copas = d;
+    c.dataset.tipo = espera ? "espera" : copas > 0 ? "ok" : "vacio";
+    $("copasTitulo").textContent = titulo || (espera ? "Su pase aún no ha empezado" : copas > 0 ? "Le quedan" : "No le quedan copas");
+    $("copasNombre").textContent = d.nombre || datoSocio(d.numero_socio);
+    $("copasNumero").textContent = fmtNum(copas);
+    $("copasDetalle").textContent = [d.modalidad, diasPaseES(d.valido_desde, d.caduca_en), espera ? "no se pueden servir copas hasta entonces" : ""].filter(Boolean).join(" · ");
+    c.querySelectorAll("[data-copas]").forEach((b) => { const k = Number(b.dataset.copas); b.disabled = k < 0 && (espera || copas + k < 0); });
+    c.hidden = false;
+    const primero = c.querySelector("[data-copas]:not(:disabled)"); (primero || $("copasCerrar")).focus();
+  }
+  function pintarRespuestaBarra(d) {
+    switch (d.resultado) {
+      case "ok": case "sin_copas": return pintarCopas(d);
+      case "vencida": return mostrarResultadoPuerta("error", "Pase terminado", d.nombre || "", `Valía ${diasPaseES(d.valido_desde, d.caduca_en)}. Las copas que no gastó ya no valen.`);
+      case "baja": return mostrarResultadoPuerta("error", "Pase dado de baja", "", "Este pase ya no es válido.");
+      case "no_es_pase": return mostrarResultadoPuerta("error", "No es un pase con copas", d.nombre || "", "Es otro tipo de tarjeta: en la barra solo se leen los pases.");
+      case "pago_pendiente": return mostrarResultadoPuerta("error", "Pago de OnceMore pendiente", "", "No se pueden servir copas hasta resolverlo en «Plan y pagos».");
+      default: return mostrarResultadoPuerta("error", "Pase no encontrado", "", `No es de ${puerta.negocio.nombre} o ya no existe.`);
+    }
+  }
+  const SIN_RED_BARRA = "La barra necesita conexión para ver y descontar copas. Prueba otra vez en unos segundos.";
+  async function procesarCopas(serie) {
+    const yo = puerta;
+    yo.ocupado = true; textoPuerta("Mirando las copas…");
+    try {
+      const filas = await rpcPuerta("barra_copas", { p_negocio: yo.negocio.id, p_serie: serie, p_cambio: 0, p_barra: nombreBarra() }, 8000);
+      if (puerta !== yo) return;
+      yo.enLinea = true;
+      pintarRespuestaBarra((filas && filas[0]) || { resultado: "no_encontrada" });
+    } catch (e) {
+      if (puerta !== yo) return;
+      if (e.message === "red") yo.enLinea = false;
+      mostrarResultadoPuerta("error", e.message === "red" ? "Sin conexión" : "No se pudo comprobar", "", e.message === "red" ? SIN_RED_BARRA : MENSAJES[e.message] || "Vuelve a escanear el pase.");
+    } finally { if (puerta === yo) { yo.ocupado = false; pintarPuertaEstado(); } }
+  }
+  $("puertaCopas").querySelectorAll("[data-copas]").forEach((b) => b.addEventListener("click", async () => {
+    const yo = puerta, d = yo && yo.copas, cambio = Number(b.dataset.copas); if (!d || yo.ocupado) return;
+    if (cambio > 0 && !confirm(`¿Recargar ${textoCopas(cambio)} a ${d.nombre || "este pase"}?\n\nCóbralas antes: OnceMore solo apunta las copas.`)) return;
+    yo.ocupado = true; $("puertaCopas").querySelectorAll("button").forEach((x) => { x.disabled = true; });
+    try {
+      const r = await llamarFuncion("socio", { accion: "copas", negocio_id: yo.negocio.id, serie: d.serie, cambio, barra: nombreBarra() });
+      if (puerta !== yo) return;
+      if (r.resultado !== "ok") { pintarRespuestaBarra(r); if (r.resultado === "sin_copas") pitar(false); return; }
+      pitar(true); if (navigator.vibrate) navigator.vibrate(60);
+      pintarCopas(r, cambio < 0 ? `${cambio === -1 ? "Copa servida" : `${-cambio} copas servidas`}. Le quedan` : `Recargadas ${textoCopas(cambio)}. Ahora tiene`);
+    } catch (e) {
+      if (puerta !== yo) return;
+      pintarCopas(d, e.message === "red" ? "Sin conexión: no se ha descontado nada" : `No se pudo: ${MENSAJES[e.message] || e.message}`);
+    } finally { if (puerta === yo) { yo.ocupado = false; $("copasCerrar").disabled = false; } }
+  }));
 
   // ── Entradas de partido en la puerta ──
   const nombreEntrada = (d) => [d.tipo, d.zona].filter(Boolean).join(" · ") || "Entrada";
@@ -3506,7 +3744,7 @@
   $("puertaVentaCerrar").addEventListener("click", () => { $("puertaVenta").hidden = true; $("puertaVender").setAttribute("aria-expanded", "false"); $("puertaMas").focus(); });
 
   // «Opciones»: zona, número y venta en un solo botón, para que la barra no se corte en el móvil
-  const MENU_PUERTA = ["puertaZonaBtn", "puertaNumeroBtn", "puertaVender"];
+  const MENU_PUERTA = ["puertaModoBarra", "puertaBarraNombre", "puertaZonaBtn", "puertaNumeroBtn", "puertaVender"];
   function abrirMenuPuerta(abrir) {
     $("puertaMenu").hidden = !abrir; $("puertaMas").setAttribute("aria-expanded", String(abrir));
     if (abrir) { const b = MENU_PUERTA.map($).find((x) => !x.hidden); if (b) b.focus(); }
@@ -3539,7 +3777,7 @@
       const paso = async () => {
         if (puerta !== yo || yo.vuelta !== vuelta) return;
         // Con la venta en la puerta abierta no se lee nada: el dueño está cobrando
-        if (!yo.ocupado && !yo.resultadoVisible && $("puertaVenta").hidden && $("puertaNumero").hidden && v.readyState >= 2 && v.videoWidth) {
+        if (!yo.ocupado && !yo.resultadoVisible && $("puertaVenta").hidden && $("puertaNumero").hidden && $("puertaCopas").hidden && v.readyState >= 2 && v.videoWidth) {
           const texto = await yo.leerQR(v);
           if (puerta === yo && texto) {
             const serie = serieDeTexto(texto), codigo = serie ? null : codigoEntradaDeTexto(texto), ahora = Date.now();
@@ -3548,7 +3786,7 @@
             const clave = serie || codigo || texto;
             if (!(clave === yo.ultima && ahora - yo.ultimaEn < 4000)) {
               yo.ultima = clave; yo.ultimaEn = ahora;
-              if (serie) await procesarCarnet(serie);
+              if (serie) await (yo.modoBarra ? procesarCopas(serie) : procesarCarnet(serie));
               else if (codigo) await procesarEntradaPartido(codigo);
               else if (venta) await procesarVentaTaquilla(venta.codigo, venta.evento);
               else mostrarResultadoPuerta("error", "Ese QR no es un carnet ni una entrada", "", "Pide el carnet del móvil (Apple Wallet o Google Wallet) o la entrada del partido.");
@@ -3576,6 +3814,7 @@
     const zg = leerLocal(CLAVE_PUERTA_ZONA, null);
     yo.zona = zg && zg.negocio === negocio.id && typeof zg.zona === "string" ? zg.zona : null; yo.zonas = [];
     $("puertaElegir").hidden = true; $("puertaNegocio").textContent = negocio.nombre;
+    yo.modoBarra = esOcio(negocio) && (rolEn(negocio.id) === "camarero" || (rolEn(negocio.id) !== "taquilla" && modoBarraGuardado(negocio.id))); pintarBotonesBarra();
     if (negocio.plan && !planConPuerta(negocio)) { yo.sinPlan = true; pintarPuertaEstado(); return textoPuerta(MSG_PLAN_PUERTA); }
     pintarPuertaEstado(); textoPuerta("Abriendo la cámara…");
     encenderCamaraPuerta();
@@ -3596,7 +3835,7 @@
     try { negocios = await Promise.race([leer("negocios?select=id,nombre,plan,linea,puerta_varias_entradas,tipo_negocio&order=nombre"), new Promise((ok, ko) => setTimeout(() => ko(new Error("red")), 6000))]); } catch {}
     if (puerta !== yo) return;
     // Clubes en los que lleva la taquilla (llegan por mis_puertas, no por la tabla negocios)
-    if (negocios) negocios = negocios.concat(todosNegocios.filter((t) => t.rol === "taquilla" && !negocios.some((x) => x.id === t.id)).map(({ id, nombre, plan, linea }) => ({ id, nombre, plan, linea })));
+    if (negocios) negocios = negocios.concat(todosNegocios.filter((t) => esPersonal(t.rol) && !negocios.some((x) => x.id === t.id)).map(({ id, nombre, plan, linea, tipo_negocio }) => ({ id, nombre, plan, linea, tipo_negocio })));
     if (!negocios) {
       const guardado = leerLocal(CLAVE_PUERTA_NEGOCIO, null);
       if (guardado && guardado.id) { yo.enLinea = false; return empezarPuerta(guardado); }
@@ -3622,7 +3861,7 @@
     clearTimeout(puerta.relojResultado); clearInterval(puerta.relojLista);
     if (puerta.audio) { try { puerta.audio.close(); } catch {} }
     puerta = null;
-    $("puerta").hidden = true; $("puertaResultado").hidden = true; $("puertaElegir").hidden = true; $("puertaVenta").hidden = true; $("puertaVender").hidden = true; $("puertaZona").hidden = true; $("puertaZonaBtn").hidden = true; $("puertaMenu").hidden = true;
+    $("puerta").hidden = true; $("puertaResultado").hidden = true; $("puertaElegir").hidden = true; $("puertaVenta").hidden = true; $("puertaVender").hidden = true; $("puertaZona").hidden = true; $("puertaCopas").hidden = true; $("puertaModoBarra").hidden = true; $("puertaBarraNombre").hidden = true; $("puertaZonaBtn").hidden = true; $("puertaMenu").hidden = true;
     if (esTaquilla()) { pintarTaquilla(); $("taqAbrir").focus(); }
     else if (!$("btnPuerta").hidden) $("btnPuerta").focus();
   }
@@ -3652,7 +3891,7 @@
     const boton = (txt, fn, principal) => { const b = document.createElement("button"); b.className = principal ? "btn principal" : "btn"; b.textContent = txt; b.onclick = fn; bt.appendChild(b); };
     const otra = () => { if (fichaEscaneada) boton("Escanear otra", abrirEscaner); };
     try {
-      const r = await leer(`tarjetas?select=serie,nombre_cliente,sellos,puntos,baja_en,negocio_id,clase,saldo_centimos,importe_centimos,caduca_en,dedicatoria,numero_socio,modalidad,zona,correo,correo_estado,correo_error,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo,puntos_por_euro,premios_puntos)&serie=eq.${encodeURIComponent(serie)}`);
+      const r = await leer(`tarjetas?select=serie,nombre_cliente,sellos,puntos,baja_en,negocio_id,clase,saldo_centimos,importe_centimos,caduca_en,dedicatoria,numero_socio,modalidad,zona,valido_desde,copas,una_por_dia,correo,correo_estado,correo_error,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo,puntos_por_euro,premios_puntos)&serie=eq.${encodeURIComponent(serie)}`);
       if (!r.length) { nom.textContent = "Tarjeta no encontrada"; det.textContent = "No es de tu negocio o se ha borrado."; otra(); return; }
       const t = r[0], total = t.negocio.visitas_para_premio;
       if (negocioActivoId && t.negocio_id !== negocioActivoId) {
@@ -3873,6 +4112,7 @@
   function fichaSocio(t, boton, otra) {
     const nom = $("fichaNombre"), det = $("fichaDetalle"), cuenta = $("fichaCuenta"), esDueno = misNegocios.some((n) => n.id === t.negocio_id);
     colores[t.serie] = t.negocio;
+    if (esPase(t)) return fichaPase(t, boton, otra, esDueno);
     $("fichaPuntos").hidden = true; $("fichaTituloHist").textContent = "Entradas y cuotas";
     if (t.baja_en) { nom.textContent = "Socio dado de baja"; det.textContent = `Este carnet de ${t.negocio.nombre} se anuló el ${new Date(t.baja_en).toLocaleDateString("es-ES")} y ya no se puede usar.`; otra(); cargarHistorial(t.serie, t.negocio, "socio"); return; }
     const vencida = cuotaVencida(t);
@@ -3893,6 +4133,61 @@
       b.onclick = () => darDeBaja(t.serie, t.nombre_cliente, "socio"); $("fichaBotones").appendChild(b);
     }
     cargarHistorial(t.serie, t.negocio, "socio");
+  }
+  // Pase de eventos y ocio: copas que le quedan, días, entrada, recargar copas y añadir días
+  function fichaPase(t, boton, otra, esDueno) {
+    const nom = $("fichaNombre"), det = $("fichaDetalle"), cuenta = $("fichaCuenta");
+    $("fichaPuntos").hidden = true; $("fichaTituloHist").textContent = "Entradas y copas";
+    if (t.baja_en) { nom.textContent = "Pase dado de baja"; det.textContent = `Este pase de ${t.negocio.nombre} se anuló el ${new Date(t.baja_en).toLocaleDateString("es-ES")} y ya no se puede usar.`; otra(); cargarHistorial(t.serie, t.negocio, "socio"); return; }
+    const terminado = cuotaVencida(t), hoy = hoyLocal(), espera = t.valido_desde && t.valido_desde > hoy;
+    nom.textContent = t.nombre_cliente;
+    det.textContent = `${t.negocio.nombre} · pase nº ${numSocio(t.numero_socio)}${t.modalidad ? ` · ${t.modalidad}` : ""} · vale ${diasPaseES(t.valido_desde, t.caduca_en)} · ${t.una_por_dia === false ? "puede entrar y salir" : "una entrada por día"}${terminado ? " · ya terminó" : espera ? " · aún no ha empezado" : ""}${ESTADO_CORREO[t.correo_estado] ? ` · ${ESTADO_CORREO[t.correo_estado]}` : ""}`;
+    cuenta.textContent = textoCopas(t.copas); cuenta.className = `cuenta ${terminado || !t.copas ? "vencida" : "al-dia"}`;
+    cuenta.title = terminado ? "El pase ya terminó: las copas que quedan no valen" : "Copas que le quedan";
+    if (!terminado && !espera) boton("Registrar entrada", (ev) => entradaSocio(t, ev.currentTarget), true);
+    if (!terminado && !espera && t.copas > 0) boton("Servir una copa", (ev) => copasDesdeFicha(t, -1, ev.currentTarget));
+    if (!terminado && esDueno) boton("Recargar copas", (ev) => recargarCopasFicha(t, ev.currentTarget));
+    if (esDueno) boton("Añadir días", () => ampliarPase(t));
+    boton("Enviar enlace", () => enviarEnlaceSocio(t));
+    boton("Pase en PDF", (ev) => descargarPdf(t, ev.currentTarget));
+    if (esDueno) boton("Enviar por correo", () => enviarCarnetPorCorreo(t));
+    otra();
+    if (esDueno) {
+      const b = document.createElement("button"); b.className = "btn peligro"; b.textContent = "Dar de baja";
+      b.onclick = () => darDeBaja(t.serie, t.nombre_cliente, "socio"); $("fichaBotones").appendChild(b);
+    }
+    cargarHistorial(t.serie, t.negocio, "socio");
+  }
+  async function copasDesdeFicha(t, cambio, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      const r = await llamarFuncion("socio", { accion: "copas", negocio_id: t.negocio_id, serie: t.serie, cambio, barra: "Panel" });
+      if (r.resultado !== "ok") throw new Error(r.resultado);
+      aviso(cambio < 0 ? `Copa servida a ${t.nombre_cliente}: le ${r.copas === 1 ? "queda 1 copa" : `quedan ${fmtNum(r.copas)} copas`}. Su pase se actualiza solo.` : `Recargadas ${textoCopas(cambio)} a ${t.nombre_cliente}: ahora tiene ${textoCopas(r.copas)}. Su pase se actualiza solo.`, "ok");
+      if (navigator.vibrate) navigator.vibrate(35);
+    } catch (e) {
+      aviso(e.message === "aun_no" ? "Su pase aún no ha empezado: todavía no se pueden servir copas." : e.message === "vencida" ? "El pase ya terminó." : MENSAJES[e.message] || "No se pudo: " + e.message, "error");
+    }
+    mostrarFicha(t.serie); if (modoLista === "socios") pintar();
+  }
+  function recargarCopasFicha(t, btn) {
+    const txt = prompt(`¿Cuántas copas recargas a ${t.nombre_cliente}? (de 1 a 100)\nAhora tiene ${textoCopas(t.copas)}. Cóbralas antes: OnceMore solo apunta las copas.`, "1");
+    if (txt == null) return;
+    const n = Number(String(txt).trim());
+    if (!Number.isInteger(n) || n < 1 || n > 100) { aviso("Escribe un número de copas entre 1 y 100.", "error"); return; }
+    copasDesdeFicha(t, n, btn);
+  }
+  async function ampliarPase(t) {
+    const txt = prompt(`¿Hasta qué día vale ahora el pase de ${t.nombre_cliente}? (por ejemplo ${fechaDMA(t.caduca_en)})\nAhora vale ${diasPaseES(t.valido_desde, t.caduca_en)}. Las copas que le quedan valen también los días nuevos.`, "");
+    if (txt == null) return;
+    const hasta = fechaDeTexto(String(txt).trim());
+    if (!hasta) { aviso("Escribe una fecha, por ejemplo 25/06/2027.", "error"); return; }
+    if (hasta <= t.caduca_en) { aviso(`Tiene que ser después del ${fechaLargaES(t.caduca_en)}, que es su último día ahora.`, "error"); return; }
+    try {
+      const d = await llamarFuncion("socio", { accion: "dias", serie: t.serie, hasta });
+      aviso(`Listo: el pase de ${t.nombre_cliente} vale hasta el ${fechaLargaES(d.caduca_en)}. Se actualiza solo en su móvil.`, "ok");
+    } catch (e) { aviso(e.message === "fecha_no_valida" ? "Esa fecha no vale: el pase puede durar como mucho un año." : MENSAJES[e.message] || "No se pudo: " + e.message, "error"); }
+    mostrarFicha(t.serie); if (modoLista === "socios") pintar();
   }
   // Tarjeta, carnet o tarjeta regalo en PDF (para quien no usa Wallet): en el móvil se comparte (WhatsApp,
   // correo, imprimir…); en el ordenador se descarga.
@@ -4109,11 +4404,13 @@
   function pintarMovimientosSocio(filas) {
     const ol = $("fichaLista");
     const fmt = (d) => d.toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) + ", " + d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
-    const nombre = { emision: "Alta de socio", entrada: "Entrada", renovacion: "Cuota renovada", enlace: "Enlace enviado", anulada: "Baja" };
-    const entradas = filas.filter((f) => f.tipo === "entrada");
-    $("fichaResumen").textContent = entradas.length
+    const nombre = { emision: "Alta de socio", entrada: "Entrada", renovacion: "Cuota renovada", enlace: "Enlace enviado", anulada: "Baja", copa: "Copa servida", recarga_copas: "Copas recargadas", ampliacion: "Días añadidos" };
+    const entradas = filas.filter((f) => f.tipo === "entrada"), pase = filas.some((f) => f.tipo === "copa" || f.tipo === "recarga_copas" || f.tipo === "ampliacion" || (f.tipo === "emision" && / · hasta \d{4}-/.test(f.concepto || "")));
+    if (pase) nombre.emision = "Pase dado";
+    const servidas = filas.filter((f) => f.tipo === "copa").reduce((s, f) => s + (Number(f.puntos) || 0), 0);
+    $("fichaResumen").textContent = (entradas.length
       ? `${entradas.length} ${entradas.length === 1 ? "entrada" : "entradas"} · última el ${fmt(new Date(entradas[0].fecha))}`
-      : "Todavía no tiene entradas registradas.";
+      : "Todavía no tiene entradas registradas.") + (pase ? ` · ${textoCopas(servidas)} ${servidas === 1 ? "servida" : "servidas"}` : "");
     for (const f of filas) {
       if (!nombre[f.tipo]) continue;
       const li = document.createElement("li"); li.className = `${f.tipo} regalo`;
@@ -4121,7 +4418,11 @@
       const que = document.createElement("span"); que.className = "que"; que.textContent = nombre[f.tipo];
       // Alta y renovaciones: hasta cuándo quedó pagada la cuota (las anteriores a enero de 2027 no lo guardaban)
       const hasta = (f.tipo === "emision" || f.tipo === "renovacion") && /^hasta \d{4}-\d{2}-\d{2}$/.test(f.concepto || "") ? f.concepto.slice(6) : null;
-      if (hasta) que.textContent += ` · pagada hasta el ${fechaLargaES(hasta)}`;
+      if (hasta) que.textContent += f.tipo === "renovacion" || !pase ? ` · pagada hasta el ${fechaLargaES(hasta)}` : "";
+      const pasePor = f.tipo === "emision" && /^(.+) · hasta (\d{4}-\d{2}-\d{2})$/.exec(f.concepto || "");
+      if (pasePor) que.textContent += ` · ${pasePor[1]}, hasta el ${fechaLargaES(pasePor[2])}${f.saldo_tras ? ` · ${textoCopas(f.saldo_tras)}` : ""}`;
+      if (f.tipo === "ampliacion" && /^hasta \d{4}-\d{2}-\d{2}$/.test(f.concepto || "")) que.textContent += ` · ahora vale hasta el ${fechaLargaES(f.concepto.slice(6))}`;
+      if (f.tipo === "copa" || f.tipo === "recarga_copas") que.textContent += `${f.tipo === "copa" ? (Number(f.puntos) > 1 ? ` · ${f.puntos}` : "") : ` · +${f.puntos}`} · quedan ${fmtNum(f.saldo_tras)}${f.concepto ? ` · ${f.concepto}` : ""}`;
       que.append(Object.assign(document.createElement("small"), { className: "autor", textContent: f.autor || f.quien || "" }));
       li.append(dia, que, Object.assign(document.createElement("span"), { className: "n" }));
       ol.appendChild(li);

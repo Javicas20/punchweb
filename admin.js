@@ -475,7 +475,7 @@
   function pintarUso() {
     pintarUbic(); pintarPago();
     $("dPlan").value = valorPlan(actual);
-    $("formTipoSocios").hidden = actual.linea !== "socios"; $("dTipoSocios").value = actual.tipo_negocio === "gimnasio" ? "gimnasio" : "club";
+    $("formTipoSocios").hidden = actual.linea !== "socios"; $("dTipoSocios").value = ["gimnasio", "ocio"].includes(actual.tipo_negocio) ? actual.tipo_negocio : "club";
     const c = $("usoPlan"); c.textContent = "";
     for (const [titulo, usado, limite] of [["Tarjetas activas", actual.tarjetas, actual.limite_tarjetas], ["Equipo", actual.personal, actual.limite_equipo]]) {
       const d = document.createElement("div");
@@ -501,11 +501,11 @@
   $("formTipoSocios").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const tipo = $("dTipoSocios").value;
-    if (tipo === (actual.tipo_negocio === "gimnasio" ? "gimnasio" : "club")) return;
+    if (tipo === (["gimnasio", "ocio"].includes(actual.tipo_negocio) ? actual.tipo_negocio : "club")) return;
     $("guardarTipoSocios").disabled = true;
     try {
       await rpc("admin_tipo_socios", { p_negocio: actual.id, p_tipo: tipo });
-      aviso(tipo === "gimnasio" ? "Ahora es un gimnasio: su panel ya no enseña partidos, taquilla ni entradas, y sus socios pueden entrar varias veces al día." : "Ahora es un club deportivo: su panel enseña partidos, taquilla y entradas.", "ok");
+      aviso(tipo === "ocio" ? "Ahora es de eventos y ocio: crea tipos de pase con días y copas, y en la puerta hay modo barra para descontar copas." : tipo === "gimnasio" ? "Ahora es un gimnasio: su panel ya no enseña partidos, taquilla ni entradas, y sus socios pueden entrar varias veces al día." : "Ahora es un club deportivo: su panel enseña partidos, taquilla y entradas.", "ok");
       const id = actual.id; await cargarNegocios(); abrir(id);
     } catch (e) { aviso(textoError(e), "error"); }
     finally { $("guardarTipoSocios").disabled = false; }

@@ -516,7 +516,7 @@
           </div>
         </div>
         <label class="campo ancho" for="nPlan">Plan<select id="nPlan"><optgroup label="OnceMore Fidelización"><option value="gratis:fidelizacion">Gratis (interno) · 20 tarjetas</option><option value="semilla">Semilla · 300 tarjetas</option><option value="tallo">Tallo · 600 tarjetas</option><option value="brote">Brote · 1.500 tarjetas</option><option value="raiz">Raíz · 5.000 tarjetas</option></optgroup><optgroup label="OnceMore Socios (con puerta)"><option value="gratis:socios">Gratis Socios (interno) · 20 socios</option><option value="socios_base">Socios Base · 300 socios</option><option value="socios_medio">Socios · 750 socios</option><option value="socios_plus">Socios Plus · 2.000 socios</option><option value="socios_pro">Socios Pro · 5.000 socios</option></optgroup></select></label>
-        <label class="campo ancho" for="nTipoSocios" id="nTipoSociosCampo" hidden>Tipo de negocio<select id="nTipoSocios"><option value="club">Club deportivo · partidos, taquilla y entradas</option><option value="gimnasio">Gimnasio · cuotas y puerta, entran varias veces al día</option></select></label>
+        <label class="campo ancho" for="nTipoSocios" id="nTipoSociosCampo" hidden>Tipo de negocio<select id="nTipoSocios"><option value="club">Club deportivo · partidos, taquilla y entradas</option><option value="gimnasio">Gimnasio · cuotas y puerta, entran varias veces al día</option><option value="ocio">Eventos y ocio · discotecas y ferias: pases por días con copas</option></select></label>
         <label class="campo" for="nTelefono">Teléfono <small>(opcional)</small><input id="nTelefono" type="tel" maxlength="20"></label>
         <label class="campo" for="nDireccion">Dirección <small>(opcional)</small><input id="nDireccion" maxlength="80"></label>
         <div class="ancho" style="display:grid;gap:8px"><span class="campo">Vista previa</span>
@@ -548,7 +548,7 @@
       <div class="plan-fila">
         <div class="uso" id="usoPlan"></div>
         <form class="fila" id="formPlan" novalidate><select id="dPlan" aria-label="Plan del negocio"><optgroup label="OnceMore Fidelización"><option value="gratis:fidelizacion">Gratis (interno) · 20 tarjetas</option><option value="semilla">Semilla · 300 tarjetas</option><option value="tallo">Tallo · 600 tarjetas</option><option value="brote">Brote · 1.500 tarjetas</option><option value="raiz">Raíz · 5.000 tarjetas</option></optgroup><optgroup label="OnceMore Socios (con puerta)"><option value="gratis:socios">Gratis Socios (interno) · 20 socios</option><option value="socios_base">Socios Base · 300 socios</option><option value="socios_medio">Socios · 750 socios</option><option value="socios_plus">Socios Plus · 2.000 socios</option><option value="socios_pro">Socios Pro · 5.000 socios</option></optgroup></select><button class="btn" type="submit" id="guardarPlan">Cambiar plan</button></form>
-        <form class="fila" id="formTipoSocios" novalidate hidden><select id="dTipoSocios" aria-label="Tipo de negocio de OnceMore Socios"><option value="club">Club deportivo</option><option value="gimnasio">Gimnasio</option></select><button class="btn" type="submit" id="guardarTipoSocios">Cambiar tipo</button></form>
+        <form class="fila" id="formTipoSocios" novalidate hidden><select id="dTipoSocios" aria-label="Tipo de negocio de OnceMore Socios"><option value="club">Club deportivo</option><option value="gimnasio">Gimnasio</option><option value="ocio">Eventos y ocio</option></select><button class="btn" type="submit" id="guardarTipoSocios">Cambiar tipo</button></form>
       </div>
       <div class="zona-peligro">
         <div><b>Eliminar negocio</b><span>Definitivo. Anula todas sus tarjetas (en los móviles salen como no válidas), borra los nombres de sus clientes, quita a su equipo y desactiva su QR de alta. Para algo reversible, usa «Pausar».</span></div>
@@ -945,6 +945,6 @@
   <p class="pie">OnceMore · administración · <a href="privacidad.html" style="color:inherit">Privacidad</a> · <a href="aviso-legal.html" style="color:inherit">Aviso legal</a></p>
 </div>
 <div class="toast vidrio" id="estado" role="status" aria-live="polite"></div>
-<script src="admin.js?v=18"></script>
+<script src="admin.js?v=19"></script>
 </body>
 </html>

@@ -302,6 +302,7 @@
 
     if (d.ya_tenia_cuenta) {
       if (datos.rol === "admin") { estado("Ya eres administrador", `Ya tenías una cuenta con ${d.email}. Ahora también puede administrar OnceMore: entra con tu contraseña de siempre.`, true, "Ir a administración"); $("estadoBoton").href = "./admin.html"; return; }
+      if (datos.rol === "camarero") return estado("Barra añadida a tu cuenta", `Ya tenías una cuenta con ${d.email}. Ya puedes servir copas en la barra de ${datos.negocio}: entra en el panel con tu contraseña de siempre.`, true);
       if (datos.rol === "taquilla") return estado("Puerta añadida a tu cuenta", `Ya tenías una cuenta con ${d.email}. Ya puedes llevar la puerta de ${datos.negocio}: entra en el panel con tu contraseña de siempre.`, true);
       return estado("Negocio añadido a tu cuenta", `Ya tenías una cuenta con ${d.email}. Hemos añadido ${datos.negocio} a tu panel: entra con tu contraseña de siempre.`, true);
     }
@@ -315,7 +316,7 @@
       const s = await t.json();
       if (!t.ok) throw new Error();
       try { localStorage.setItem("punch-sesion", JSON.stringify({ access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Math.floor(Date.now() / 1000) + s.expires_in })); } catch {}
-      location.replace(datos.rol === "admin" ? "./admin.html" : datos.rol === "taquilla" ? "./panel.html" : "./panel.html#bienvenida");
+      location.replace(datos.rol === "admin" ? "./admin.html" : datos.rol === "taquilla" || datos.rol === "camarero" ? "./panel.html" : "./panel.html#bienvenida");
     } catch {
       estado("¡Cuenta creada!", "Ya puedes entrar en tu panel con tu email y la contraseña que acabas de crear.", true, "Entrar en el panel");
     }
@@ -331,6 +332,7 @@
       $("negocio").textContent = d.negocio; $("email").textContent = d.email; $("usuario").value = d.email;
       if (d.rol === "dueno") { $("aceptoNegocio").textContent = d.negocio; $("aceptoCaja").hidden = false; }
       if (d.rol === "admin") $("intro").textContent = "Vas a administrar OnceMore: dar de alta negocios e invitar a sus dueños. Crea una contraseña para entrar.";
+      if (d.rol === "camarero") { $("intro").textContent = ""; $("intro").append("Vas a servir copas en la barra de ", Object.assign(document.createElement("b"), { textContent: d.negocio }), ": escanear el pase de cada cliente y descontar sus copas. Crea una contraseña para entrar."); }
       if (d.rol === "taquilla") { $("intro").textContent = ""; $("intro").append("Vas a llevar la puerta de ", Object.assign(document.createElement("b"), { textContent: d.negocio }), ": escanear los carnets y las entradas en los partidos y eventos y, si el club tiene entradas, vender en la taquilla. Crea una contraseña para entrar."); }
       $("cargando").hidden = true; $("form").hidden = false; $("pass").focus();
     } catch { estado("Sin conexión", "No hemos podido comprobar tu invitación. Revisa internet y vuelve a abrir el enlace.", false, "Reintentar"); $("estadoBoton").href = `${location.pathname}?i=${token}`; }

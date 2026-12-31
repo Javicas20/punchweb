@@ -13,6 +13,24 @@
 <link rel="stylesheet" href="vendor/fuentes/fuentes.css">
 <style>
   .es-gimnasio .solo-club{display:none!important}
+  .es-ocio .sin-ocio{display:none!important}
+  body:not(.es-ocio) .solo-ocio{display:none!important}
+  .puerta.barra .puerta-modo{display:none}
+  .puerta-copas{position:absolute;top:0;right:0;bottom:0;left:0;margin:0;padding:24px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:#fff;background:#14532d}
+  .puerta-copas[data-tipo="vacio"]{background:#b3261e}
+  .puerta-copas[data-tipo="espera"]{background:#7a4b00}
+  .puerta-copas strong{font-size:clamp(1.4rem,6vw,2.4rem);line-height:1.1}
+  .copas-numero{font-size:clamp(4.5rem,24vw,9rem);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+  .copas-botones[hidden]{display:none}
+  .copas-botones{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+  .copas-botones .btn{min-width:84px;min-height:56px;font-size:1.15rem}
+  .copas-botones .btn.principal{min-width:150px;font-size:1.3rem}
+  .copas-botones span{font-weight:700}
+  .tipos-pase{margin:0 0 18px}
+  .tipos-pase ul{list-style:none;margin:8px 0 12px;padding:0;display:grid;gap:8px}
+  .tipos-pase li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:var(--vidrio-fuerte)}
+  .tipos-pase li .nom{font-weight:700;flex:1 1 12em}
+  .tipos-pase li .btn{padding:6px 10px;font-size:14px}
   /* Marca OnceMore · paleta «salvia y niebla»: vidrio claro sobre un fondo vivo de verdes suaves */
   :root{
     --fondo:#eef2ee; --texto:#1d2a24; --suave:rgba(29,42,36,.66); --tenue:rgba(29,42,36,.44);
@@ -916,7 +934,7 @@
       <button type="button" data-vista="inicio" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/></svg><span>Inicio</span></button>
       <button type="button" data-vista="clientes" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.3c2.1.7 3.5 2.8 3.5 5.7"/></svg><span id="navClientes">Clientes</span></button>
       <button type="button" data-vista="tarjeta" data-dueno hidden><svg viewBox="0 0 24 24" aria-hidden="true" id="navTarjetaIcono"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><circle cx="7.5" cy="14.5" r="1.4"/><circle cx="12" cy="14.5" r="1.4"/><circle cx="16.5" cy="14.5" r="1.4"/><path d="M6 9h6"/></svg><span id="navTarjeta">Tarjeta</span></button>
-      <button type="button" data-vista="entradas" id="navEntradas" class="solo-club" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h14a1.5 1.5 0 0 1 1.5 1.5V10a2 2 0 0 0 0 4v2.5A1.5 1.5 0 0 1 19 18H5a1.5 1.5 0 0 1-1.5-1.5V14a2 2 0 0 0 0-4z"/><path d="M15 6.5v2M15 11v2M15 15.5v2"/></svg><span>Entradas</span></button>
+      <button type="button" data-vista="entradas" id="navEntradas" class="solo-club sin-ocio" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h14a1.5 1.5 0 0 1 1.5 1.5V10a2 2 0 0 0 0 4v2.5A1.5 1.5 0 0 1 19 18H5a1.5 1.5 0 0 1-1.5-1.5V14a2 2 0 0 0 0-4z"/><path d="M15 6.5v2M15 11v2M15 15.5v2"/></svg><span>Entradas</span></button>
       <button type="button" data-vista="plan" data-dueno hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg><span>Plan y pagos</span></button>
       <button type="button" data-vista="cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Cuenta</span></button>
       <div class="acciones-menu" id="accionesMenu" hidden></div>
@@ -948,7 +966,7 @@
         <div class="cifras" id="inicioCifras"></div>
         <div class="botones-fila"><button type="button" class="btn" id="inicioVerSocios">Ver la lista de socios</button></div>
       </section>
-      <section class="ajustes vidrio solo-club" aria-labelledby="tituloProximo">
+      <section class="ajustes vidrio solo-club sin-ocio" aria-labelledby="tituloProximo">
         <div class="cab"><h3 id="tituloProximo">Próximo evento</h3></div>
         <div class="proximo" id="inicioProximo"></div>
         <div class="botones-fila"><button type="button" class="btn" id="inicioVerEventos">Ver los eventos</button></div>
@@ -972,8 +990,8 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg>
           Abrir la puerta
         </button>
-        <p class="ayuda">Escanea el carnet de cada socio. Si se va la cobertura, la puerta sigue funcionando con la lista guardada y sube las entradas sola cuando vuelve.</p>
-        <p class="ayuda">Tu cuenta es de taquilla: da acceso a la puerta y, si el club tiene entradas, a vender en la taquilla. Para cualquier otra cosa, habla con el club.</p>
+        <p class="ayuda" id="taqAyudaPuerta">Escanea el carnet de cada socio. Si se va la cobertura, la puerta sigue funcionando con la lista guardada y sube las entradas sola cuando vuelve.</p>
+        <p class="ayuda" id="taqAyudaCuenta">Tu cuenta es de taquilla: da acceso a la puerta y, si el club tiene entradas, a vender en la taquilla. Para cualquier otra cosa, habla con el club.</p>
       </section>
     </div>
 
@@ -992,16 +1010,17 @@
       </button>
       <button class="btn ancho" id="btnAltaSocio" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M19 8v6M16 11h6"/></svg>
-        Dar de alta socios
+        <span id="btnAltaSocioTexto">Dar de alta socios</span>
       </button>
     </section>
 
     <section class="gestion vidrio" id="gestionSocios" hidden aria-labelledby="tituloGestion">
       <div class="cab"><h2 id="tituloGestion">Dar de alta socios</h2><button type="button" class="btn icono" id="cerrarGestion" aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-      <p class="ayuda">Cada socio recibe en el móvil un carnet con su número y hasta cuándo tiene la cuota pagada. En la entrada lo escaneas y ves si está al día.</p>
-      <div class="pestanas pestanas-socio" id="pestanasSocio" role="tablist" aria-label="Carnets de socio">
+      <p class="ayuda sin-ocio">Cada socio recibe en el móvil un carnet con su número y hasta cuándo tiene la cuota pagada. En la entrada lo escaneas y ves si está al día.</p>
+      <p class="ayuda solo-ocio">Cada cliente recibe en el móvil su pase con los días que vale y las copas que lleva. En la entrada lo escaneas y en la barra ves cuántas copas le quedan y las descuentas.</p>
+      <div class="pestanas pestanas-socio sin-ocio" id="pestanasSocio" role="tablist" aria-label="Carnets de socio">
         <button type="button" role="tab" id="tabSocioAlta" data-sub="alta" aria-controls="subAlta" aria-selected="true">Un socio</button>
-        <button type="button" role="tab" id="tabSocioLista" data-sub="lista" aria-controls="subLista" aria-selected="false" tabindex="-1">Lista</button>
+        <button type="button" role="tab" id="tabSocioLista" class="sin-ocio" data-sub="lista" aria-controls="subLista" aria-selected="false" tabindex="-1">Lista</button>
       </div>
 
       <div class="envio-correos" id="envioCorreos" role="status" hidden>
@@ -1012,20 +1031,36 @@
 
       <div class="sub-socio" id="subAlta" role="tabpanel" aria-labelledby="tabSocioAlta">
         <form id="formSocio" novalidate>
+          <label class="campo ancho solo-ocio" for="sTipoPase">Tipo de pase<select id="sTipoPase"><option value="">Primero crea un tipo de pase</option></select></label>
           <label class="campo ancho" for="sNombre">Nombre y apellidos<input id="sNombre" maxlength="60" placeholder="Nombre del socio" autocomplete="off"></label>
           <label class="campo ancho" for="sCorreo">Correo (opcional)<input id="sCorreo" type="email" maxlength="200" placeholder="Le enviamos el carnet aquí" autocomplete="off" inputmode="email"></label>
-          <label class="campo" for="sModalidad">Modalidad (opcional)<input id="sModalidad" maxlength="40" placeholder="Cuota mensual" autocomplete="off"></label>
-          <label class="campo" for="sMeses">Cuota pagada<select id="sMeses" data-hasta="sHastaCampo"><option value="1" selected>1 mes</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12">1 año</option><option value="fecha">Hasta una fecha (temporada)</option></select></label>
-          <label class="campo" for="sHasta" id="sHastaCampo" hidden>Válido hasta<input id="sHasta" type="date"></label>
-          <button type="button" class="enlace-texto ancho" id="sZonaVer" aria-controls="sZonaCampo" aria-expanded="false" data-zona="sZonaCampo">Poner una zona de entrada (solo si el campo tiene una puerta por zona)</button>
-          <label class="campo" for="sZona" id="sZonaCampo" hidden>Zona (opcional)<input id="sZona" maxlength="40" placeholder="Tribuna" autocomplete="off" aria-describedby="sZonaAyuda"><span class="ayuda" id="sZonaAyuda">Solo entrará por la puerta de esta zona. Vacía: entra por cualquier puerta.</span></label>
+          <label class="campo sin-ocio" for="sModalidad">Modalidad (opcional)<input id="sModalidad" maxlength="40" placeholder="Cuota mensual" autocomplete="off"></label>
+          <label class="campo sin-ocio" for="sMeses">Cuota pagada<select id="sMeses" data-hasta="sHastaCampo"><option value="1" selected>1 mes</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12">1 año</option><option value="fecha">Hasta una fecha (temporada)</option></select></label>
+          <label class="campo sin-ocio" for="sHasta" id="sHastaCampo" hidden>Válido hasta<input id="sHasta" type="date"></label>
+          <button type="button" class="enlace-texto ancho sin-ocio" id="sZonaVer" aria-controls="sZonaCampo" aria-expanded="false" data-zona="sZonaCampo">Poner una zona de entrada (solo si el campo tiene una puerta por zona)</button>
+          <label class="campo sin-ocio" for="sZona" id="sZonaCampo" hidden>Zona (opcional)<input id="sZona" maxlength="40" placeholder="Tribuna" autocomplete="off" aria-describedby="sZonaAyuda"><span class="ayuda" id="sZonaAyuda">Solo entrará por la puerta de esta zona. Vacía: entra por cualquier puerta.</span></label>
           <button class="btn principal ancho" type="submit" id="crearSocio">Dar de alta al socio</button>
           <p class="msg ancho" id="msgSocio" role="status"></p>
         </form>
         <div class="lista-regalos" id="socioLista" hidden>
-          <h3>Últimas altas</h3>
+          <h3 id="socioListaTitulo">Últimas altas</h3>
           <ul id="socioUl"></ul>
           <button type="button" class="btn ver-todas" id="socioTodas" data-modo="socios">Ver todos y buscar</button>
+        </div>
+        <div class="tipos-pase solo-ocio" id="tiposPase">
+          <h3>Tipos de pase</h3>
+          <p class="ayuda">Crea cada pase que vendes: por ejemplo «Abono feria» del 20 al 24 de junio con 5 copas, o «Entrada sábado» con 2. Cambiar un tipo no toca los pases que ya has dado.</p>
+          <ul id="tiposPaseUl"></ul>
+          <form id="formTipoPase" novalidate>
+            <label class="campo ancho" for="tpNombre">Nombre del pase<input id="tpNombre" maxlength="40" placeholder="Abono feria" autocomplete="off"></label>
+            <label class="campo" for="tpDesde">Primer día<input id="tpDesde" type="date"></label>
+            <label class="campo" for="tpHasta">Último día<input id="tpHasta" type="date"></label>
+            <label class="campo" for="tpCopas">Copas incluidas<input id="tpCopas" type="number" min="0" max="999" step="1" value="0" inputmode="numeric"></label>
+            <label class="campo" for="tpEntrada">En la puerta<select id="tpEntrada"><option value="dia" selected>Una entrada por día</option><option value="libre">Puede entrar y salir</option></select></label>
+            <button class="btn ancho" type="submit" id="tpGuardar">Crear tipo de pase</button>
+            <button class="enlace-texto ancho" type="button" id="tpCancelar" hidden>Cancelar el cambio</button>
+            <p class="msg ancho" id="msgTipoPase" role="status"></p>
+          </form>
         </div>
       </div>
 
@@ -1184,8 +1219,8 @@
       <div class="cab"><h2 id="tituloSocios">Partidos y eventos</h2></div>
       <div class="sub-socio" id="subEventos">
         <div class="eventos-inicio" id="eventosInicio">
-        <p class="ayuda solo-club">Crea cada partido o evento (por ejemplo «Jornada 1 · contra el Atlético Sur»). El carnet de todos los socios muestra el próximo y se actualiza solo cuando creas el siguiente. En la puerta, cada socio entra una vez por evento.</p>
-        <form id="formEvento" class="solo-club" novalidate>
+        <p class="ayuda solo-club sin-ocio">Crea cada partido o evento (por ejemplo «Jornada 1 · contra el Atlético Sur»). El carnet de todos los socios muestra el próximo y se actualiza solo cuando creas el siguiente. En la puerta, cada socio entra una vez por evento.</p>
+        <form id="formEvento" class="solo-club sin-ocio" novalidate>
           <label class="campo ancho" for="eNombre">Nombre<input id="eNombre" maxlength="60" placeholder="Jornada 1 · contra el Atlético Sur" autocomplete="off"></label>
           <label class="campo" for="eDia">Día<input id="eDia" type="date"></label>
           <label class="campo" for="eHora">Hora<input id="eHora" type="time" value="18:00"></label>
@@ -1193,7 +1228,7 @@
           <div class="botones-fila ancho"><button class="btn principal" type="submit" id="guardarEvento">Crear el evento</button><button class="btn" type="button" id="cancelarEvento" hidden>Cancelar</button></div>
           <p class="msg ancho" id="msgEvento" role="status"></p>
         </form>
-        <div class="lista-regalos solo-club" id="eventosLista" hidden>
+        <div class="lista-regalos solo-club sin-ocio" id="eventosLista" hidden>
           <h3>Próximos</h3>
           <ul id="eventosUl" class="lista-eventos"></ul>
           <button class="btn ver-mas" type="button" id="eventosMasProx" hidden>Ver más</button>
@@ -1204,7 +1239,7 @@
           <label class="campo" for="diaPuerta">Resumen de la puerta de un día<input id="diaPuerta" type="date"></label>
           <button class="btn" type="submit">Ver el día</button>
         </form>
-        <div class="puerta-varias solo-club" id="puertaVariasCaja" hidden>
+        <div class="puerta-varias solo-club sin-ocio" id="puertaVariasCaja" hidden>
           <label class="casilla ancho" for="puertaVarias"><input id="puertaVarias" type="checkbox"><span>Pueden entrar varias veces al día (gimnasios). La puerta solo avisa si el mismo carnet pasa dos veces en menos de 30 minutos.</span></label>
           <p class="msg" id="puertaVariasMsg" role="status"></p>
         </div>
@@ -1380,10 +1415,12 @@
       </section>
       <section class="ajustes vidrio solo-club" id="equipoTaquilla" aria-labelledby="tituloEquipoTaquilla" hidden>
         <div class="cab"><h3 id="tituloEquipoTaquilla">Taquilla</h3><span class="etiqueta" id="taqCuenta"></span></div>
-        <p class="ayuda">Invita a quien lleva la puerta en los partidos. Con su cuenta solo puede abrir el modo puerta y ver las entradas del día: no ve la lista de socios, ni las cuotas, ni los ajustes.</p>
+        <p class="ayuda sin-ocio">Invita a quien lleva la puerta en los partidos. Con su cuenta solo puede abrir el modo puerta y ver las entradas del día: no ve la lista de socios, ni las cuotas, ni los ajustes.</p>
+        <p class="ayuda solo-ocio">Invita a tu personal. Taquilla: solo valida los pases en la puerta. Camarero: solo sirve las copas en la barra (no puede recargarlas). Dar pases, recargar copas y añadir días lo haces tú desde tu cuenta.</p>
         <ul class="lista-equipo" id="taqLista"></ul>
         <form class="form-taquilla" id="formTaquilla" novalidate>
           <label class="campo" for="taqEmail">Correo de la persona<input id="taqEmail" type="email" autocomplete="off" inputmode="email" placeholder="nombre@correo.com"></label>
+          <label class="campo solo-ocio" for="taqRol">Trabaja en<select id="taqRol"><option value="taquilla">Taquilla (puerta)</option><option value="camarero">Camarero (barra)</option></select></label>
           <button class="btn principal" type="submit" id="taqInvitar">Invitar</button>
           <p class="msg ancho" id="msgTaquilla" role="status"></p>
         </form>
@@ -1472,6 +1509,8 @@
   <div class="puerta-elegir puerta-menu vidrio" id="puertaMenu" role="group" aria-labelledby="puertaMenuTitulo" hidden>
     <div class="venta-cab"><b id="puertaMenuTitulo">Opciones de la puerta</b><button class="btn" type="button" id="puertaMenuCerrar">Cerrar</button></div>
     <div>
+      <button class="btn ancho" id="puertaModoBarra" type="button" aria-pressed="false" hidden>Usar como barra (copas)</button>
+      <button class="btn ancho" id="puertaBarraNombre" type="button" hidden>Nombre de esta barra</button>
       <button class="btn ancho" id="puertaZonaBtn" type="button" aria-expanded="false" aria-controls="puertaZona" hidden>Puerta: todas</button>
       <button class="btn ancho" id="puertaNumeroBtn" type="button" aria-expanded="false" aria-controls="puertaNumero" hidden>Escribir el número de una entrada</button>
       <button class="btn ancho" id="puertaVender" type="button" aria-expanded="false" aria-controls="puertaVenta" hidden>Vender en la puerta</button>
@@ -1503,6 +1542,15 @@
     <span class="puerta-detalle" id="puertaDetalle"></span>
     <small>Toca para seguir</small>
   </button>
+  <div class="puerta-copas" id="puertaCopas" role="group" aria-labelledby="copasTitulo" aria-live="assertive" hidden>
+    <strong id="copasTitulo"></strong>
+    <span class="puerta-nombre" id="copasNombre"></span>
+    <span class="copas-numero" id="copasNumero"></span>
+    <span class="puerta-detalle" id="copasDetalle"></span>
+    <div class="copas-botones"><button class="btn principal" type="button" data-copas="-1">Servir 1</button><button class="btn" type="button" data-copas="-2">Servir 2</button></div>
+    <div class="copas-botones" id="copasRecargar"><span>Recargar</span><button class="btn" type="button" data-copas="1">+1</button><button class="btn" type="button" data-copas="3">+3</button><button class="btn" type="button" data-copas="5">+5</button></div>
+    <button class="btn ancho" type="button" id="copasCerrar">Siguiente pase</button>
+  </div>
 </div>
 
 <div class="corte" id="corte" hidden aria-live="polite">
@@ -1555,6 +1603,6 @@
 </div>
 
 <div id="ticketImpresion" aria-hidden="true"></div>
-<script src="panel.js?v=107"></script>
+<script src="panel.js?v=108"></script>
 </body>
 </html>
