@@ -342,6 +342,10 @@
   .atencion li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid var(--linea);background:#fafcfb}
   .atencion li .que{font-size:13px;color:var(--suave)} .atencion li b{display:block}
   .atencion li.ok{grid-template-columns:1fr;color:var(--suave)}
+  .impresos li{grid-template-columns:minmax(0,1fr) auto}
+  .impresos .envio{grid-column:1/-1;font-size:13px;white-space:pre-line}
+  .impresos .botones{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .impresos select{font:inherit;font-size:13.5px;padding:6px 8px;border-radius:10px;border:1px solid var(--linea);background:#fff}
   .filtros{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
   .filtros input{flex:1;min-width:180px;padding:11px 13px;border-radius:10px;border:1px solid rgba(27,46,39,.16);background:#fff;font-size:15px}
   .chips{display:flex;gap:6px;flex-wrap:wrap}
@@ -468,6 +472,11 @@
       <section class="seccion vidrio" aria-labelledby="tituloAtencion">
         <div class="cab"><h3 id="tituloAtencion">Necesitan atención</h3></div>
         <ul class="atencion" id="atencion"></ul>
+      </section>
+      <section class="seccion vidrio" aria-labelledby="tituloImpresos" id="seccionImpresos" hidden>
+        <div class="cab"><h3 id="tituloImpresos">Carnets impresos</h3><span class="sub" id="impresosSub" style="margin:0"></span></div>
+        <p class="sub" style="margin:0 0 10px">Pedidos de los clubes. «PDF imprenta» lleva cada carnet en su tamaño (85,6 × 54 mm, con 3 mm de sangrado), cara y dorso en páginas seguidas: es el que se manda a imprimir en PVC. Al cambiar el estado, el club lo ve en su panel.</p>
+        <ul class="atencion impresos" id="impresosAdmin"></ul>
       </section>
     </div>
 
@@ -945,6 +954,6 @@
   <p class="pie">OnceMore · administración · <a href="privacidad.html" style="color:inherit">Privacidad</a> · <a href="aviso-legal.html" style="color:inherit">Aviso legal</a></p>
 </div>
 <div class="toast vidrio" id="estado" role="status" aria-live="polite"></div>
-<script src="admin.js?v=19"></script>
+<script src="admin.js?v=20"></script>
 </body>
 </html>

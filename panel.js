@@ -1812,7 +1812,7 @@
   }
 
   let subSocioActual = "alta";
-  try { const a = sessionStorage.getItem("oncemore-sub-socio"); if (["alta", "lista"].includes(a)) subSocioActual = a; } catch { /* sin almacenamiento */ }
+  try { const a = sessionStorage.getItem("oncemore-sub-socio"); if (["alta", "lista", "impresos"].includes(a)) subSocioActual = a; } catch { /* sin almacenamiento */ }
   const pestanasSocio = () => Array.from(document.querySelectorAll("#pestanasSocio [role=tab]"));
   function verSubSocio(sub, foco) {
     subSocioActual = sub;
@@ -1824,6 +1824,7 @@
       if (si && foco) b.focus();
     }
     if (sub === "alta") { pintarSocios(); pintarTiposPase(); }
+    if (sub === "impresos") cargarImpresos();
   }
   pestanasSocio().forEach((b, i, todas) => {
     b.addEventListener("click", () => { if (b.dataset.sub !== subSocioActual) verSubSocio(b.dataset.sub); });
@@ -1833,6 +1834,175 @@
       if (destino) { ev.preventDefault(); verSubSocio(destino.dataset.sub, true); }
     });
   });
+
+  // ── Carnets impresos: el club marca a los socios que no usan el móvil y nos pide los carnets de plástico
+  // (los primeros 200 son gratis), o descarga el PDF para imprimirlos él. Lo que se puede lo decide la base de datos.
+  const imp = { negocio: null, datos: null, socios: [], marcados: new Map(), con: new Set(), busqueda: 0, limite: 200 };
+  const ESTADO_PEDIDO = { pendiente: "Recibido", en_produccion: "Imprimiéndose", enviado: "Enviado", cancelado: "Cancelado" };
+  const ERR_IMP = {
+    falta_envio: "Escribe la dirección completa a la que os enviamos los carnets.",
+    cupo_superado: "Con estos os pasáis de los carnets gratis. Quita algunos o escríbenos para pedir más.",
+    ya_pedido: "Alguno de los socios marcados ya está en un pedido que todavía no os ha llegado.",
+    socios_no_validos: "Alguno de los socios marcados ya no está dado de alta. Vuelve a abrir esta pestaña.",
+    no_disponible: "Los carnets impresos son para clubes y gimnasios de OnceMore Socios.",
+    ya_en_produccion: "Ese pedido ya se está imprimiendo y no se puede cancelar. Escríbenos si hay algún problema.",
+    sin_socios: "Ninguno de los socios marcados sigue dado de alta.",
+    datos_no_validos: "Marca entre 1 y 200 socios.",
+    no_autorizado: "Solo la persona responsable del club puede hacer esto.",
+  };
+  const errImp = (e) => { const k = Object.keys(ERR_IMP).find((c) => String(e.message).includes(c)); return k ? ERR_IMP[k] : MENSAJES[e.message] || "No se pudo: " + e.message; };
+  const gratisQuedan = () => imp.datos ? Math.max(0, imp.datos.gratis - imp.datos.usados) : 0;
+
+  async function cargarImpresos() {
+    const n = negocioPromo(); if (!n || esOcio(n)) return;
+    if (imp.negocio !== n.id) { imp.marcados.clear(); $("impBuscar").value = ""; }
+    imp.negocio = n.id;
+    const m = $("impMsgCarga"); m.className = "msg"; m.textContent = imp.datos ? "" : "Cargando…";
+    try {
+      const datos = await rpcDatos("carnets_impresos", { p_negocio: n.id });
+      if ((negocioPromo() || {}).id !== n.id) return;
+      imp.datos = datos; imp.con = new Set(datos.con_carnet || []);
+      m.textContent = "";
+      pintarCupoImp(); pintarPedidosImp();
+      await buscarSociosImp();
+    } catch (e) { m.className = "msg error"; m.textContent = errImp(e); $("impElegir").hidden = true; $("impCupo").hidden = true; }
+  }
+  function pintarCupoImp() {
+    const d = imp.datos, c = $("impCupo"); c.textContent = ""; c.hidden = false;
+    const quedan = gratisQuedan();
+    if (quedan > 0) c.append("Los primeros ", Object.assign(document.createElement("b"), { textContent: String(d.gratis) }), " carnets impresos son gratis. ", d.usados ? `Lleváis ${d.usados}: os quedan ` : "Os quedan ", Object.assign(document.createElement("b"), { textContent: String(quedan) }), ".");
+    else c.append(`Ya habéis pedido los ${d.gratis} carnets impresos gratis. Para pedir más, escríbenos y lo vemos. Podéis seguir descargando el PDF para imprimirlos vosotros.`);
+    $("impSoloDueno").hidden = d.puede_pedir;
+    for (const id of ["impEnvio", "impNota", "impPedir"]) $(id).disabled = !d.puede_pedir || quedan === 0;
+    $("impPedirCaja").hidden = quedan === 0 && d.puede_pedir;
+  }
+  // Busca en el servidor (por número o por nombre): un club puede tener miles de socios
+  async function buscarSociosImp() {
+    const n = negocioPromo(); if (!n) return;
+    const v = $("impBuscar").value.trim(), texto = v.replace(/[^\p{L}\p{N} ]/gu, "").trim();
+    const filtro = /^\d{1,6}$/.test(v) ? `&numero_socio=eq.${Number(v)}` : texto ? `&nombre_cliente=ilike.${encodeURIComponent(`*${texto}*`)}` : "";
+    const turno = ++imp.busqueda;
+    try {
+      const socios = await leer(`tarjetas?select=serie,nombre_cliente,numero_socio,modalidad&negocio_id=eq.${encodeURIComponent(n.id)}&clase=eq.socio&copas=is.null&baja_en=is.null${filtro}&order=numero_socio.asc.nullslast&limit=${imp.limite + 1}`);
+      if (turno !== imp.busqueda) return;
+      imp.socios = socios; imp.filtro = !!filtro;
+      $("impElegir").hidden = false; pintarListaImp();
+    } catch (e) { if (turno === imp.busqueda) { $("impMsgCarga").className = "msg error"; $("impMsgCarga").textContent = errImp(e); } }
+  }
+  function pintarListaImp() {
+    const ul = $("impLista"); ul.textContent = "";
+    const lista = imp.socios.slice(0, imp.limite);
+    $("impMas").hidden = imp.socios.length <= imp.limite;
+    if (!lista.length) {
+      ul.append(Object.assign(document.createElement("li"), { className: "vacio", textContent: imp.filtro ? "No hay ningún socio con ese nombre o número." : "Todavía no hay socios. Dalos de alta primero en «Un socio» o «Lista»." }));
+    }
+    for (const t of lista) {
+      const li = document.createElement("li"), lab = document.createElement("label"), c = document.createElement("input");
+      c.type = "checkbox"; c.checked = imp.marcados.has(t.serie);
+      c.addEventListener("change", () => { if (c.checked) imp.marcados.set(t.serie, t); else imp.marcados.delete(t.serie); contarImp(); });
+      const nom = document.createElement("span"); nom.textContent = t.nombre_cliente;
+      if (imp.con.has(t.serie)) nom.append(Object.assign(document.createElement("span"), { className: "ya", textContent: "Ya tiene un carnet impreso pedido" }));
+      else if (t.modalidad) nom.append(Object.assign(document.createElement("span"), { className: "ya", textContent: t.modalidad }));
+      lab.append(c, nom, Object.assign(document.createElement("span"), { className: "num", textContent: `nº ${numSocio(t.numero_socio)}` }));
+      li.append(lab); ul.append(li);
+    }
+    contarImp();
+  }
+  function contarImp() {
+    const k = imp.marcados.size;
+    $("impContador").textContent = k ? `${k} ${k === 1 ? "socio marcado" : "socios marcados"}` : "Ningún socio marcado";
+    $("impQuitar").hidden = !k;
+    $("impPedir").textContent = k ? `Pedir ${k === 1 ? "1 carnet" : `${k} carnets`}` : "Pedir los carnets";
+    $("impDescargar").textContent = k ? `Descargar el PDF (${k === 1 ? "1 carnet" : `${k} carnets`})` : "Descargar el PDF para imprimirlos";
+  }
+  let esperaBuscarImp = null;
+  $("impBuscar").addEventListener("input", () => { clearTimeout(esperaBuscarImp); esperaBuscarImp = setTimeout(buscarSociosImp, 250); });
+  $("impMas").addEventListener("click", () => { imp.limite += 200; buscarSociosImp(); });
+  $("impQuitar").addEventListener("click", () => { imp.marcados.clear(); pintarListaImp(); });
+
+  // Descarga (o comparte en el móvil) el PDF de unos socios o de un pedido
+  async function descargarCarnets(cuerpo, btn) {
+    const texto = btn.textContent; btn.disabled = true; btn.textContent = "Preparando el PDF…";
+    try {
+      if (!(await asegurarSesion())) throw new Error("sin_sesion");
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/carnets`, { method: "POST", headers: { ...cabeceras(), "content-type": "application/json" }, body: JSON.stringify({ formato: "hojas", ...cuerpo }) });
+      if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || `HTTP ${r.status}`); }
+      const nombre = (r.headers.get("content-disposition") || "").match(/filename="([^"]+)"/)?.[1] || "carnets.pdf";
+      const archivo = new File([await r.blob()], nombre, { type: "application/pdf" });
+      if (matchMedia("(pointer:coarse)").matches && navigator.canShare?.({ files: [archivo] })) {
+        try { await navigator.share({ files: [archivo], title: nombre }); return; } catch (e) { if (e.name === "AbortError") return; }
+      }
+      const url = URL.createObjectURL(archivo);
+      const a = Object.assign(document.createElement("a"), { href: url, download: nombre });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      aviso("PDF descargado. Imprímelo al 100 %, recorta por la línea de puntos y dobla cada carnet por la mitad.", "ok");
+    } catch (e) { aviso(errImp(e), "error"); }
+    finally { btn.disabled = false; btn.textContent = texto; }
+  }
+  $("impDescargar").addEventListener("click", (ev) => {
+    const m = $("impMsg");
+    if (!imp.marcados.size) { m.className = "msg ancho error"; m.textContent = "Marca primero a los socios que quieren el carnet impreso."; return; }
+    m.textContent = "";
+    descargarCarnets({ negocio: imp.negocio, series: [...imp.marcados.keys()] }, ev.currentTarget);
+  });
+  $("formImpresos").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const m = $("impMsg"), k = imp.marcados.size, envio = $("impEnvio").value.trim().replace(/\s+/g, " "), nota = $("impNota").value.trim();
+    m.className = "msg ancho error";
+    if (!k) { m.textContent = "Marca primero a los socios que quieren el carnet impreso."; return; }
+    if (k > gratisQuedan()) { m.textContent = `Os quedan ${gratisQuedan()} carnets gratis y has marcado ${k}. Quita algunos o escríbenos para pedir más.`; return; }
+    if (envio.length < 10) { m.textContent = ERR_IMP.falta_envio; $("impEnvio").focus(); return; }
+    // Los que ya están en un pedido que no ha llegado no se pueden volver a pedir; los ya enviados, sí (se pierden, se rompen…)
+    const abiertos = new Set(((imp.datos && imp.datos.pedidos) || []).filter((p) => p.estado === "pendiente" || p.estado === "en_produccion").flatMap((p) => (p.socios || []).map((s) => s.serie)));
+    const enCamino = [...imp.marcados.values()].filter((s) => abiertos.has(s.serie));
+    if (enCamino.length) { m.textContent = `${enCamino.map((s) => s.nombre_cliente).slice(0, 3).join(", ")}${enCamino.length > 3 ? " y otros" : ""} ya ${enCamino.length === 1 ? "está" : "están"} en un pedido que todavía no os ha llegado. Quítalo${enCamino.length === 1 ? "" : "s"} de la lista.`; return; }
+    const repetidos = [...imp.marcados.keys()].filter((s) => imp.con.has(s)).length;
+    if (!confirm(`¿Pedir ${k === 1 ? "1 carnet impreso" : `${k} carnets impresos`}?${repetidos ? `\n\n${repetidos === 1 ? "Uno ya tenía" : `${repetidos} ya tenían`} un carnet impreso pedido: se le${repetidos === 1 ? "" : "s"} hará otro.` : ""}\n\nLos enviamos a: ${envio}`)) return;
+    $("impPedir").disabled = true; m.className = "msg ancho"; m.textContent = "Enviando el pedido…";
+    try {
+      const d = await rpcDatos("pedir_carnets_impresos", { p_negocio: imp.negocio, p_series: [...imp.marcados.keys()], p_envio: envio, p_nota: nota || null });
+      m.className = "msg ancho ok";
+      m.textContent = `Pedido hecho: ${d.total === 1 ? "1 carnet" : `${d.total} carnets`}. Os avisamos cuando salgan. Mientras llegan, pueden entrar con su carnet en PDF.`;
+      imp.marcados.clear(); $("impNota").value = "";
+      await cargarImpresos();
+    } catch (e) { m.className = "msg ancho error"; m.textContent = errImp(e); }
+    finally { $("impPedir").disabled = !(imp.datos && imp.datos.puede_pedir) || gratisQuedan() === 0; }
+  });
+  function pintarPedidosImp() {
+    const pedidos = (imp.datos && imp.datos.pedidos) || [], ul = $("impPedidosUl");
+    $("impPedidos").hidden = !pedidos.length; ul.textContent = "";
+    // Propone la última dirección usada
+    const ultimo = pedidos.find((p) => p.estado !== "cancelado");
+    if (ultimo && !$("impEnvio").value) $("impEnvio").value = ultimo.envio;
+    for (const p of pedidos) {
+      const li = document.createElement("li");
+      const tit = document.createElement("span");
+      tit.append(Object.assign(document.createElement("b"), { textContent: p.total === 1 ? "1 carnet" : `${p.total} carnets` }), ` · ${fechaLargaES(String(p.creado_en).slice(0, 10))}`);
+      const est = Object.assign(document.createElement("span"), { className: `estado ${p.estado}`, textContent: ESTADO_PEDIDO[p.estado] || p.estado });
+      const nombres = (p.socios || []).map((s) => s.nombre);
+      const det = Object.assign(document.createElement("span"), { className: "det", textContent: (nombres.slice(0, 4).join(", ") + (nombres.length > 4 ? ` y ${nombres.length - 4} más` : "")) + (p.estado === "enviado" && p.enviado_en ? `. Enviado el ${fechaLargaES(String(p.enviado_en).slice(0, 10))}.` : "") });
+      li.append(tit, est, det);
+      if (p.estado !== "cancelado") {
+        const acc = document.createElement("span"); acc.className = "acciones";
+        const pdf = Object.assign(document.createElement("button"), { type: "button", className: "enlace-texto", textContent: "Descargar en PDF" });
+        pdf.onclick = (ev) => descargarCarnets({ pedido: p.id }, ev.currentTarget);
+        acc.append(pdf);
+        if (p.estado === "pendiente" && imp.datos.puede_pedir) {
+          const cancelar = Object.assign(document.createElement("button"), { type: "button", className: "enlace-texto", textContent: "Cancelar el pedido" });
+          cancelar.onclick = async () => {
+            if (!confirm("¿Cancelar este pedido? Los carnets vuelven a contar como gratis.")) return;
+            cancelar.disabled = true;
+            try { await rpcDatos("cancelar_pedido_carnets", { p_pedido: p.id }); aviso("Pedido cancelado.", "ok"); await cargarImpresos(); }
+            catch (e) { aviso(errImp(e), "error"); cancelar.disabled = false; }
+          };
+          acc.append(cancelar);
+        }
+        li.append(acc);
+      }
+      ul.append(li);
+    }
+  }
 
   // ── Alta por lista: pegar o subir un CSV, revisar y confirmar ──
   // Cada línea: lo que va antes del correo es el nombre (aunque venga en dos columnas: nombre y apellidos)

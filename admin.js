@@ -165,6 +165,55 @@
     const prioridad = (n) => { const p = { bloqueada: 0, impagada: 1, pausada: 2, gracia: 3 }[n.estado_pago]; return p !== undefined ? p : (estadoPagoTexto(n).clase === "vence" ? 4 : 5); };
     negocios.sort((x, y) => prioridad(x) - prioridad(y));
     pintarResumen(); pintarCobros(); pintarLista();
+    cargarImpresos();
+  }
+  // ── Carnets impresos: pedidos de los clubes ──
+  const ESTADO_IMP = { pendiente: "Recibido", en_produccion: "Imprimiéndose", enviado: "Enviado", cancelado: "Cancelado" };
+  async function cargarImpresos() {
+    let pedidos;
+    try { pedidos = await rpc("admin_pedidos_carnets"); } catch (e) { aviso(textoError(e), "error"); return; }
+    const ul = $("impresosAdmin"); ul.textContent = "";
+    $("seccionImpresos").hidden = !pedidos.length;
+    const abiertos = pedidos.filter((p) => p.estado === "pendiente" || p.estado === "en_produccion");
+    $("impresosSub").textContent = abiertos.length ? `${abiertos.length} por hacer · ${abiertos.reduce((s, p) => s + Number(p.total), 0)} carnets` : "Nada pendiente";
+    for (const p of pedidos) {
+      const li = document.createElement("li");
+      const izq = document.createElement("div");
+      izq.append(Object.assign(document.createElement("b"), { textContent: p.negocio }),
+        Object.assign(document.createElement("span"), { className: "que", textContent: `${p.total} ${Number(p.total) === 1 ? "carnet" : "carnets"} · pedido nº ${p.id} · ${fechaES(String(p.creado_en).slice(0, 10))} · el club lleva ${p.usados} de 200 gratis` }));
+      const sel = document.createElement("select"); sel.setAttribute("aria-label", `Estado del pedido ${p.id}`);
+      for (const [k, v] of Object.entries(ESTADO_IMP)) sel.append(new Option(v, k, false, k === p.estado));
+      sel.addEventListener("change", async () => {
+        const antes = p.estado; sel.disabled = true;
+        try { await rpc("admin_estado_pedido_carnets", { p_pedido: p.id, p_estado: sel.value }); p.estado = sel.value; aviso(`Pedido nº ${p.id}: ${ESTADO_IMP[sel.value].toLowerCase()}.`, "ok"); cargarImpresos(); }
+        catch (e) { sel.value = antes; aviso(textoError(e), "error"); }
+        finally { sel.disabled = false; }
+      });
+      const envio = Object.assign(document.createElement("span"), { className: "envio", textContent: `Enviar a: ${p.envio}${p.nota ? `\nNota: ${p.nota}` : ""}${p.enviado_en ? `\nEnviado el ${fechaES(String(p.enviado_en).slice(0, 10))}` : ""}` });
+      const bot = document.createElement("div"); bot.className = "botones";
+      if (p.estado !== "cancelado") for (const [formato, texto] of [["imprenta", "PDF imprenta"], ["hojas", "PDF en A4"]]) {
+        const b = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: texto });
+        b.addEventListener("click", () => descargarCarnetsAdmin(p.id, formato, b));
+        bot.append(b);
+      }
+      bot.append(sel);
+      li.append(izq, Object.assign(document.createElement("span"), { className: "que", textContent: ESTADO_IMP[p.estado] }), envio, bot);
+      ul.append(li);
+    }
+  }
+  async function descargarCarnetsAdmin(pedido, formato, btn) {
+    const texto = btn.textContent; btn.disabled = true; btn.textContent = "Preparando…";
+    try {
+      if (!(await asegurarSesion())) throw new Error("sin_sesion");
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/carnets`, { method: "POST", headers: { apikey: SUPABASE_KEY, authorization: `Bearer ${sesion.access_token}`, "content-type": "application/json" }, body: JSON.stringify({ pedido, formato }) });
+      if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || `HTTP ${r.status}`); }
+      const nombre = (r.headers.get("content-disposition") || "").match(/filename="([^"]+)"/)?.[1] || "carnets.pdf";
+      const url = URL.createObjectURL(await r.blob());
+      const a = Object.assign(document.createElement("a"), { href: url, download: nombre });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (e) { aviso(textoError(e), "error"); }
+    finally { btn.disabled = false; btn.textContent = texto; }
   }
   // ── Lista de negocios con búsqueda y filtro ──
   let filtro = "todos";

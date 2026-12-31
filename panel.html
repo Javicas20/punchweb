@@ -250,6 +250,25 @@
   .tabla-lista th{position:sticky;top:0;background:#f4f7f5;text-align:left;font-weight:600;color:var(--suave);padding:8px 10px}
   .tabla-lista td{padding:8px 10px;border-top:1px solid var(--filo);overflow-wrap:anywhere;vertical-align:top}
   .tabla-lista tr.mal td{background:#fbefed;color:#7a2a20}
+  .cupo-impresos{margin:0 0 12px;padding:10px 13px;border-radius:14px;background:#eef5f0;font-size:14px;line-height:1.45}
+  .cupo-impresos b{font-variant-numeric:tabular-nums}
+  #impMsgCarga:empty{display:none}
+  .impresos-barra{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 6px;font-size:13.5px;color:var(--suave)}
+  .lista-marcar{list-style:none;margin:0;padding:0;max-height:330px;overflow:auto;border:1px solid var(--filo);border-radius:14px;background:#fff}
+  .lista-marcar li+li{border-top:1px solid var(--filo)}
+  .lista-marcar label{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;cursor:pointer;font-size:14px}
+  .lista-marcar input{width:20px;height:20px;margin:0;accent-color:var(--tinta,#1b2e27)}
+  .lista-marcar .num{color:var(--suave);font-variant-numeric:tabular-nums;font-size:13px}
+  .lista-marcar .ya{display:block;font-size:12px;color:var(--suave)}
+  .lista-marcar li.vacio{padding:14px;color:var(--suave);font-size:14px}
+  .impresos-pedir{border:1px solid var(--filo);border-radius:14px;padding:12px 14px 14px;margin:14px 0 10px;display:grid;gap:10px}
+  .impresos-pedir legend{font-weight:600;font-size:14px;padding:0 6px}
+  .pedidos-impresos li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:11px 13px;border-radius:14px;border:1px solid var(--linea);background:rgba(255,255,255,.62);margin-bottom:8px;font-size:14px}
+  .pedidos-impresos .estado{font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:#f1efe8}
+  .pedidos-impresos .estado.enviado{background:#e3f2e8;color:#0f5a32}
+  .pedidos-impresos .estado.cancelado{color:var(--suave)}
+  .pedidos-impresos .det{grid-column:1/-1;font-size:13px;color:var(--suave)}
+  .pedidos-impresos .acciones{grid-column:1/-1;display:flex;gap:14px;flex-wrap:wrap}
   .tabla-lista .motivo{display:block;font-size:12px;font-weight:600}
   .tabla-lista td:first-child{color:var(--suave);font-variant-numeric:tabular-nums;width:2.5em}
   @media (max-width:480px){.tabla-lista th:nth-child(4),.tabla-lista td:nth-child(4){display:none}}
@@ -1021,6 +1040,7 @@
       <div class="pestanas pestanas-socio sin-ocio" id="pestanasSocio" role="tablist" aria-label="Carnets de socio">
         <button type="button" role="tab" id="tabSocioAlta" data-sub="alta" aria-controls="subAlta" aria-selected="true">Un socio</button>
         <button type="button" role="tab" id="tabSocioLista" class="sin-ocio" data-sub="lista" aria-controls="subLista" aria-selected="false" tabindex="-1">Lista</button>
+        <button type="button" role="tab" id="tabSocioImpresos" class="sin-ocio" data-sub="impresos" aria-controls="subImpresos" aria-selected="false" tabindex="-1">Carnets impresos</button>
       </div>
 
       <div class="envio-correos" id="envioCorreos" role="status" hidden>
@@ -1084,6 +1104,33 @@
           <p class="ayuda" id="revMas" hidden></p>
           <div class="botones-fila"><button class="btn principal" type="button" id="confirmarLista"></button><button class="btn" type="button" id="cambiarLista">Cambiar la lista</button></div>
           <p class="msg" id="msgConfirmar" role="status"></p>
+        </div>
+      </div>
+
+      <div class="sub-socio" id="subImpresos" role="tabpanel" aria-labelledby="tabSocioImpresos" hidden>
+        <p class="ayuda">Para los socios que no usan la cartera del móvil (por ejemplo, personas mayores): un carnet de plástico, como una tarjeta del banco, con el mismo código que el del móvil. Marca quién lo quiere y nosotros los imprimimos y os los enviamos. Si lo preferís, descargad el PDF y imprimidlos vosotros.</p>
+        <p class="cupo-impresos" id="impCupo" hidden></p>
+        <p class="msg" id="impMsgCarga" role="status"></p>
+        <div class="impresos-elegir" id="impElegir" hidden>
+          <label class="campo ancho" for="impBuscar">Buscar socio<input id="impBuscar" type="search" maxlength="60" placeholder="Nombre o número" autocomplete="off" aria-controls="impLista"></label>
+          <div class="impresos-barra"><span id="impContador" aria-live="polite">Ningún socio marcado</span><button type="button" class="enlace-texto" id="impQuitar" hidden>Quitar todos</button></div>
+          <ul class="lista-marcar" id="impLista" aria-label="Socios"></ul>
+          <button type="button" class="btn ver-mas" id="impMas" hidden>Ver más socios</button>
+          <form id="formImpresos" novalidate>
+            <fieldset class="impresos-pedir" id="impPedirCaja">
+              <legend>Pedírnoslos (los imprimimos nosotros)</legend>
+              <label class="campo ancho" for="impEnvio">Dónde os los enviamos<textarea id="impEnvio" rows="2" maxlength="300" placeholder="Club, calle y número, código postal, localidad. Y un teléfono para el repartidor." autocomplete="off"></textarea></label>
+              <label class="campo ancho" for="impNota">Algo que debamos saber (opcional)<input id="impNota" maxlength="500" autocomplete="off" placeholder="Por ejemplo: los necesitamos antes del primer partido"></label>
+              <button class="btn principal ancho" type="submit" id="impPedir">Pedir los carnets</button>
+              <p class="ayuda ancho" id="impSoloDueno" hidden>Solo la persona responsable del club puede hacer el pedido. Tú puedes descargar el PDF.</p>
+            </fieldset>
+            <div class="botones-fila ancho"><button class="btn" type="button" id="impDescargar">Descargar el PDF para imprimirlos</button></div>
+            <p class="msg ancho" id="impMsg" role="status"></p>
+          </form>
+        </div>
+        <div class="lista-regalos" id="impPedidos" hidden>
+          <h3>Vuestros pedidos</h3>
+          <ul id="impPedidosUl" class="pedidos-impresos"></ul>
         </div>
       </div>
 
@@ -1603,6 +1650,6 @@
 </div>
 
 <div id="ticketImpresion" aria-hidden="true"></div>
-<script src="panel.js?v=111"></script>
+<script src="panel.js?v=112"></script>
 </body>
 </html>
