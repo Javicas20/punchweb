@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f5f7f3">
+<meta name="theme-color" content="#13261d">
 <title>Guía de uso para negocios | OnceMore</title>
 <meta name="description" content="Guía de uso de OnceMore por capítulos: tarjetas de fidelización (sellos, bonos, puntos, promociones y tarjetas regalo) y OnceMore Socios (carnets, cuotas, eventos, modo puerta, taquilla y entradas).">
 <link rel="canonical" href="https://www.oncemore.es/guia.html">
@@ -13,7 +13,10 @@
 <link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/fuentes/fuentes.css">
 <link rel="stylesheet" href="web.css?v=9">
-<script src="web.js"></script>
+<link rel="stylesheet" href="portada.css?v=1">
+<link rel="stylesheet" href="paginas.css?v=1">
+<script src="web.js?v=2"></script>
+<script src="paginas.js?v=1" defer></script>
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -34,11 +37,17 @@
     </div>
   </nav>
 </header>
-<main id="contenido" tabindex="-1">
+<main id="contenido" tabindex="-1" class="om om-con-lineas">
 <header class="portada-pagina">
+  <div class="om-recorte" aria-hidden="true"><div class="om-anillos"><i></i><i></i><i></i><i></i></div></div>
   <div class="env">
-    <h1>Guía de uso para negocios</h1>
+    <h1>Guía de uso <em>para negocios</em></h1>
     <p class="entrada">Cómo funciona OnceMore y cómo se maneja el panel, paso a paso, para dejar tu negocio configurado sin ayuda. Elige tu producto y avanza capítulo a capítulo. Última actualización: 23 de diciembre de 2026.</p>
+    <div class="om-buscar" role="search">
+      <label for="omBuscar">Busca en la guía</label>
+      <input id="omBuscar" type="search" autocomplete="off" placeholder="Por ejemplo: sellar, promoción, cambiar de móvil, puerta" data-buscar="guia" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="omResultados">
+      <ul class="om-resultados" id="omResultados" role="listbox" aria-label="Resultados" hidden></ul>
+    </div>
   </div>
 </header>
 <div class="seccion" style="padding-top:56px">

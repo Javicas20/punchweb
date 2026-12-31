@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f5f7f3">
+<meta name="theme-color" content="#13261d">
 <title>Funciones: sellos, bonos, puntos, tarjetas regalo y carnets de socio | OnceMore</title>
 <meta name="description" content="Todo lo que hace OnceMore: tarjetas de sellos, bonos y puntos, promociones, tarjetas regalo, carnets de socio con modo puerta y eventos, y un panel que solo enseña lo que usas.">
 <link rel="canonical" href="https://www.oncemore.es/funciones.html">
@@ -13,7 +13,10 @@
 <link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/fuentes/fuentes.css">
 <link rel="stylesheet" href="web.css?v=9">
-<script src="web.js"></script>
+<link rel="stylesheet" href="portada.css?v=1">
+<link rel="stylesheet" href="paginas.css?v=1">
+<script src="web.js?v=2"></script>
+<script src="paginas.js?v=1" defer></script>
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -34,11 +37,17 @@
     </div>
   </nav>
 </header>
-<main id="contenido" tabindex="-1">
+<main id="contenido" tabindex="-1" class="om om-con-lineas">
 <header class="portada-pagina">
+  <div class="om-recorte" aria-hidden="true"><div class="om-anillos"><i></i><i></i><i></i><i></i></div></div>
   <div class="env">
-    <h1>Todo lo que hace OnceMore.</h1>
+    <h1>Todo lo que hace <em>OnceMore.</em></h1>
     <p class="entrada">Dos productos con el mismo panel: OnceMore Fidelización, para que tus clientes vuelvan, y OnceMore Socios, para llevar los socios, la puerta y la taquilla de un club. Elige el tuyo.</p>
+    <div class="om-buscar" role="search">
+      <label for="omBuscar">Busca una función</label>
+      <input id="omBuscar" type="search" autocomplete="off" placeholder="Por ejemplo: sin cobertura, regalo, Excel, taquilla" data-buscar="funciones" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="omResultados">
+      <ul class="om-resultados" id="omResultados" role="listbox" aria-label="Resultados" hidden></ul>
+    </div>
   </div>
 </header>
 <div class="seccion" style="padding-top:56px">

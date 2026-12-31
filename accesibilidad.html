@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f5f7f3">
+<meta name="theme-color" content="#13261d">
 <title>Accesibilidad · OnceMore</title>
 <meta name="description" content="Declaración de accesibilidad de la web de OnceMore: nivel de cumplimiento y cómo avisarnos.">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -12,7 +12,10 @@
 <link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/fuentes/fuentes.css">
 <link rel="stylesheet" href="web.css?v=9">
-<script src="web.js"></script>
+<link rel="stylesheet" href="portada.css?v=1">
+<link rel="stylesheet" href="paginas.css?v=1">
+<script src="web.js?v=2"></script>
+<script src="paginas.js?v=1" defer></script>
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -33,11 +36,17 @@
     </div>
   </nav>
 </header>
-<main id="contenido" tabindex="-1">
-<div class="env legal">
-<article class="guia-texto">
+<main id="contenido" tabindex="-1" class="om">
+<header class="portada-pagina om-legal-cab">
+  <div class="om-recorte" aria-hidden="true"><div class="om-anillos"><i></i><i></i><i></i><i></i></div></div>
+  <div class="env">
     <h1>Declaración de accesibilidad</h1>
     <p class="fecha">Última revisión: 3 de diciembre de 2026</p>
+  </div>
+</header>
+<div class="env legal">
+<article class="guia-texto">
+
 
     <p>En OnceMore queremos que cualquier persona pueda usar nuestra web, también con lector de pantalla, solo con teclado o con las animaciones reducidas. Esta declaración se aplica a <a href="./">www.oncemore.es</a>.</p>
 
