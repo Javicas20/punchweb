@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "104";
+  const VERSION = "105";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -1801,13 +1801,6 @@
     falta_nombre: "Escribe el nombre (al menos 2 letras).",
     texto_demasiado_largo: "El texto es demasiado largo (como mucho 60 letras).",
   };
-  function textoCorreoSocio(t) {
-    if (!t.correo) return "";
-    if (t.correo_estado === "enviado") return ` · carnet enviado a ${t.correo}`;
-    if (t.correo_estado === "error") return ` · no se pudo enviar a ${t.correo}`;
-    if (t.correo_estado === "pendiente" || t.correo_estado === "enviando") return ` · carnet por enviar a ${t.correo}`;
-    return ` · ${t.correo}`;
-  }
   // RPC que devuelve el motivo del error de la base de datos (y su detalle, p. ej. «caben 12»)
   async function rpcDatos(fn, args) {
     if (!(await asegurarSesion())) throw new Error("sin_sesion");
@@ -2088,17 +2081,61 @@
     } catch (e) { aviso("No se pudo cargar la lista: " + e.message, "error"); }
   });
   // Desde la ficha: enviar (o reenviar) el carnet por correo, con la posibilidad de corregir el correo
-  async function enviarCarnetPorCorreo(t) {
-    const txt = prompt(`¿A qué correo enviamos el carnet de ${t.nombre_cliente}?`, t.correo || "");
-    if (txt == null) return;
-    const correo = txt.trim().toLowerCase();
-    if (!RE_CORREO.test(correo)) { aviso(TEXTO_SOCIOS.correo_no_valido, "error"); return; }
-    try {
-      await rpcDatos("enviar_carnet_correo", { p_serie: t.serie, p_correo: correo });
-      aviso(`Enviando el carnet a ${correo}…`);
-      await enviarCorreos({ id: t.negocio_id });
-      mostrarFicha(t.serie);
-    } catch (e) { aviso(TEXTO_SOCIOS[e.message] || MENSAJES[e.message] || "No se pudo enviar: " + e.message, "error"); }
+  function enviarCarnetPorCorreo(t) { pintarCorreoFicha(t, true, true); }
+
+  // Recuadro «Correo» de la ficha (carnets de socio y pases, en clubes, gimnasios y ocio): a qué correo se envió,
+  // cómo fue el envío y, para el dueño, corregirlo y volver a enviarlo sin salir de la ficha
+  function pintarCorreoFicha(t, esDueno, editando) {
+    let caja = $("fichaCorreo");
+    if (!caja) { caja = document.createElement("div"); caja.id = "fichaCorreo"; caja.className = "correo-ficha"; $("fichaPuntos").before(caja); }
+    caja.hidden = false; caja.textContent = "";
+    const palabra = esPase(t) ? "pase" : "carnet";
+    const el = (tag, cls, txt) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, txt != null ? { textContent: txt } : {});
+    if (!editando) {
+      const datos = el("div", "datos");
+      datos.append(el("span", "etq", "Correo"), el("strong", "dir", t.correo || "Sin correo"));
+      let estado = "", tipo = "";
+      if (!t.correo) estado = `No se ha enviado el ${palabra} por correo.`;
+      else if (t.correo_estado === "enviado") { estado = `${palabra === "pase" ? "Pase enviado" : "Carnet enviado"}${t.correo_enviado_en ? ` el ${new Date(t.correo_enviado_en).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(/\./g, "")}` : ""}.`; tipo = "ok"; }
+      else if (t.correo_estado === "error") { estado = t.correo_error && motivoCorreo(t.correo_error) ? `No se pudo enviar: ${motivoCorreo(t.correo_error)}.` : "No se pudo enviar. Revisa el correo y vuelve a enviarlo."; tipo = "error"; }
+      else if (t.correo_estado === "pendiente" || t.correo_estado === "enviando") estado = "Enviándose…";
+      const est = el("span", `estado ${tipo}`, estado); est.title = t.correo_error || "";
+      datos.append(est);
+      caja.append(datos);
+      if (esDueno && !t.baja_en) {
+        const b = el("button", "btn", t.correo ? "Cambiar correo" : "Añadir correo"); b.type = "button";
+        b.onclick = () => pintarCorreoFicha(t, true, true);
+        caja.append(b);
+      }
+      return;
+    }
+    // Editor: corregir el correo y enviarlo de nuevo
+    const f = el("form", "editar"); f.noValidate = true;
+    const id = "correoFichaInput";
+    const lab = el("label", "etq", `Correo al que enviamos el ${palabra} de ${t.nombre_cliente}`); lab.htmlFor = id;
+    const inp = el("input"); inp.id = id; inp.type = "email"; inp.autocomplete = "off"; inp.inputMode = "email"; inp.value = t.correo || ""; inp.placeholder = "nombre@correo.com";
+    const ok = el("button", "btn principal", "Guardar y enviar"); ok.type = "submit";
+    const no = el("button", "btn", "Cancelar"); no.type = "button"; no.onclick = () => pintarCorreoFicha(t, esDueno);
+    const msg = el("p", "msg"); msg.setAttribute("role", "status");
+    const fila = el("div", "fila"); fila.append(inp, ok, no);
+    f.append(lab, fila, msg);
+    f.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const correo = inp.value.trim().toLowerCase();
+      if (!RE_CORREO.test(correo)) { msg.className = "msg error"; msg.textContent = TEXTO_SOCIOS.correo_no_valido; inp.focus(); return; }
+      ok.disabled = true; msg.className = "msg"; msg.textContent = `Enviando el ${palabra} a ${correo}…`;
+      try {
+        await rpcDatos("enviar_carnet_correo", { p_serie: t.serie, p_correo: correo });
+        await enviarCorreos({ id: t.negocio_id });
+        mostrarFicha(t.serie);
+      } catch (e) {
+        msg.className = "msg error"; msg.textContent = TEXTO_SOCIOS[e.message] || MENSAJES[e.message] || "No se pudo enviar: " + e.message;
+        ok.disabled = false;
+      }
+    };
+    caja.append(f);
+    inp.focus(); inp.select();
+    caja.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 
   // ── Partidos y eventos: el carnet enseña el próximo; en la puerta, una entrada por evento ──
@@ -3989,12 +4026,12 @@
     // «Escanear otra» solo si la ficha se abrió escaneando (desde la lista no aporta); al repintar la misma ficha se mantiene
     if (serie !== fichaSerie || opciones.escaneada) fichaEscaneada = !!opciones.escaneada;
     fichaSerie = serie; document.querySelectorAll("li.cliente").forEach((li) => li.classList.toggle("activo", li.dataset.serie === serie));
-    $("fichaHistorial").hidden = true; $("fichaCobro").hidden = true; $("fichaSumar").hidden = true; $("fichaPremios").hidden = true; puntosAbierta = null; $("fichaCuenta").title = ""; $("fichaCuenta").className = "cuenta"; $("fichaPuntos").hidden = false; $("fichaTituloHist").textContent = "Visitas";
+    $("fichaHistorial").hidden = true; if ($("fichaCorreo")) $("fichaCorreo").hidden = true; $("fichaCobro").hidden = true; $("fichaSumar").hidden = true; $("fichaPremios").hidden = true; puntosAbierta = null; $("fichaCuenta").title = ""; $("fichaCuenta").className = "cuenta"; $("fichaPuntos").hidden = false; $("fichaTituloHist").textContent = "Visitas";
     if (!pantallaGrande()) f.scrollIntoView({ behavior: "smooth", block: "center" });
     const boton = (txt, fn, principal) => { const b = document.createElement("button"); b.className = principal ? "btn principal" : "btn"; b.textContent = txt; b.onclick = fn; bt.appendChild(b); };
     const otra = () => { if (fichaEscaneada) boton("Escanear otra", abrirEscaner); };
     try {
-      const r = await leer(`tarjetas?select=serie,nombre_cliente,sellos,puntos,baja_en,negocio_id,clase,saldo_centimos,importe_centimos,caduca_en,dedicatoria,numero_socio,modalidad,zona,valido_desde,copas,una_por_dia,correo,correo_estado,correo_error,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo,puntos_por_euro,premios_puntos)&serie=eq.${encodeURIComponent(serie)}`);
+      const r = await leer(`tarjetas?select=serie,nombre_cliente,sellos,puntos,baja_en,negocio_id,clase,saldo_centimos,importe_centimos,caduca_en,dedicatoria,numero_socio,modalidad,zona,valido_desde,copas,una_por_dia,correo,correo_estado,correo_error,correo_enviado_en,negocio:negocios(nombre,tipo,premio,unidad_singular,unidad_plural,visitas_para_premio,color_etiquetas,color_fondo,puntos_por_euro,premios_puntos)&serie=eq.${encodeURIComponent(serie)}`);
       if (!r.length) { nom.textContent = "Tarjeta no encontrada"; det.textContent = "No es de tu negocio o se ha borrado."; otra(); return; }
       const t = r[0], total = t.negocio.visitas_para_premio;
       if (negocioActivoId && t.negocio_id !== negocioActivoId) {
@@ -4220,14 +4257,15 @@
     if (t.baja_en) { nom.textContent = "Socio dado de baja"; det.textContent = `Este carnet de ${t.negocio.nombre} se anuló el ${new Date(t.baja_en).toLocaleDateString("es-ES")} y ya no se puede usar.`; otra(); cargarHistorial(t.serie, t.negocio, "socio"); return; }
     const vencida = cuotaVencida(t);
     nom.textContent = t.nombre_cliente;
-    det.textContent = `${t.negocio.nombre} · socio nº ${numSocio(t.numero_socio)}${t.modalidad ? ` · ${t.modalidad}` : ""}${t.zona ? ` · entra por ${t.zona}` : ""} · ${vencida ? `la cuota venció el ${fechaLargaES(t.caduca_en)}` : `al día hasta el ${fechaLargaES(t.caduca_en)}`}${textoCorreoSocio(t)}`;
+    det.textContent = `${t.negocio.nombre} · socio nº ${numSocio(t.numero_socio)}${t.modalidad ? ` · ${t.modalidad}` : ""}${t.zona ? ` · entra por ${t.zona}` : ""} · ${vencida ? `la cuota venció el ${fechaLargaES(t.caduca_en)}` : `al día hasta el ${fechaLargaES(t.caduca_en)}`}`;
+    pintarCorreoFicha(t, esDueno);
     cuenta.textContent = vencida ? "Vencida" : "Al día"; cuenta.className = `cuenta ${vencida ? "vencida" : "al-dia"}`;
     cuenta.title = vencida ? "La cuota está vencida" : "La cuota está pagada";
     if (!vencida) boton("Registrar entrada", (ev) => entradaSocio(t, ev.currentTarget), true);
     if (esDueno) boton("Renovar cuota", () => renovarSocio(t), vencida);
     boton("Enviar enlace", () => enviarEnlaceSocio(t));
     boton("Carnet en PDF", (ev) => descargarPdf(t, ev.currentTarget));
-    if (esDueno) boton("Enviar por correo", () => enviarCarnetPorCorreo(t));
+    if (esDueno) boton(t.correo ? "Reenviar por correo" : "Enviar por correo", () => enviarCarnetPorCorreo(t));
     if (esDueno) boton(t.modalidad ? "Cambiar modalidad" : "Poner modalidad", () => cambiarModalidadSocio(t));
     if (esDueno) boton(t.zona ? "Cambiar zona" : "Poner zona", () => cambiarZonaSocio(t));
     otra();
@@ -4244,7 +4282,8 @@
     if (t.baja_en) { nom.textContent = "Pase dado de baja"; det.textContent = `Este pase de ${t.negocio.nombre} se anuló el ${new Date(t.baja_en).toLocaleDateString("es-ES")} y ya no se puede usar.`; otra(); cargarHistorial(t.serie, t.negocio, "socio"); return; }
     const terminado = cuotaVencida(t), hoy = hoyLocal(), espera = t.valido_desde && t.valido_desde > hoy;
     nom.textContent = t.nombre_cliente;
-    det.textContent = `${t.negocio.nombre} · pase nº ${numSocio(t.numero_socio)}${t.modalidad ? ` · ${t.modalidad}` : ""} · vale ${diasPaseES(t.valido_desde, t.caduca_en)} · ${t.una_por_dia === false ? "puede entrar y salir" : "una entrada por día"}${terminado ? " · ya terminó" : espera ? " · aún no ha empezado" : ""}${ESTADO_CORREO[t.correo_estado] ? ` · ${ESTADO_CORREO[t.correo_estado]}` : ""}`;
+    det.textContent = `${t.negocio.nombre} · pase nº ${numSocio(t.numero_socio)}${t.modalidad ? ` · ${t.modalidad}` : ""} · vale ${diasPaseES(t.valido_desde, t.caduca_en)} · ${t.una_por_dia === false ? "puede entrar y salir" : "una entrada por día"}${terminado ? " · ya terminó" : espera ? " · aún no ha empezado" : ""}`;
+    pintarCorreoFicha(t, esDueno);
     cuenta.textContent = textoCopas(t.copas); cuenta.className = `cuenta ${terminado || !t.copas ? "vencida" : "al-dia"}`;
     cuenta.title = terminado ? "El pase ya terminó: las copas que quedan no valen" : "Copas que le quedan";
     if (!terminado && !espera) boton("Registrar entrada", (ev) => entradaSocio(t, ev.currentTarget), true);
@@ -4253,7 +4292,7 @@
     if (esDueno) boton("Añadir días", () => ampliarPase(t));
     boton("Enviar enlace", () => enviarEnlaceSocio(t));
     boton("Pase en PDF", (ev) => descargarPdf(t, ev.currentTarget));
-    if (esDueno) boton("Enviar por correo", () => enviarCarnetPorCorreo(t));
+    if (esDueno) boton(t.correo ? "Reenviar por correo" : "Enviar por correo", () => enviarCarnetPorCorreo(t));
     otra();
     if (esDueno) {
       const b = document.createElement("button"); b.className = "btn peligro"; b.textContent = "Dar de baja";

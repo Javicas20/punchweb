@@ -60,3 +60,20 @@ li.cliente,.negocio,.invs li,.enlace,.olvido{background:#fafcfb;border-radius:14
 /* Logo OnceMore en tinta, como en la marca */
 .marca svg{color:var(--tinta);width:38px;height:38px}
 .login .marca svg,main > .marca svg{color:var(--tinta)}
+
+/* Ficha: recuadro «Correo» del carnet o pase (a quién se envió, estado y corregirlo) */
+.correo-ficha{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:#fafcfb;border:1px solid var(--filo)}
+.correo-ficha[hidden]{display:none}
+.correo-ficha .datos{display:grid;gap:2px;min-width:0}
+.correo-ficha .etq{font-size:12.5px;color:var(--suave)}
+.correo-ficha .dir{font-weight:600;color:var(--tinta);overflow-wrap:anywhere}
+.correo-ficha .estado{font-size:13px;color:var(--suave)}
+.correo-ficha .estado.ok{color:var(--ok)}
+.correo-ficha .estado.error{color:var(--error)}
+.correo-ficha .btn{padding:9px 14px;font-size:14px}
+.correo-ficha .editar{display:grid;gap:8px;width:100%}
+.correo-ficha .editar .fila{display:flex;gap:8px;flex-wrap:wrap}
+.correo-ficha .editar input{flex:1 1 220px;min-width:0;padding:11px 12px;border:1px solid rgba(27,46,39,.16);border-radius:10px;font:inherit;background:#fff}
+.correo-ficha .editar input:focus{outline:none;border-color:var(--tinta);box-shadow:0 0 0 4px rgba(27,46,39,.08)}
+.correo-ficha .editar .msg:empty{display:none}
+.correo-ficha .editar .msg{text-align:left;margin:0}
