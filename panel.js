@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "102";
+  const VERSION = "103";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -2869,14 +2869,16 @@
   // Con un partido o evento en curso (de 6 h antes a 6 h después de su hora), cada socio entra una vez
   // en ese evento; sin evento, una vez al día. «Periodo» es eso: el evento en curso o el día.
   const eventoActivo = () => { const e = puerta && puerta.evento, t = Date.now(); return e && Date.parse(e.desde) <= t && t <= Date.parse(e.hasta) ? e : null; };
-  const clavePeriodo = () => { const e = eventoActivo(); return e ? `e${e.id}` : diaMadrid(); };
+  // En eventos y ocio el día va de 8:00 a 8:00: a las 2 de la madrugada sigue siendo la noche anterior
+  const diaPuerta = (d = new Date()) => puerta && esOcio(puerta.negocio) ? diaMadrid(new Date(d.getTime() - 8 * 3600e3)) : diaMadrid(d);
+  const clavePeriodo = () => { const e = eventoActivo(); return e ? `e${e.id}` : diaPuerta(); };
   // ¿Cuenta esta entrada en el periodo actual? Las de un evento solo cuentan en ese evento; la entrada
   // del día solo cuenta las que no eran de ningún evento (así un evento anulado no bloquea el resto del día).
   // «ev» es el evento de la entrada: un número, null (sin evento) o undefined (entradas antiguas: se mira la hora).
   const mismoPeriodo = (iso, ev) => {
     const e = eventoActivo(), t = Date.parse(iso);
     if (e) return ev !== undefined ? ev === e.id : Date.parse(e.desde) <= t && t <= Date.parse(e.hasta);
-    return !ev && diaMadrid(new Date(iso)) === diaMadrid();
+    return !ev && diaPuerta(new Date(iso)) === diaPuerta();
   };
   // «sáb 19 dic, 21:00» (hora de Madrid)
   const cuandoEvento = (iso) => {
@@ -3363,7 +3365,13 @@
     const nom = d.nombre || "";
     switch (d.resultado) {
       case "ok": return mostrarResultadoPuerta("ok", "Adelante", nom, datoSocio(d.numero_socio, d.modalidad) + (sinRed ? " · sin conexión, se subirá luego" : ""));
-      case "ya_entro": return mostrarResultadoPuerta("aviso", d.evento ? "Ya ha entrado en este evento" : entraVariasVeces(puerta.negocio) ? "Acaba de entrar" : "Ya ha entrado hoy", nom || datoSocio(d.numero_socio), `Entró a las ${horaMadrid(d.entrada_en)}. Si es otra persona, puede ser una copia del carnet.`);
+      // Eventos y ocio: en rojo y con el día y la hora a la vista, para que no entre otra persona con el mismo pase
+      case "ya_entro": if (esOcio(puerta.negocio)) {
+        const cuando = d.entrada_en ? `${new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", weekday: "short", day: "numeric", month: "short" }).format(new Date(d.entrada_en)).replace(/\./g, "")} · ${horaMadrid(d.entrada_en)}` : "";
+        return mostrarResultadoPuerta("error", cuando ? `Ya entró: ${cuando}` : "Este pase ya ha entrado", nom || datoSocio(d.numero_socio),
+          `${datoSocio(d.numero_socio)}. ${cuando ? `Entró el ${fechaLargaES(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date(d.entrada_en)))} a las ${horaMadrid(d.entrada_en)}. ` : ""}No dejes pasar: si es otra persona, es una copia del pase.`);
+      }
+      return mostrarResultadoPuerta("aviso", d.evento ? "Ya ha entrado en este evento" : entraVariasVeces(puerta.negocio) ? "Acaba de entrar" : "Ya ha entrado hoy", nom || datoSocio(d.numero_socio), `Entró a las ${horaMadrid(d.entrada_en)}. Si es otra persona, puede ser una copia del carnet.`);
       case "vencida": return mostrarResultadoPuerta("error", "Cuota vencida", nom || datoSocio(d.numero_socio), `Estaba al día hasta el ${fechaLargaES(d.caduca_en)}. ${esTaquilla() ? "Que hable con el club para renovarla." : "Se renueva desde la ficha del socio."}`);
       case "aun_no": {
         const desde = d.valido_desde || ((puerta.lista.get(d.serie) || {}).desde);
@@ -3384,7 +3392,7 @@
     if (!puerta.lista.size) return { resultado: "sin_lista" };
     const s = puerta.lista.get(serie);
     if (!s) return { resultado: "no_encontrada" };
-    const base = { nombre: s.nombre, numero_socio: s.numero, caduca_en: s.caduca }, hoy = diaMadrid();
+    const base = { nombre: s.nombre, numero_socio: s.numero, caduca_en: s.caduca }, hoy = diaPuerta();
     if (s.caduca && s.caduca < hoy) return Object.assign(base, { resultado: "vencida" });
     if (s.desde && s.desde > hoy) return Object.assign(base, { resultado: "aun_no", valido_desde: s.desde });
     if (!mismaZona(s.zona)) return Object.assign(base, { resultado: "otra_zona", zona: s.zona });
@@ -3475,7 +3483,7 @@
   }
   $("copasCerrar").addEventListener("click", cerrarCopas);
   function pintarCopas(d, titulo) {
-    const c = $("puertaCopas"), copas = Number(d.copas) || 0, hoy = diaMadrid(), espera = d.valido_desde && d.valido_desde > hoy;
+    const c = $("puertaCopas"), copas = Number(d.copas) || 0, hoy = diaPuerta(), espera = d.valido_desde && d.valido_desde > hoy;
     puerta.copas = d;
     c.dataset.tipo = espera ? "espera" : copas > 0 ? "ok" : "vacio";
     $("copasTitulo").textContent = titulo || (espera ? "Su pase aún no ha empezado" : copas > 0 ? "Le quedan" : "No le quedan copas");
