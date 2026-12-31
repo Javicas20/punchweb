@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f5f7f3">
-<title>OnceMore Socios: carnets en el móvil y control de entrada para clubes y gimnasios</title>
+<meta name="theme-color" content="#0d1f17">
+<title>OnceMore Socios: el carnet de tu club en el móvil y la puerta controlada</title>
 <meta name="description" content="Carnets de socio en Apple Wallet y Google Wallet, con la cuota al día, modo puerta que funciona sin cobertura y eventos. Para gimnasios, clubes deportivos y asociaciones. Desde 32 € al mes.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="OnceMore">
@@ -24,7 +24,9 @@
 <link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/fuentes/fuentes.css">
 <link rel="stylesheet" href="web.css?v=9">
+<link rel="stylesheet" href="socios.css?v=1">
 <script src="web.js?v=2"></script>
+<script src="socios.js?v=1" defer></script>
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -45,184 +47,250 @@
     </div>
   </nav>
 </header>
-<main id="contenido" tabindex="-1">
-<section class="heroe heroe-socios" aria-labelledby="tituloHeroe">
-  <div class="env rejilla">
-    <div>
-      <p class="linea-producto">OnceMore Socios</p>
-      <h1 id="tituloHeroe">El carnet, en el móvil. La puerta, controlada.</h1>
-      <p class="entrada">Para gimnasios, clubes deportivos y asociaciones. Cada socio lleva su carnet en Apple Wallet o Google Wallet, con su número y hasta cuándo tiene la cuota pagada. En la entrada lo escaneas con tu móvil y sabes al momento si puede pasar.</p>
-      <div class="acciones">
-        <a class="btn btn-primario" href="#contacto">Ver el carnet de mi club</a>
-        <a class="btn btn-linea" href="#precios">Ver precios</a>
+<main id="contenido" tabindex="-1" class="sx">
+
+<!-- 1 · Portada: noche de partido. La cola de carnets pasa por la puerta y la pantalla se pone del color que toca -->
+<section class="sx-heroe" aria-labelledby="tituloHeroe">
+  <svg class="sx-campo" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="60" y="60" width="1080" height="680" rx="4"/><path d="M600 60v680"/><circle cx="600" cy="400" r="110"/><circle cx="600" cy="400" r="4" fill="currentColor"/><path d="M60 230h170v340H60M1140 230H970v340h170M60 320h60v160H60M1140 320h-60v160h60"/><path d="M230 330a90 90 0 0 1 0 140M970 330a90 90 0 0 0 0 140"/></g></svg>
+  <div class="sx-focos" aria-hidden="true"><i></i><i></i></div>
+  <div class="env sx-heroe-in">
+    <div class="sx-heroe-txt">
+      <p class="sx-antetitulo"><span class="sx-punto" aria-hidden="true"></span>OnceMore Socios · para clubes deportivos</p>
+      <h1 id="tituloHeroe">Tu club, en el móvil de <em>cada socio.</em></h1>
+      <p class="sx-entradilla">El carnet con el escudo, el número y la cuota al día, en Apple Wallet y Google Wallet. En la puerta, un móvil y tres colores. Sin tornos, sin lectores y sin cartón.</p>
+      <div class="sx-ctas">
+        <a class="btn sx-btn-menta" href="#tu-carnet">Diseña el carnet de tu club</a>
+        <a class="btn btn-claro" href="#precios">Ver precios</a>
       </div>
-      <p class="garantia">Desde 32 € al mes + IVA. Pruébalo gratis con 20 socios, puerta incluida.</p>
+      <p class="sx-letra">Desde 32 € al mes + IVA. Pruébalo gratis con 20 socios, puerta incluida.</p>
     </div>
-    <div class="cola-puerta" role="img" aria-label="Tres carnets de socio de un club en la cola de la puerta. El de Elena Ruiz sale en rojo, cuota vencida; el de Marcos Gil en ámbar, ya entró a las 20:31; y el de Lucía Martín en verde, adelante.">
-      <div class="en-cola rojo">
-        <div class="pase p-socio">
-  <div class="cab-p"><span class="marca-pase">Tu club</span><span class="der"><span class="k">Socio nº</span><span class="v">203</span></span></div>
-  <div class="franja"><span class="nombre"><small>Socia</small>Elena Ruiz</span></div>
-  <div class="campos"><div><span class="k">Próximo, sáb 21:00</span><span class="v">Jornada 14</span></div><div class="der"><span class="k">Cuota</span><span class="v">Hasta 31 oct</span></div></div>
-</div>
-        <p class="veredicto"><b>Cuota vencida</b></p>
-      </div>
-      <div class="en-cola ambar">
-        <div class="pase p-socio">
-  <div class="cab-p"><span class="marca-pase">Tu club</span><span class="der"><span class="k">Socio nº</span><span class="v">87</span></span></div>
-  <div class="franja"><span class="nombre"><small>Socio</small>Marcos Gil</span></div>
-  <div class="campos"><div><span class="k">Próximo, sáb 21:00</span><span class="v">Jornada 14</span></div><div class="der"><span class="k">Cuota</span><span class="v">Al día</span></div></div>
-</div>
-        <p class="veredicto"><b>Ya entró</b> a las 20:31</p>
-      </div>
-      <div class="en-cola verde">
-        <div class="pase p-socio">
-  <div class="cab-p"><span class="marca-pase">Tu club</span><span class="der"><span class="k">Socio nº</span><span class="v">128</span></span></div>
-  <div class="franja"><span class="nombre"><small>Socia</small>Lucía Martín</span></div>
-  <div class="campos"><div><span class="k">Próximo, sáb 21:00</span><span class="v">Jornada 14</span></div><div class="der"><span class="k">Cuota</span><span class="v">Al día</span></div></div>
-</div>
-        <p class="veredicto"><b>Adelante</b></p>
+    <div class="sx-escenario" aria-hidden="true">
+      <div class="sx-cola" id="sxCola"></div>
+      <div class="sx-movil sx-movil-heroe">
+        <div class="sx-isla"></div>
+        <div class="sx-pantalla" id="sxHeroePantalla">
+          <div class="sx-cam"><div class="sx-marco"><i></i><i></i><i></i><i></i><b class="sx-laser"></b></div><p>Puerta 1 · Tribuna</p></div>
+          <div class="sx-res" id="sxHeroeRes"><div class="sx-res-ico"></div><strong></strong><span></span><small></small></div>
+        </div>
       </div>
     </div>
   </div>
-  <div class="env">
-    <div class="base"><ul>
-      <li>Sin tornos ni lectores: basta tu móvil</li>
-      <li>Sigue funcionando sin cobertura</li>
-      <li>Varias puertas a la vez</li>
-      <li>Tus socios no descargan ninguna app</li>
-    </ul></div>
+  <ul class="env sx-hechos">
+    <li><b>0 €</b> en tornos o lectores</li>
+    <li><b>Sin cobertura</b> la puerta sigue</li>
+    <li><b>Varias puertas</b> a la vez</li>
+    <li><b>Ninguna app</b> para tus socios</li>
+  </ul>
+</section>
+
+<!-- 2 · El carnet de tu club, en vivo -->
+<section class="sx-sec sx-config" id="tu-carnet" aria-labelledby="tituloConfig">
+  <div class="env sx-config-in">
+    <div class="sx-config-txt">
+      <h2 id="tituloConfig">Así se vería el carnet de tu club.</h2>
+      <p class="sx-intro">Escribe el nombre, elige los colores y mira el carnet que llevarían tus socios. El de verdad lo diseñamos nosotros con vuestro escudo, sin coste de alta.</p>
+      <form class="sx-form" id="sxForm" novalidate>
+        <label for="sxNombre">Nombre del club</label>
+        <input id="sxNombre" maxlength="28" autocomplete="off" value="CD Tu Club">
+        <fieldset><legend>Deporte</legend>
+          <div class="sx-chips" id="sxDeporte">
+            <button type="button" data-d="futbol" aria-pressed="true">Fútbol</button><button type="button" data-d="baloncesto" aria-pressed="false">Baloncesto</button><button type="button" data-d="balonmano" aria-pressed="false">Balonmano</button><button type="button" data-d="padel" aria-pressed="false">Pádel</button><button type="button" data-d="rugby" aria-pressed="false">Rugby</button><button type="button" data-d="pena" aria-pressed="false">Peña</button>
+          </div>
+        </fieldset>
+        <fieldset><legend>Colores</legend>
+          <div class="sx-colores" id="sxColores">
+            <button type="button" aria-label="Verde y blanco" aria-pressed="true" data-f="#0f5132" data-a="#ffffff"><i style="background:#0f5132"></i><i style="background:#ffffff"></i></button>
+            <button type="button" aria-label="Rojo y blanco" aria-pressed="false" data-f="#b3121f" data-a="#ffffff"><i style="background:#b3121f"></i><i style="background:#ffffff"></i></button>
+            <button type="button" aria-label="Azul y amarillo" aria-pressed="false" data-f="#123a8c" data-a="#ffd23f"><i style="background:#123a8c"></i><i style="background:#ffd23f"></i></button>
+            <button type="button" aria-label="Negro y oro" aria-pressed="false" data-f="#141414" data-a="#d9b45a"><i style="background:#141414"></i><i style="background:#d9b45a"></i></button>
+            <button type="button" aria-label="Granate y celeste" aria-pressed="false" data-f="#6d1a36" data-a="#8fd3ff"><i style="background:#6d1a36"></i><i style="background:#8fd3ff"></i></button>
+            <button type="button" aria-label="Naranja y negro" aria-pressed="false" data-f="#e0601b" data-a="#111111"><i style="background:#e0601b"></i><i style="background:#111111"></i></button>
+            <label class="sx-propio" title="Elige tu color"><input type="color" id="sxColorPropio" value="#1b2e27" aria-label="Elegir otro color de fondo"><span>Otro</span></label>
+          </div>
+        </fieldset>
+        <div class="sx-dos">
+          <div><label for="sxRival">Próximo rival</label><input id="sxRival" maxlength="22" autocomplete="off" value="UD Vecinos"></div>
+          <div><label for="sxModalidad">Modalidad</label>
+            <select id="sxModalidad"><option>Abono temporada</option><option>Socio infantil</option><option>Socio jubilado</option><option>Socio de honor</option></select></div>
+        </div>
+      </form>
+      <a class="btn btn-primario sx-pedir" id="sxPedir" href="https://wa.me/34650312956" rel="noopener">Quiero este carnet para mi club</a>
+      <p class="sx-nota">Se abre WhatsApp con el nombre de tu club ya escrito. Sin compromiso.</p>
+    </div>
+    <div class="sx-config-vista">
+      <div class="sx-tabs" role="group" aria-label="Cartera del móvil"><button type="button" data-w="apple" aria-pressed="true">iPhone</button><button type="button" data-w="google" aria-pressed="false">Android</button></div>
+      <div class="sx-carnet-wrap" id="sxCarnetWrap">
+        <article class="sx-carnet" id="sxCarnet" aria-label="Vista previa del carnet">
+          <header class="sx-c-cab"><span class="sx-escudo" id="sxEscudo"></span><span class="sx-c-club" id="sxClub">CD Tu Club</span><span class="sx-c-num"><small>SOCIO Nº</small><b>0203</b></span></header>
+          <div class="sx-c-franja" id="sxFranja"></div>
+          <div class="sx-c-campos">
+            <div><small>SOCIO</small><b>Lucía Martín</b></div>
+            <div class="der"><small>CUOTA</small><b id="sxCuota">Hasta 30 jun</b></div>
+          </div>
+          <div class="sx-c-campos">
+            <div><small id="sxModLbl">MODALIDAD</small><b id="sxMod">Abono temporada</b></div>
+            <div class="der"><small>PRÓXIMO</small><b id="sxProx">Dom 17:00</b></div>
+          </div>
+          <div class="sx-c-qr"><span id="sxQr"></span><small id="sxPartido">vs UD Vecinos</small></div>
+        </article>
+      </div>
+      <p class="sx-pie-vista">El próximo partido se cambia solo en el carnet cuando lo creas en el panel.</p>
+    </div>
   </div>
 </section>
 
-<section class="seccion blanca" id="puerta" aria-labelledby="tituloPuerta">
+<!-- 3 · La puerta: pruébala -->
+<section class="sx-sec sx-noche sx-puerta" id="puerta" aria-labelledby="tituloPuerta">
   <div class="env">
-    <div class="titular">
-      <h2 id="tituloPuerta">En la puerta, tres colores.</h2>
-      <p>Abres el modo puerta y la cámara se queda encendida. Cada socio enseña su carnet y la pantalla entera se pone de un color, para que se vea desde lejos aunque haya cola.</p>
+    <div class="sx-cabeza">
+      <h2 id="tituloPuerta">En la puerta, tres colores. Pruébalo.</h2>
+      <p class="sx-intro">Abres el modo puerta y la cámara se queda encendida. Cada socio enseña su carnet y la pantalla entera se pone de un color, para que se vea desde lejos aunque haya cola.</p>
     </div>
-    <ul class="semaforo">
-      <li class="verde"><strong>Adelante</strong><span>Cuota al día y primera vez que entra. Queda apuntado con la hora.</span></li>
-      <li class="ambar"><strong>Ya ha entrado</strong><span>Ese carnet ya pasó en este partido o evento, y te dice a qué hora. Si es otra persona, puede ser una copia.</span></li>
-      <li class="rojo"><strong>Cuota vencida</strong><span>O un carnet dado de baja o de otro club. Te dice hasta cuándo estaba al día para que lo renueve.</span></li>
+    <div class="sx-puerta-in">
+      <div class="sx-botonera" role="group" aria-label="Simular un carnet en la puerta">
+        <button type="button" class="sx-sim" data-sim="ok"><span class="sx-sim-c ok" aria-hidden="true"></span><span><b>Llega un socio al día</b><small>Primera vez en este partido</small></span></button>
+        <button type="button" class="sx-sim" data-sim="ya"><span class="sx-sim-c ya" aria-hidden="true"></span><span><b>El mismo carnet, otra vez</b><small>¿Lo ha prestado? Lo sabrás</small></span></button>
+        <button type="button" class="sx-sim" data-sim="no"><span class="sx-sim-c no" aria-hidden="true"></span><span><b>Cuota vencida</b><small>No pasa, y sabes desde cuándo</small></span></button>
+        <button type="button" class="sx-sim" data-sim="zona"><span class="sx-sim-c no" aria-hidden="true"></span><span><b>Socio de Fondo en Tribuna</b><small>Le dice por qué puerta entrar</small></span></button>
+        <label class="sx-interruptor"><input type="checkbox" id="sxSinRed"><span class="sx-int-b" aria-hidden="true"></span><span><b>Quitar la cobertura</b><small>La puerta sigue igual y sube todo al volver</small></span></label>
+      </div>
+      <div class="sx-movil sx-movil-puerta">
+        <div class="sx-isla"></div>
+        <div class="sx-pantalla" id="sxPuertaPantalla">
+          <div class="sx-estado-red" id="sxRed"><i></i><span>En línea</span></div>
+          <div class="sx-cam"><div class="sx-marco"><i></i><i></i><i></i><i></i><b class="sx-laser"></b></div><p>Pulsa un botón para escanear</p></div>
+          <div class="sx-res" id="sxPuertaRes" role="status" aria-live="polite"><div class="sx-res-ico"></div><strong></strong><span></span><small></small></div>
+        </div>
+      </div>
+      <div class="sx-marcador" aria-label="Resumen del partido">
+        <div class="sx-m-cab"><span>Hoy · CD Tu Club – UD Vecinos</span><b id="sxReloj">16:42</b></div>
+        <div class="sx-m-cifras"><div><b id="sxEntradas">0</b><small>Entradas</small></div><div><b id="sxRechazos">0</b><small>No pasaron</small></div><div><b id="sxPend">0</b><small>Por subir</small></div></div>
+        <div class="sx-m-barras" id="sxBarras" aria-hidden="true"></div>
+        <ol class="sx-m-lista" id="sxLista"><li class="vacio">Aquí verás quién entra y a qué hora.</li></ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · Una semana de partido -->
+<section class="sx-sec sx-jornada" id="como-funciona" aria-labelledby="tituloJornada">
+  <div class="env">
+    <div class="sx-cabeza"><h2 id="tituloJornada">Una semana de partido, sin papeles.</h2>
+      <p class="sx-intro">De tu lista de socios a la puerta en unos días. No hay que instalar nada ni comprar aparatos.</p></div>
+    <div class="sx-jornada-in">
+      <ol class="sx-pasos">
+        <li data-paso="0"><span class="sx-dia">Lunes</span><h3>Creas el partido</h3><p>Rival, día y hora. En unos minutos, el carnet de todos tus socios enseña el próximo partido.</p></li>
+        <li data-paso="1"><span class="sx-dia">Miércoles</span><h3>Avisas a tus socios</h3><p>Un mensaje al móvil de todos: «Domingo, todos al campo». Hasta dos avisos al mes, sin pedir su teléfono.</p></li>
+        <li data-paso="2"><span class="sx-dia">Domingo, 16:30</span><h3>Abres las puertas</h3><p>Cada móvil elige su puerta y su zona. Descargan la lista de socios y funcionan aunque se caiga la cobertura.</p></li>
+        <li data-paso="3"><span class="sx-dia">Domingo, 16:45</span><h3>La taquilla vende</h3><p>Marcas dos de general y una de niño, sale la entrada impresa con su QR y se valida en la misma puerta.</p></li>
+        <li data-paso="4"><span class="sx-dia">Domingo, 19:00</span><h3>Ves cómo ha ido</h3><p>Cuántos entraron, a qué hora llegó más gente, quién no pudo pasar y por qué, y la caja de la taquilla.</p></li>
+      </ol>
+      <div class="sx-pegado" aria-hidden="true">
+        <div class="sx-movil sx-movil-jornada"><div class="sx-isla"></div><div class="sx-pantalla" id="sxJornada"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · Taquilla -->
+<section class="sx-sec sx-taquilla" aria-labelledby="tituloTaquilla">
+  <div class="env sx-taq-in">
+    <div>
+      <h2 id="tituloTaquilla">La taquilla, también.</h2>
+      <p class="sx-intro">Con un ordenador o una tableta y una impresora de tickets. Prueba a vender una entrada:</p>
+      <div class="sx-taq-panel">
+        <div class="sx-tipo" data-tipo="general"><span><b>General</b><small>8 €</small></span><div class="sx-cont"><button type="button" data-m="-1" aria-label="Quitar una general">−</button><output>2</output><button type="button" data-m="1" aria-label="Añadir una general">+</button></div></div>
+        <div class="sx-tipo" data-tipo="nino"><span><b>Niño</b><small>3 €</small></span><div class="sx-cont"><button type="button" data-m="-1" aria-label="Quitar una de niño">−</button><output>1</output><button type="button" data-m="1" aria-label="Añadir una de niño">+</button></div></div>
+        <div class="sx-taq-total"><span>Total</span><b id="sxTotal">19 €</b></div>
+        <button type="button" class="btn btn-primario" id="sxImprimir">Imprimir entrada</button>
+      </div>
+      <p class="sx-nota">Precios de ejemplo: los pone cada club. El dinero lo cobra el club, como siempre. Desde el plan Socios, también en la prueba gratis.</p>
+    </div>
+    <div class="sx-impresora" aria-hidden="true">
+      <div class="sx-imp-cuerpo"><span class="sx-imp-luz"></span><span class="sx-imp-ranura"></span></div>
+      <div class="sx-ticket-zona"><div class="sx-ticket" id="sxTicket"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · App de iPhone -->
+<section class="sx-sec sx-noche sx-app" aria-labelledby="tituloApp">
+  <div class="env sx-app-in">
+    <div class="sx-app-movil" aria-hidden="true">
+      <div class="sx-movil"><div class="sx-isla"></div><div class="sx-pantalla sx-app-pant">
+        <div class="sx-app-cab"><svg><use href="#logoMarca"/></svg><span>Once<b>More</b></span></div>
+        <div class="sx-app-tarj"><b>Hoy en la puerta</b><span class="sx-chip-ok">Con conexión</span><div class="sx-app-datos"><div>Socios<b>412</b></div><div>Entradas<b>187</b></div></div><div class="sx-app-boton">Abrir la puerta</div></div>
+      </div></div>
+    </div>
+    <div>
+      <h2 id="tituloApp">Y para tu equipo, una app de iPhone.</h2>
+      <p class="sx-intro">OnceMore Escáner: entra con el mismo usuario del panel, escanea y listo. Cada persona ve solo lo suyo.</p>
+      <ul class="sx-roles">
+        <li><b>Propietario</b><span>Todo: socios, cuotas, partidos, puerta y taquilla.</span></li>
+        <li><b>Trabajador</b><span>Da de alta socios y controla la puerta.</span></li>
+        <li><b>Taquilla</b><span>Solo la puerta: valida carnets y entradas.</span></li>
+      </ul>
+      <p class="sx-nota">En Android y en cualquier móvil, la puerta funciona desde el navegador, sin instalar nada.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · Precio -->
+<section class="sx-sec sx-precio" id="precios" aria-labelledby="tituloPrecios">
+  <div class="env">
+    <div class="sx-cabeza"><h2 id="tituloPrecios">¿Cuántos socios tiene tu club?</h2>
+      <p class="sx-intro">Pagas por los socios dados de alta. Sin permanencia y sin coste de alta.</p></div>
+    <div class="sx-calc">
+      <div class="sx-calc-ctl">
+        <div class="sx-calc-num"><output id="sxSociosN">350</output><span>socios</span></div>
+        <input type="range" id="sxSocios" min="0" max="100" value="45" aria-label="Número de socios">
+        <div class="sx-escala" aria-hidden="true"><span>20</span><span>300</span><span>750</span><span>2.000</span><span>5.000</span></div>
+        <div class="sx-tabs sx-tabs-claro" role="group" aria-label="Forma de pago"><button type="button" data-pago="mes" aria-pressed="true">Mensual</button><button type="button" data-pago="anio" aria-pressed="false">Anual, 2 meses gratis</button></div>
+      </div>
+      <div class="sx-calc-res" id="sxPlan" aria-live="polite">
+        <span class="sx-plan-nom" id="sxPlanNom">Socios</span>
+        <div class="sx-plan-precio"><b id="sxPlanPrecio">55 €</b><span id="sxPlanPer">al mes + IVA</span></div>
+        <p id="sxPlanDet">Hasta 750 socios. Carnets, puerta, eventos y taquilla con entradas.</p>
+        <p class="sx-plan-socio" id="sxPlanSocio">Unos 16 céntimos por socio al mes.</p>
+        <a class="btn btn-primario" id="sxPlanBtn" href="alta.html?plan=socios">Empezar</a>
+        <small>Antes de pagar, pruébalo gratis con 20 socios y la puerta incluida.</small>
+      </div>
+    </div>
+    <ul class="sx-incluye">
+      <li>Carnet con número, modalidad y cuota</li><li>Altas una a una o con tu lista de Excel</li><li>Modo puerta, también sin cobertura</li><li>Partidos y eventos en el carnet</li><li>Zonas y varias puertas</li><li>Resumen de cada partido</li><li>Hasta 2 avisos al mes a los socios</li><li>Datos alojados en la Unión Europea</li>
     </ul>
+    <p class="sx-letra-osc">Precios sin IVA. Si pagas el año entero, son 12 meses por el precio de 10. La taquilla con entradas está desde el plan Socios (55 €). Si el club se da de baja y vuelve antes de un año, la reactivación tiene un pago único de 50 €. <a href="precios.html">Comparar todos los planes</a>.</p>
   </div>
 </section>
 
-<section class="seccion" id="para-quien" aria-labelledby="tituloQuien">
-  <div class="env">
-    <div class="titular">
-      <h2 id="tituloQuien">Para cualquiera que tenga socios.</h2>
-      <p>Un gimnasio, un club o una asociación necesitan lo mismo: saber quién está al día y controlar quién entra. OnceMore Socios hace las dos cosas desde el móvil.</p>
-    </div>
-    <div class="productos">
-      <article class="producto">
-        <h3>Gimnasios y academias</h3>
-        <p class="para">Gimnasio, box, yoga, pilates, artes marciales</p>
-        <p>El socio enseña el carnet al entrar y ves si tiene la mensualidad pagada. Si no, se lo dices en el momento, sin buscar en una libreta.</p>
-        <ul><li>Cuota por meses o por temporada</li><li>Una entrada por día y socio</li><li>Avisos al móvil de todos los socios</li></ul>
-      </article>
-      <article class="producto">
-        <h3>Clubes deportivos y peñas</h3>
-        <p class="para">Fútbol, baloncesto, pádel, peñas y abonados</p>
-        <p>Creas cada partido con su día y hora. El carnet enseña el próximo y en la puerta cada socio entra una vez por partido.</p>
-        <ul><li>El próximo partido en el carnet, solo</li><li>Avisos al móvil de tus socios, 2 al mes</li><li>Varios móviles en varias puertas</li></ul>
-      </article>
-      <article class="producto">
-        <h3>Asociaciones y colectivos</h3>
-        <p class="para">Vecinales, culturales, casas regionales, AMPAS</p>
-        <p>Un carnet digital para cada socio, con su número, que no se pierde ni se olvida en casa. Lo usáis en las actividades y en las asambleas.</p>
-        <ul><li>Altas con la lista que ya tenéis</li><li>Quién está al día, de un vistazo</li><li>Sin comisión por las cuotas</li></ul>
-      </article>
+<!-- 8 · Preguntas -->
+<section class="sx-sec sx-preguntas" id="preguntas" aria-labelledby="tituloPreguntas">
+  <div class="env sx-preg-in">
+    <h2 id="tituloPreguntas">Lo que nos preguntan los clubes.</h2>
+    <div class="sx-acordeon">
+      <details><summary>¿Cobráis vosotros la cuota de los socios?</summary><p>No. La cuota la sigue cobrando el club, como hasta ahora: en efectivo, por transferencia o por domiciliación. En OnceMore apuntas hasta cuándo está pagada y el carnet lo enseña.</p></details>
+      <details><summary>¿Qué pasa si en el campo no hay cobertura?</summary><p>Al abrir el modo puerta se descarga la lista de socios. Si se va la conexión, sigue diciendo verde, ámbar o rojo, y las entradas se suben solas cuando vuelve. Las entradas de taquilla, en cambio, necesitan conexión para comprobarse.</p></details>
+      <details><summary>¿Necesitamos un lector o un torno?</summary><p>No. La puerta funciona con la cámara de cualquier móvil o tablet. Podéis tener varias puertas a la vez, cada una con un móvil.</p></details>
+      <details><summary>¿Los socios tienen que descargar una app?</summary><p>No. El carnet se guarda en la cartera que ya viene en el móvil: Apple Wallet en iPhone y Google Wallet en Android.</p></details>
+      <details><summary>¿Cómo damos de alta a los socios que ya tenemos?</summary><p>Pegas la lista con el nombre y el correo de cada uno, o subes el archivo de tu hoja de cálculo. Cada socio recibe un correo con su carnet. Hasta 2.000 de una vez.</p></details>
+      <details><summary>¿Y si un socio presta su carnet?</summary><p>Cada carnet entra una vez por partido. Si se intenta pasar dos veces, la puerta lo avisa y te dice a qué hora entró la primera vez.</p></details>
+      <details><summary>¿Y si el campo tiene varias puertas?</summary><p>Cada móvil elige la suya: todas las zonas o una en concreto (por ejemplo, Tribuna por la puerta 1 y Fondo por la 2). Los socios de otra zona salen en rojo con la puerta por la que deben entrar.</p></details>
+      <details><summary>¿Cómo funcionan las entradas de taquilla?</summary><p>Desde el plan Socios (55 €) y en la prueba gratis. Marcas lo que compra cada uno y sale una entrada impresa con un QR que entra una sola vez. Funciona con cualquier impresora de tickets de 80 o 58 mm. Para vender y comprobar entradas hace falta conexión.</p></details>
     </div>
   </div>
 </section>
 
-<section class="seccion blanca" id="como-funciona" aria-labelledby="tituloComo">
-  <div class="env">
-    <div class="titular">
-      <h2 id="tituloComo">De tu lista de socios a la puerta, en unos días.</h2>
-      <p>No hay que instalar nada ni comprar aparatos. Tú sigues cobrando la cuota como siempre; OnceMore guarda hasta cuándo está pagada.</p>
+<!-- 9 · Cierre -->
+<section class="sx-sec sx-noche sx-final" id="contacto" aria-labelledby="tituloFinal">
+  <svg class="sx-campo" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M600 0v600"/><circle cx="600" cy="300" r="110"/></g></svg>
+  <div class="env sx-final-in">
+    <h2 id="tituloFinal">¿Vemos el carnet de tu club?</h2>
+    <p class="sx-intro">Lo preparamos con vuestro escudo y te lo enseñamos en tu propio móvil, sin compromiso. Nos pasas la lista de socios y, en unos días, lo tenéis en la puerta.</p>
+    <div class="sx-ctas">
+      <a class="btn sx-btn-menta" href="https://wa.me/34650312956?text=Hola%2C%20quiero%20ver%20el%20carnet%20de%20mi%20club%20en%20OnceMore" rel="noopener">Escribir por WhatsApp</a>
+      <a class="btn btn-claro" href="mailto:caserojavier3@gmail.com?subject=Carnet%20de%20socio%20para%20mi%20club">Escribir un correo</a>
     </div>
-    <ol class="pasos">
-      <li><h3>Diseñamos el carnet</h3><p>Con vuestro escudo y vuestros colores. Sin coste de alta.</p></li>
-      <li><h3>Pegas tu lista</h3><p>Nombre y correo de cada socio, desde tu hoja de cálculo. Hasta 2.000 de una vez, y cada uno recibe su carnet por correo.</p></li>
-      <li><h3>Abres la puerta</h3><p>Desde el panel, en tu móvil. Descarga la lista de socios y, si se va la cobertura, sigue funcionando.</p></li>
-      <li><h3>Renuevas y lo revisas</h3><p>Al renovar, la fecha nueva le llega sola al móvil. Después de cada evento ves quién entró y a qué hora.</p></li>
-    </ol>
-  </div>
-</section>
-
-<section class="seccion" id="incluye" aria-labelledby="tituloIncluye">
-  <div class="env">
-    <div class="titular">
-      <h2 id="tituloIncluye">Todo incluido, en todos los planes.</h2>
-      <p>Entre un plan y otro solo cambia cuántos socios tienes. Todo lo demás viene siempre.</p>
-    </div>
-    <dl class="rasgos"><div><dt>Cuota al día</dt><dd>Hasta cuándo tiene pagada la cuota cada socio, por meses o hasta el final de la temporada. La cuota la sigues cobrando tú.</dd></div><div><dt>Quién está al día</dt><dd>Una lista con tus socios, cuántos están al día y, primero, los que tienen la cuota vencida.</dd></div><div><dt>Una entrada por evento</dt><dd>Si hay un partido o evento a esa hora, cada carnet entra una vez en ese evento. Si no, una vez al día.</dd></div><div><dt>Resumen de cada evento</dt><dd>Cuántos socios entraron, a qué hora llegó más gente, quién no pudo pasar y por qué, y cómo va comparado con los anteriores.</dd></div><div><dt>Sin cobertura</dt><dd>Al abrirse, la puerta descarga la lista de socios. Si se va la conexión sigue comprobando carnets y sube las entradas cuando vuelve.</dd></div><div><dt>Propietario y trabajador</dt><dd>El propietario lo ve todo; el trabajador da de alta y controla la puerta. Los dos pueden estar en la puerta a la vez, cada uno con su móvil.</dd></div><div><dt>Taquilla y entradas</dt><dd>Desde el plan Socios, vendes entradas al público: salen impresas con un QR y se escanean en la misma puerta que los carnets.</dd></div><div><dt>Lo mínimo de cada socio</dt><dd>Su nombre, su número y su correo para enviarle el carnet. Los datos se alojan en la Unión Europea.</dd></div></dl>
-  </div>
-</section>
-
-<section class="seccion blanca" id="precios" aria-labelledby="tituloPrecios">
-  <div class="env">
-    <div class="elegir-precios">
-      <div class="titular titular-precios"><h2 id="tituloPrecios">Pagas por los socios que tienes.</h2><p>Cuentan los socios que tienes dados de alta, hasta que los des de baja. Sin permanencia y sin coste de alta.</p></div>
-      <div class="periodo-web" role="group" aria-label="Cómo quieres pagar" hidden><button type="button" data-periodo="mensual" aria-pressed="true">Mensual</button><button type="button" data-periodo="anual" aria-pressed="false">Anual, 2 meses gratis</button></div>
-    </div>
-    <div class="planes"><article class="plan" aria-labelledby="plan-SociosBase">
-  <h3 id="plan-SociosBase">Socios Base</h3>
-  <p class="desc">Para un gimnasio de barrio, una peña o una asociación.</p>
-  <p class="cuota"><span data-mensual="32 €" data-anual="320 €">32 €</span><small data-mensual="al mes + IVA" data-anual="al año + IVA">al mes + IVA</small></p>
-  <p class="equivale" data-mensual="" data-anual="Sale a 26,67 € al mes"></p>
-  <p class="limite">Hasta 300 socios</p>
-  <p class="extra">Carnets con cuota, modo puerta y eventos</p>
-  <a class="btn btn-linea" href="#contacto" aria-label="Empezar: Socios Base">Empezar</a>
-</article><article class="plan destacado" aria-labelledby="plan-Socios">
-  <span class="sello-mas">El más elegido</span><h3 id="plan-Socios">Socios</h3>
-  <p class="desc">Para gimnasios y clubes con cantera.</p>
-  <p class="cuota"><span data-mensual="55 €" data-anual="550 €">55 €</span><small data-mensual="al mes + IVA" data-anual="al año + IVA">al mes + IVA</small></p>
-  <p class="equivale" data-mensual="" data-anual="Sale a 45,83 € al mes"></p>
-  <p class="limite">Hasta 750 socios</p>
-  <p class="extra">Todo lo de Socios Base para más del doble de socios, y taquilla con entradas impresas y QR</p>
-  <a class="btn btn-menta" href="#contacto" aria-label="Empezar: Socios">Empezar</a>
-</article><article class="plan" aria-labelledby="plan-SociosPlus">
-  <h3 id="plan-SociosPlus">Socios Plus</h3>
-  <p class="desc">Para clubes con varios equipos y abonados.</p>
-  <p class="cuota"><span data-mensual="75 €" data-anual="750 €">75 €</span><small data-mensual="al mes + IVA" data-anual="al año + IVA">al mes + IVA</small></p>
-  <p class="equivale" data-mensual="" data-anual="Sale a 62,50 € al mes"></p>
-  <p class="limite">Hasta 2.000 socios</p>
-  <p class="extra">Todo lo de Socios para más socios, y un cambio de diseño del carnet al año</p>
-  <a class="btn btn-linea" href="#contacto" aria-label="Empezar: Socios Plus">Empezar</a>
-</article><article class="plan" aria-labelledby="plan-SociosPro">
-  <h3 id="plan-SociosPro">Socios Pro</h3>
-  <p class="desc">Para clubes y cadenas con mucho movimiento.</p>
-  <p class="cuota"><span data-mensual="120 €" data-anual="1.200 €">120 €</span><small data-mensual="al mes + IVA" data-anual="al año + IVA">al mes + IVA</small></p>
-  <p class="equivale" data-mensual="" data-anual="Sale a 100 € al mes"></p>
-  <p class="limite">Hasta 5.000 socios</p>
-  <p class="extra">Todo lo de Socios Plus, para más del doble de socios</p>
-  <a class="btn btn-linea" href="#contacto" aria-label="Hablar con nosotros: Socios Pro">Hablar con nosotros</a>
-</article></div>
-    <p class="nota-precios">Precios sin IVA. Si pagas el año entero, son 12 meses por el precio de 10. Sin permanencia: si os dais de baja y volvéis antes de un año, la reactivación tiene un pago único de 50 €; para los meses sin partidos sale más a cuenta el pago anual. Antes de pagar, pruébalo gratis con 20 socios y la puerta incluida. Cambiar el diseño del carnet para la temporada siguiente cuesta 30 € (incluido en Socios Plus y Socios Pro). <a href="precios.html#socios">Comparar todos los planes</a>.</p>
-  </div>
-</section>
-
-<section class="seccion" id="preguntas" aria-labelledby="tituloPreguntas">
-  <div class="env">
-    <div class="titular"><h2 id="tituloPreguntas">Preguntas frecuentes</h2></div>
-    <div class="preguntas"><details><summary>¿Cobráis vosotros la cuota de los socios?</summary><p>No. La cuota la sigues cobrando tú, como hasta ahora: en efectivo, por transferencia o por domiciliación. En OnceMore apuntas hasta cuándo está pagada y el carnet lo enseña.</p></details><details><summary>¿Qué pasa si en la puerta no hay cobertura?</summary><p>Al abrir el modo puerta se descarga la lista de socios. Si se va la conexión, sigue diciendo verde, ámbar o rojo, y las entradas se suben solas cuando vuelve. Las entradas de taquilla, en cambio, necesitan conexión para comprobarse.</p></details><details><summary>¿Necesito un lector o un torno?</summary><p>No. La puerta funciona con la cámara de cualquier móvil o tablet. Puedes tener varias puertas a la vez, cada una con un móvil.</p></details><details><summary>¿Los socios tienen que descargar una app?</summary><p>No. El carnet se guarda en la cartera que ya viene en el móvil: Apple Wallet en iPhone y Google Wallet en Android.</p></details><details><summary>¿Cómo damos de alta a los socios que ya tenemos?</summary><p>Pegas la lista con el nombre y el correo de cada uno, o subes el archivo de tu hoja de cálculo. Cada socio recibe un correo con su carnet. Hasta 2.000 de una vez.</p></details><details><summary>¿Y si un socio presta su carnet?</summary><p>Cada carnet entra una vez por evento, o una vez al día si no hay evento. Si se intenta pasar dos veces, la puerta sale en ámbar y te dice a qué hora entró la primera vez.</p></details><details><summary>¿Cómo funcionan las entradas de partido?</summary><p>Desde el plan Socios (55 €) y también en la prueba gratis. En la taquilla, con un ordenador o una tableta, marcas lo que compra cada uno (por ejemplo, dos de general y una de niño) y sale una entrada impresa con un QR. En la puerta se escanea con el mismo móvil de los carnets y entra el grupo entero, una sola vez. El dinero lo cobra el club, como siempre: nosotros solo llevamos el control y la caja de cada partido. Funciona con cualquier impresora de tickets de 80 o 58 mm; te recomendamos un modelo o, si lo prefieres, pregúntanos el precio y te la llevamos configurada.</p></details><details><summary>¿La taquilla funciona sin internet?</summary><p>No: para vender y para comprobar las entradas de taquilla hace falta conexión, por wifi o con los datos del móvil. Así cada venta queda guardada al momento, no se repiten números y nunca se venden más entradas de las que hay. Los carnets de socio sí pasan sin cobertura.</p></details><details><summary>¿Y si el campo tiene varias puertas?</summary><p>Cada móvil de la puerta elige la suya: todas las zonas o una en concreto (por ejemplo, Tribuna por la puerta 1 y Fondo por la 2). Así solo pasan los socios y las entradas de esa zona, y los demás salen en rojo con la puerta por la que deben entrar. A cada socio le pones su zona al darlo de alta o desde su ficha; los que no tienen zona entran por cualquier puerta.</p></details></div>
-  </div>
-</section>
-<section class="final" id="contacto" aria-labelledby="tituloFinal">
-  <div class="env">
-    <div>
-      <h2 id="tituloFinal">¿Vemos el carnet de tu club?</h2>
-      <p>Preparamos el carnet con vuestro escudo y te lo enseñamos en tu propio móvil, sin compromiso. Nos pasas la lista de socios y, en unos días, lo tenéis en la puerta.</p>
-    </div>
-    <div class="acciones">
-      <a class="btn btn-menta" href="https://wa.me/34650312956?text=Hola%2C%20quiero%20ver%20OnceMore%20Socios%20para%20mi%20club" target="_blank" rel="noopener">Escribir por WhatsApp</a>
-      <a class="btn btn-claro" href="mailto:caserojavier3@gmail.com?subject=Quiero%20ver%20OnceMore%20Socios">Escribir un correo</a>
-    </div>
-    <p class="datos">WhatsApp <a href="https://wa.me/34650312956" target="_blank" rel="noopener">650 31 29 56</a>, <a href="mailto:caserojavier3@gmail.com">caserojavier3@gmail.com</a> o Instagram <a href="https://www.instagram.com/oncemoresp/" target="_blank" rel="noopener">@oncemoresp</a>. ¿Ya tienes cuenta? <a href="panel.html">Inicia sesión en tu panel</a>.</p>
+    <p class="sx-letra">WhatsApp 650 31 29 56 · Instagram <a href="https://www.instagram.com/oncemoresp/" rel="noopener">@oncemoresp</a> · ¿Ya tienes cuenta? <a href="panel.html">Inicia sesión</a></p>
   </div>
 </section>
 </main>
