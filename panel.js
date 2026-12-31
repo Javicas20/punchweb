@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "103";
+  const VERSION = "104";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -1205,7 +1205,8 @@
   // Eventos y ocio (discotecas, ferias): pases con días y copas que se descuentan en la barra
   const esOcio = (n) => esClubSocios(n) && n.tipo_negocio === "ocio";
   const esPase = (t) => !!t && t.clase === "socio" && t.copas != null;
-  const textoCopas = (c) => `${fmtNum(c)} ${Number(c) === 1 ? "copa" : "copas"}`;
+  // Con saldo negativo, el pase «debe» copas (servidas sin conexión en dos barras a la vez)
+  const textoCopas = (c) => Number(c) < 0 ? `debe ${fmtNum(-c)} ${Number(c) === -1 ? "copa" : "copas"}` : `${fmtNum(c)} ${Number(c) === 1 ? "copa" : "copas"}`;
   const diaMesES = (d, año) => new Date(`${d}T12:00:00Z`).toLocaleDateString("es-ES", { day: "numeric", month: "short", ...(año ? { year: "numeric" } : {}), timeZone: "UTC" }).replace(".", "");
   function diasPaseES(desde, hasta) {
     const a = desde || hasta || "", b = hasta || a;
@@ -1305,6 +1306,7 @@
         cifra("Entradas hoy", o.entradas, "escaneadas en la puerta");
         cifra("Copas servidas hoy", o.servidas, porBarra("servidas") || "ninguna todavía");
         cifra("Copas recargadas hoy", o.recargadas, porBarra("recargadas") || "ninguna todavía");
+        if (o.deben > 0) cifra("Pases que deben copas", o.deben, "se sirvieron sin conexión en dos barras: que recarguen antes de pedir más");
       } catch { /* el resumen de hoy es un extra: si falla, se ve el resto */ }
     }
     const alDia = cif.children[1]; if (alDia && d.socios) { alDia.classList.add("anillo"); alDia.style.setProperty("--p", pct(d.al_dia, d.socios)); }
@@ -3150,10 +3152,10 @@
   function pintarPuertaEstado() {
     if (!puerta) return;
     $("puerta").classList.toggle("sin-plan", !!puerta.sinPlan);
-    const n = misPendientes().length, red = $("puertaRed");
+    const n = misPendientes().length + miColaBarra().length, red = $("puertaRed");
     const aviso = puerta.sinSesion ? "Sesión caducada" : puerta.pagoPendiente ? "Pago pendiente" : "";
     red.classList.toggle("sin-red", !!aviso || !puerta.enLinea || n > 0);
-    red.textContent = aviso || (puerta.enLinea ? (n ? `Subiendo ${n} entrada${n === 1 ? "" : "s"}…` : "En línea") : `Sin conexión${n ? ` · ${n} pendiente${n === 1 ? "" : "s"}` : ""}`);
+    red.textContent = aviso || (puerta.enLinea ? (n ? `Subiendo ${n} ${puerta.modoBarra ? (n === 1 ? "copa" : "copas") : (n === 1 ? "entrada" : "entradas")}…` : "En línea") : `Sin conexión${n ? ` · ${n} pendiente${n === 1 ? "" : "s"}` : ""}`);
     const ev = eventoActivo();
     $("puertaCuenta").textContent = `${puerta.hoy} entrada${puerta.hoy === 1 ? "" : "s"} ${ev ? "en este evento" : "hoy"}`;
     pintarZonaPuerta(); pintarModoPuerta();
@@ -3441,7 +3443,70 @@
     } finally { if (puerta === yo) { yo.ocupado = false; pintarPuertaEstado(); } }
   }
 
-  // ── Barra (eventos y ocio): ver las copas del pase, servirlas y recargarlas. Necesita conexión ──
+  // ── Barra (eventos y ocio): ver las copas del pase, servirlas y recargarlas ──
+  // Sin conexión también sirve: cada móvil de barra guarda la lista de pases con sus copas, descuenta en local
+  // y sube las copas al volver la señal (cada una con su identificador, para no contarla dos veces).
+  // Recargar necesita conexión. Si dos barras sirvieron sin red al mismo pase, puede quedar debiendo copas.
+  const CLAVE_BARRA_LISTA = "oncemore-barra-lista", CLAVE_BARRA_COLA = "oncemore-barra-cola";
+  const idCopa = () => (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
+  const colaBarra = () => { const c = leerLocal(CLAVE_BARRA_COLA, []); return Array.isArray(c) ? c : []; };
+  const miColaBarra = () => { const u = usuarioActual(), id = puerta && puerta.negocio ? puerta.negocio.id : null; return colaBarra().filter((x) => x.usuario === u && x.negocio === id); };
+  const listaBarra = () => { const l = leerLocal(CLAVE_BARRA_LISTA, null); return l && puerta && puerta.negocio && l.negocio === puerta.negocio.id && l.usuario === usuarioActual() ? l : null; };
+  // Copas de un pase según el móvil: las de la lista menos las servidas aquí que aún no han subido
+  const copasLocales = (serie) => { const l = listaBarra(), p = l && l.pases[serie]; if (!p) return null; return p.copas + miColaBarra().filter((x) => x.serie === serie).reduce((s, x) => s + x.cambio, 0); };
+  function apuntarCopasLista(serie, copas) {
+    const l = listaBarra(); if (!l || !l.pases[serie] || typeof copas !== "number") return;
+    l.pases[serie].copas = copas; guardarLocal(CLAVE_BARRA_LISTA, l);
+  }
+  async function cargarListaBarra() {
+    const yo = puerta; if (!yo || !yo.negocio || !esOcio(yo.negocio) || rolEn(yo.negocio.id) === "taquilla") return;
+    try {
+      const filas = await rpcPuerta("barra_lista", { p_negocio: yo.negocio.id }, 20000);
+      if (puerta !== yo) return;
+      const pases = {};
+      for (const f of filas || []) pases[f.serie] = { nombre: f.nombre, numero: f.numero_socio, modalidad: f.modalidad, desde: f.valido_desde, caduca: f.caduca_en, copas: Number(f.copas) || 0 };
+      // Las copas que este móvil aún no ha subido se siguen restando (copasLocales), así que la lista guarda las del servidor
+      guardarLocal(CLAVE_BARRA_LISTA, { negocio: yo.negocio.id, usuario: usuarioActual(), cuando: new Date().toISOString(), pases });
+    } catch { /* sin red: se queda la lista anterior */ }
+  }
+  // Llamada a la función con tiempo límite: con mala cobertura no se queda colgada
+  async function funcionBarra(cuerpo, ms) {
+    if (!(await asegurarSesion())) throw new Error("sin_sesion");
+    const ctl = new AbortController(), reloj = setTimeout(() => ctl.abort(), ms || 8000);
+    let r;
+    try { r = await fetch(`${SUPABASE_URL}/functions/v1/socio`, { method: "POST", headers: { ...cabeceras(), "content-type": "application/json" }, body: JSON.stringify(cuerpo), signal: ctl.signal }); }
+    catch { throw new Error("red"); } finally { clearTimeout(reloj); }
+    if (r.status >= 500 || r.status === 429) throw new Error("red");
+    const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`); return d;
+  }
+  let subiendoBarra = false;
+  async function sincronizarBarra() {
+    if (subiendoBarra || !puerta || !puerta.negocio) return;
+    const mias = miColaBarra(); if (!mias.length) return;
+    subiendoBarra = true;
+    const lote = mias.slice(0, 500), ids = new Set(lote.map((x) => x.id));
+    try {
+      await funcionBarra({ accion: "copas_sin_red", negocio_id: puerta.negocio.id, copas: lote.map((x) => ({ id: x.id, serie: x.serie, cambio: x.cambio, cuando: x.cuando, barra: x.barra })) }, 20000);
+      // Ya están en el servidor: pasan de la cola a la lista
+      const l = listaBarra();
+      if (l) { for (const x of lote) if (l.pases[x.serie]) l.pases[x.serie].copas += x.cambio; guardarLocal(CLAVE_BARRA_LISTA, l); }
+      guardarLocal(CLAVE_BARRA_COLA, colaBarra().filter((x) => !ids.has(x.id)));
+      if (puerta) puerta.enLinea = true;
+      cargarListaBarra();
+    } catch (e) {
+      if (e.message === "red" && puerta) puerta.enLinea = false;
+      // Si el servidor las rechaza por permisos o plan, se quedan en la cola para que el dueño lo resuelva
+    } finally { subiendoBarra = false; pintarPuertaEstado(); }
+  }
+  setInterval(() => { if (navigator.onLine !== false && miColaBarra().length) sincronizarBarra(); }, 15000);
+  window.addEventListener("online", () => sincronizarBarra());
+  function servirSinRed(d, cambio, ref) {
+    const yo = puerta;
+    const c = colaBarra(); c.push({ id: ref, usuario: usuarioActual(), negocio: yo.negocio.id, serie: d.serie, cambio, cuando: new Date().toISOString(), barra: nombreBarra() }); guardarLocal(CLAVE_BARRA_COLA, c);
+    pitar(true); if (navigator.vibrate) navigator.vibrate(60);
+    pintarCopas(Object.assign({}, d, { copas: copasLocales(d.serie) ?? (Number(d.copas) || 0) + cambio, sinRed: true }), `${cambio === -1 ? "Copa servida" : `${-cambio} copas servidas`} sin conexión. Le quedan`);
+    pintarPuertaEstado();
+  }
   const CLAVE_BARRA = "oncemore-barra";
   const nombreBarra = () => { try { return (JSON.parse(localStorage.getItem(CLAVE_BARRA) || "{}") || {})[puerta && puerta.negocio ? puerta.negocio.id : ""] || "Barra"; } catch { return "Barra"; } };
   function pintarBotonesBarra() {
@@ -3466,6 +3531,7 @@
     puerta.modoBarra = !puerta.modoBarra;
     try { const m = JSON.parse(localStorage.getItem(CLAVE_BARRA_MODO) || "{}") || {}; m[puerta.negocio.id] = puerta.modoBarra; localStorage.setItem(CLAVE_BARRA_MODO, JSON.stringify(m)); } catch { /* sin almacenamiento */ }
     abrirMenuPuerta(false); cerrarCopas(); pintarBotonesBarra();
+    if (puerta.modoBarra) { sincronizarBarra(); cargarListaBarra(); }
   });
   $("puertaBarraNombre").addEventListener("click", () => {
     if (!puerta || !puerta.negocio) return;
@@ -3486,11 +3552,13 @@
     const c = $("puertaCopas"), copas = Number(d.copas) || 0, hoy = diaPuerta(), espera = d.valido_desde && d.valido_desde > hoy;
     puerta.copas = d;
     c.dataset.tipo = espera ? "espera" : copas > 0 ? "ok" : "vacio";
-    $("copasTitulo").textContent = titulo || (espera ? "Su pase aún no ha empezado" : copas > 0 ? "Le quedan" : "No le quedan copas");
+    // Debe copas: se sirvieron sin conexión en dos barras a la vez
+    $("copasTitulo").textContent = copas < 0 ? `Debe ${textoCopas(-copas)}` : titulo || (espera ? "Su pase aún no ha empezado" : copas > 0 ? "Le quedan" : "No le quedan copas");
     $("copasNombre").textContent = d.nombre || datoSocio(d.numero_socio);
-    $("copasNumero").textContent = fmtNum(copas);
-    $("copasDetalle").textContent = [d.modalidad, diasPaseES(d.valido_desde, d.caduca_en), espera ? "no se pueden servir copas hasta entonces" : ""].filter(Boolean).join(" · ");
-    c.querySelectorAll("[data-copas]").forEach((b) => { const k = Number(b.dataset.copas); b.disabled = k < 0 && (espera || copas + k < 0); });
+    $("copasNumero").textContent = fmtNum(Math.max(copas, 0));
+    $("copasDetalle").textContent = [d.modalidad, diasPaseES(d.valido_desde, d.caduca_en), espera ? "no se pueden servir copas hasta entonces" : "",
+      copas < 0 ? "se sirvieron sin conexión en otra barra: que recargue antes de pedir más" : "", d.sinRed ? "sin conexión: las copas se subirán al volver la red" : ""].filter(Boolean).join(" · ");
+    c.querySelectorAll("[data-copas]").forEach((b) => { const k = Number(b.dataset.copas); b.disabled = (k < 0 && (espera || copas + k < 0)) || (k > 0 && !!d.sinRed); });
     c.hidden = false;
     const primero = c.querySelector("[data-copas]:not(:disabled)"); (primero || $("copasCerrar")).focus();
   }
@@ -3504,7 +3572,7 @@
       default: return mostrarResultadoPuerta("error", "Pase no encontrado", "", `No es de ${puerta.negocio.nombre} o ya no existe.`);
     }
   }
-  const SIN_RED_BARRA = "La barra necesita conexión para ver y descontar copas. Prueba otra vez en unos segundos.";
+  const SIN_RED_BARRA = "Este móvil no tiene todavía la lista de pases para trabajar sin conexión. Conéctalo a la red un momento y vuelve a escanear.";
   async function procesarCopas(serie) {
     const yo = puerta;
     yo.ocupado = true; textoPuerta("Mirando las copas…");
@@ -3512,26 +3580,52 @@
       const filas = await rpcPuerta("barra_copas", { p_negocio: yo.negocio.id, p_serie: serie, p_cambio: 0, p_barra: nombreBarra() }, 8000);
       if (puerta !== yo) return;
       yo.enLinea = true;
-      pintarRespuestaBarra((filas && filas[0]) || { resultado: "no_encontrada" });
+      const f = (filas && filas[0]) || { resultado: "no_encontrada" };
+      if (f.copas != null) apuntarCopasLista(serie, Number(f.copas));
+      // Lo servido en este móvil sin red y aún no subido también cuenta
+      const pend = miColaBarra().filter((x) => x.serie === serie).reduce((s, x) => s + x.cambio, 0);
+      pintarRespuestaBarra(pend && f.copas != null ? Object.assign({}, f, { copas: Number(f.copas) + pend }) : f);
     } catch (e) {
       if (puerta !== yo) return;
-      if (e.message === "red") yo.enLinea = false;
-      mostrarResultadoPuerta("error", e.message === "red" ? "Sin conexión" : "No se pudo comprobar", "", e.message === "red" ? SIN_RED_BARRA : MENSAJES[e.message] || "Vuelve a escanear el pase.");
+      if (e.message === "red") { yo.enLinea = false; return copasSinRed(serie); }
+      mostrarResultadoPuerta("error", "No se pudo comprobar", "", MENSAJES[e.message] || "Vuelve a escanear el pase.");
     } finally { if (puerta === yo) { yo.ocupado = false; pintarPuertaEstado(); } }
+  }
+  // Sin conexión: con la lista guardada en el móvil
+  function copasSinRed(serie) {
+    const l = listaBarra();
+    if (!l) return mostrarResultadoPuerta("error", "Sin conexión", "", SIN_RED_BARRA);
+    const p = l.pases[serie];
+    if (!p) return mostrarResultadoPuerta("error", "Pase no encontrado", "", `No está en la lista de pases de ${puerta.negocio.nombre} guardada en este móvil.`);
+    const d = { resultado: "ok", serie, nombre: p.nombre, numero_socio: p.numero, modalidad: p.modalidad, valido_desde: p.desde, caduca_en: p.caduca, copas: copasLocales(serie), sinRed: true };
+    if (p.caduca && p.caduca < diaPuerta()) return pintarRespuestaBarra(Object.assign(d, { resultado: "vencida" }));
+    pintarCopas(d);
   }
   $("puertaCopas").querySelectorAll("[data-copas]").forEach((b) => b.addEventListener("click", async () => {
     const yo = puerta, d = yo && yo.copas, cambio = Number(b.dataset.copas); if (!d || yo.ocupado) return;
     if (cambio > 0 && !confirm(`¿Recargar ${textoCopas(cambio)} a ${d.nombre || "este pase"}?\n\nCóbralas antes: OnceMore solo apunta las copas.`)) return;
+    const ref = idCopa();
+    // Sin conexión: servir se apunta en el móvil; recargar tiene que esperar a la red
+    if (d.sinRed && cambio < 0) return servirSinRed(d, cambio, ref);
     yo.ocupado = true; $("puertaCopas").querySelectorAll("button").forEach((x) => { x.disabled = true; });
     try {
-      const r = await llamarFuncion("socio", { accion: "copas", negocio_id: yo.negocio.id, serie: d.serie, cambio, barra: nombreBarra() });
+      const r = await funcionBarra({ accion: "copas", negocio_id: yo.negocio.id, serie: d.serie, cambio, barra: nombreBarra(), ref });
       if (puerta !== yo) return;
+      yo.enLinea = true;
+      if (r.copas != null) apuntarCopasLista(d.serie, Number(r.copas));
+      const pend = miColaBarra().filter((x) => x.serie === d.serie).reduce((s, x) => s + x.cambio, 0);
+      if (pend && r.copas != null) r.copas = Number(r.copas) + pend;
       if (r.resultado !== "ok") { pintarRespuestaBarra(r); if (r.resultado === "sin_copas") pitar(false); return; }
       pitar(true); if (navigator.vibrate) navigator.vibrate(60);
       pintarCopas(r, cambio < 0 ? `${cambio === -1 ? "Copa servida" : `${-cambio} copas servidas`}. Le quedan` : `Recargadas ${textoCopas(cambio)}. Ahora tiene`);
     } catch (e) {
       if (puerta !== yo) return;
-      pintarCopas(d, e.message === "red" ? "Sin conexión: no se ha descontado nada" : `No se pudo: ${MENSAJES[e.message] || e.message}`);
+      if (e.message === "red") {
+        yo.enLinea = false;
+        // Se apunta con el mismo identificador: si en realidad llegó, al subirla no se descuenta dos veces
+        if (cambio < 0 && listaBarra()) { yo.ocupado = false; return servirSinRed(d, cambio, ref); }
+        pintarCopas(d, cambio > 0 ? "Sin conexión: recargar necesita red" : "Sin conexión: no se ha descontado nada");
+      } else pintarCopas(d, `No se pudo: ${MENSAJES[e.message] || e.message}`);
     } finally { if (puerta === yo) { yo.ocupado = false; $("copasCerrar").disabled = false; } }
   }));
 
@@ -3828,7 +3922,8 @@
     encenderCamaraPuerta();
     await sincronizarPuerta();
     await cargarListaPuerta();
-    if (puerta === yo) yo.relojLista = setInterval(() => { cargarListaPuerta(); }, 5 * 60 * 1000);
+    sincronizarBarra(); await cargarListaBarra();
+    if (puerta === yo) yo.relojLista = setInterval(() => { cargarListaPuerta(); cargarListaBarra(); }, 5 * 60 * 1000);
   }
   async function abrirPuerta() {
     if (puerta) return;
@@ -4171,7 +4266,7 @@
     try {
       const r = await llamarFuncion("socio", { accion: "copas", negocio_id: t.negocio_id, serie: t.serie, cambio, barra: "Panel" });
       if (r.resultado !== "ok") throw new Error(r.resultado);
-      aviso(cambio < 0 ? `Copa servida a ${t.nombre_cliente}: le ${r.copas === 1 ? "queda 1 copa" : `quedan ${fmtNum(r.copas)} copas`}. Su pase se actualiza solo.` : `Recargadas ${textoCopas(cambio)} a ${t.nombre_cliente}: ahora tiene ${textoCopas(r.copas)}. Su pase se actualiza solo.`, "ok");
+      aviso(cambio < 0 ? `Copa servida a ${t.nombre_cliente}: le ${r.copas === 1 ? "queda 1 copa" : `quedan ${fmtNum(r.copas)} copas`}. Su pase se actualiza solo.` : `Recargadas ${textoCopas(cambio)} a ${t.nombre_cliente}: ahora ${r.copas < 0 ? "" : "tiene "}${textoCopas(r.copas)}. Su pase se actualiza solo.`, "ok");
       if (navigator.vibrate) navigator.vibrate(35);
     } catch (e) {
       aviso(e.message === "aun_no" ? "Su pase aún no ha empezado: todavía no se pueden servir copas." : e.message === "vencida" ? "El pase ya terminó." : MENSAJES[e.message] || "No se pudo: " + e.message, "error");
