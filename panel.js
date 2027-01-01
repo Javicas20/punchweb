@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "114";
+  const VERSION = "115";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -2139,6 +2139,14 @@
     av.hidden = gestionAbierta();
   }
   const ocultarEnvio = () => { $("envioCorreos").hidden = true; $("avisoEnvio").hidden = true; };
+  // Cuánto falta, con el ritmo de envío que da el servidor («Tardarán unas 6 horas»)
+  async function tiempoEnvio(n, pend) {
+    let ritmo = 0;
+    try { ritmo = Number(await rpcDatos("envio_correo_ritmo", { p_negocio: n.id })); } catch { /* sin dato: no se dice */ }
+    if (!(ritmo > 0)) return "";
+    const h = Math.ceil(pend / ritmo);
+    return h <= 1 ? " Suelen tardar menos de una hora." : ` Salen unos ${ritmo} a la hora: tardarán unas ${h} horas.`;
+  }
   const horaCorta = (iso) => new Date(iso).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
   async function comprobarEnvios() {
     const n = negocioPromo(); if (!n || enviando) return;
@@ -2151,8 +2159,8 @@
       if (pend) { try { pausa = await rpcDatos("envio_correo_pausa", { p_negocio: n.id }); } catch { /* sin dato: como si no hubiera pausa */ } }
       if ((negocioPromo() || {}).id !== n.id || enviando) return;
       if (pausa) $("envioSeguir").hidden = true;
-      if (pend && pausa) pintarEnvio(`Quedan ${pend} ${pend === 1 ? "carnet" : "carnets"} por enviar`, `Tu correo ha llegado a su límite de envíos por ahora. Saldrán solos a partir de las ${horaCorta(pausa)}. No tienes que hacer nada.`, null, false);
-      else if (pend) pintarEnvio(`Quedan ${pend} ${pend === 1 ? "carnet" : "carnets"} por enviar`, "Están saliendo solos poco a poco. Pulsa «Seguir enviando» si quieres acelerarlo.", null, false);
+      if (pend && pausa) pintarEnvio(`Quedan ${pend} ${pend === 1 ? "carnet" : "carnets"} por enviar`, `El correo ha llegado a su límite de envíos por ahora. Saldrán solos a partir de las ${horaCorta(pausa)}. No tienes que hacer nada.`, null, false);
+      else if (pend) pintarEnvio(`Quedan ${pend} ${pend === 1 ? "carnet" : "carnets"} por enviar`, `Están saliendo solos poco a poco, aunque cierres el panel.${await tiempoEnvio(n, pend)}`, null, false);
       else if (err) pintarEnvio(`${err} ${err === 1 ? "carnet no se pudo enviar" : "carnets no se pudieron enviar"}`, "Pulsa «Ver los que fallaron» para ver el motivo y volver a enviarlos.", null, true);
       else ocultarEnvio();
     } catch { /* sin conexión: no se enseña nada */ }
@@ -2184,13 +2192,12 @@
       }
       if (final && final.limite) {
         pintarEnvio(hechos ? `Enviados ${hechos}. Los ${final.pendientes} que faltan saldrán solos` : `Los ${final.pendientes} carnets saldrán solos`,
-          `Tu correo ha llegado a su límite de envíos por ahora. Seguirán saliendo automáticamente${final.reanuda ? ` a partir de las ${horaCorta(final.reanuda)}` : " en un rato"}, aunque cierres el panel. No tienes que hacer nada.`, (hechos + fallos) / (total || 1), false);
+          `El correo ha llegado a su límite de envíos por ahora. Seguirán saliendo automáticamente${final.reanuda ? ` a partir de las ${horaCorta(final.reanuda)}` : " en un rato"}, aunque cierres el panel. No tienes que hacer nada.`, (hechos + fallos) / (total || 1), false);
       } else if (final && final.parado) {
         pintarEnvio("El servidor de correo está rechazando los envíos", `Enviados ${hechos}. Quedan ${final.pendientes}. Prueba a seguir dentro de un rato.`, (hechos + fallos) / (total || 1), true);
         $("envioSeguir").hidden = false;
       } else if (final && final.pendientes) {
-        pintarEnvio(`Enviados ${hechos}. Quedan ${final.pendientes}`, "Siguen saliendo solos poco a poco. Pulsa «Seguir enviando» si quieres acelerarlo.", (hechos + fallos) / (total || 1), false);
-        $("envioSeguir").hidden = false;
+        pintarEnvio(`Enviados ${hechos}. Quedan ${final.pendientes}`, `Siguen saliendo solos poco a poco, aunque cierres el panel.${await tiempoEnvio(n, final.pendientes)}`, (hechos + fallos) / (total || 1), false);
       } else {
         const err = final ? final.total_errores : fallos;
         pintarEnvio(hechos ? `Carnets enviados: ${hechos}` : "No había carnets por enviar", err ? `${err} ${err === 1 ? "no se pudo enviar" : "no se pudieron enviar"}: pulsa «Ver los que fallaron» para ver el motivo.` : "Cada socio tiene en su correo el enlace para guardar el carnet (vale 30 días).", 1, !!err);
@@ -2218,9 +2225,10 @@
   function motivoCorreo(e) {
     const t = String(e || "");
     if (!t) return "";
-    if (/quota|l[ií]mite|limit|too many|rate|4\.7\.0|421|451|452/i.test(t)) return "tu correo ha llegado a su límite de envíos; espera un rato y vuelve a enviarlos";
+    if (/mailbox.{0,20}(full|quota)|over ?quota|insufficient|[45]\.2\.2/i.test(t)) return "su buzón está lleno";
+    if (/quota|l[ií]mite|limit|too many|\brate\b|4\.7\.0|\b421\b/i.test(t)) return "el correo ha llegado a su límite de envíos; espera un rato y vuelve a enviarlos";
     if (/user unknown|no such user|does not exist|not exist|mailbox unavailable|recipient.*(rejected|invalid)|address rejected|5\.1\.1|550/i.test(t)) return "ese correo no existe; revisa que esté bien escrito";
-    if (/mailbox full|over quota|insufficient storage|5\.2\.2/i.test(t)) return "su buzón está lleno";
+    if (/(^|[^\d.])4\d\d[ -]|4\.\d\.\d/.test(t)) return "su servidor de correo no lo aceptó después de 3 intentos; prueba más tarde";
     if (/auth|535|credential|password|login/i.test(t)) return "el usuario o la contraseña del correo del club no son correctos (Cuenta › Correo)";
     if (/smtp_sin_configurar/i.test(t)) return "falta configurar el correo del club (Cuenta › Correo)";
     if (/timeout|timed out|connection|ECONN|network/i.test(t)) return "no se pudo conectar con el servidor de correo; vuelve a intentarlo";
