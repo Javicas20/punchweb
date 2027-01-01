@@ -5,8 +5,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#13261d">
-<title>OnceMore: tarjetas de sellos, bonos, tarjetas regalo y carnets de socio en Apple Wallet y Google Wallet</title>
-<meta name="description" content="OnceMore pone tu tarjeta de sellos, tu bono, tu tarjeta regalo o tu carnet de socio en el móvil de tus clientes, en Apple Wallet y Google Wallet. Con tu marca, sin apps y sin cartón. Desde 20 € al mes.">
+<title>Tarjetas de fidelización en Apple Wallet y Google Wallet | OnceMore</title>
+<meta name="description" content="Tarjetas de sellos, bonos, tarjetas regalo y carnets de socio en el móvil de tus clientes. Con tu marca, sin apps y sin cartón. Desde 20 € al mes, sin permanencia.">
 <link rel="canonical" href="https://www.oncemore.es/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="OnceMore">
@@ -25,13 +25,14 @@
   // Enlaces antiguos a apartados que ahora tienen su propia página
   else { var viejos = { "#precios": "precios.html", "#preguntas": "precios.html#preguntas", "#funciones": "funciones.html", "#regalo": "funciones.html#regalo", "#seguridad": "funciones.html#seguridad" }; if (viejos[location.hash]) location.replace(viejos[location.hash]); }
 </script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.oncemore.es/#empresa","name":"OnceMore","url":"https://www.oncemore.es/","logo":"https://www.oncemore.es/marca/apple-touch-icon.png","sameAs":["https://www.instagram.com/oncemoresp/"]},{"@type":"WebSite","@id":"https://www.oncemore.es/#web","url":"https://www.oncemore.es/","name":"OnceMore","inLanguage":"es","publisher":{"@id":"https://www.oncemore.es/#empresa"}},{"@type":"SoftwareApplication","name":"OnceMore","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://www.oncemore.es/","description":"Tarjetas de sellos, bonos, tarjetas regalo y carnets de socio en el móvil de tus clientes. Con tu marca, sin apps y sin cartón. Desde 20 € al mes, sin permanencia.","publisher":{"@id":"https://www.oncemore.es/#empresa"},"offers":{"@type":"AggregateOffer","priceCurrency":"EUR","lowPrice":20,"highPrice":120,"offerCount":8,"description":"Precio al mes, sin IVA"}}]}</script>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/fuentes/fuentes.css">
-<link rel="stylesheet" href="web.css?v=9">
+<link rel="stylesheet" href="web.css?v=10">
 <link rel="stylesheet" href="socios.css?v=2">
-<link rel="stylesheet" href="portada.css?v=1">
+<link rel="stylesheet" href="portada.css?v=2">
 <script src="web.js?v=2"></script>
 <script src="portada.js?v=1" defer></script>
 </head>
@@ -59,7 +60,7 @@
   <div class="om-anillos" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div class="env om-heroe-in">
     <div class="om-heroe-txt">
-      <h1 id="tituloHeroe">Tus clientes, <em>otra vez.</em></h1>
+      <h1 id="tituloHeroe">Tus clientes, <em>otra vez.</em> <span class="om-que">Tarjetas de fidelización y carnets de socio en el móvil</span></h1>
       <p class="om-entrada">Tu tarjeta de sellos, tu bono, tus tarjetas regalo o tus carnets de socio, en el móvil de tus clientes. Con tu marca, en Apple Wallet y Google Wallet, sin apps y sin cartón.</p>
       <div class="om-ctas"><a class="btn sx-btn-menta" href="#contacto">Pedir una demo</a><a class="btn btn-claro" href="funciones.html">Ver qué incluye</a></div>
       <p class="om-letra">Desde 20 € al mes + IVA. Sin permanencia y sin coste de alta.</p>
@@ -197,11 +198,13 @@
     <table class="sectores">
       <thead><tr><th scope="col">Tipo de negocio</th><th scope="col">Lo que verás en tu panel</th><th scope="col">Por ejemplo</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Peluquería o estética<span>Barbería, uñas, pestañas, spa</span></th><td><b>Sellos o bono</b>, promociones y tarjetas regalo</td><td>Un tratamiento gratis cada 10 visitas, o un bono de 10 sesiones</td></tr>
-        <tr><th scope="row">Cafetería o restaurante<span>Bar, panadería, heladería</span></th><td><b>Sellos</b>, promociones y tarjetas regalo</td><td>El décimo café, invita la casa</td></tr>
+        <tr><th scope="row"><a href="peluquerias-y-barberias.html">Peluquería o estética</a><span>Barbería, uñas, pestañas, spa</span></th><td><b>Sellos o bono</b>, promociones y tarjetas regalo</td><td>Un tratamiento gratis cada 10 visitas, o un bono de 10 sesiones</td></tr>
+        <tr><th scope="row"><a href="tarjeta-de-sellos-digital.html">Cafetería o restaurante</a><span>Bar, panadería, heladería</span></th><td><b>Sellos</b>, promociones y tarjetas regalo</td><td>El décimo café, invita la casa</td></tr>
         <tr><th scope="row">Tienda<span>Ropa, librería, floristería, regalos</span></th><td><b>Sellos</b>, promociones y tarjetas regalo</td><td>Un regalo cada 8 compras y tarjetas regalo para Navidad</td></tr>
-        <tr><th scope="row">Gimnasio o academia<span>Yoga, pilates, fisioterapia, clases</span></th><td><b>Bono de sesiones</b>, promociones y <b>carnets de socio</b> con modo puerta</td><td>Bono de 10 clases y control de la cuota en la entrada</td></tr>
-        <tr><th scope="row">Club o asociación<span>Equipo, peña, asociación cultural</span></th><td><b>Carnets de socio</b>, partidos o eventos, modo puerta y promociones</td><td>Abono de temporada con el próximo partido en el carnet</td></tr>
+        <tr><th scope="row"><a href="gimnasios.html">Gimnasio o academia</a><span>Yoga, pilates, fisioterapia, clases</span></th><td><b>Bono de sesiones</b>, promociones y <b>carnets de socio</b> con modo puerta</td><td>Bono de 10 clases y control de la cuota en la entrada</td></tr>
+        <tr><th scope="row"><a href="clubes-de-futbol.html">Club deportivo</a><span>Fútbol, baloncesto, balonmano</span></th><td><b>Carnets de socio</b>, partidos o eventos, modo puerta y promociones</td><td>Abono de temporada con el próximo partido en el carnet</td></tr>
+        <tr><th scope="row"><a href="penas-y-asociaciones.html">Peña o asociación</a><span>Cultural, vecinal, cofradía</span></th><td><b>Carnets de socio</b>, actos, control de entrada y avisos</td><td>La comida anual en el carnet, y uno físico para quien no usa el móvil</td></tr>
+        <tr><th scope="row"><a href="ferias-y-eventos.html">Feria, sala o evento</a><span>Casetas, fiestas, bares</span></th><td><b>Pases con copas</b>, puerta y barra</td><td>Abono de cinco días con copas que se descuentan en la barra</td></tr>
       </tbody>
     </table>
   </div>
@@ -295,6 +298,7 @@
         <p>Tarjetas de sellos, bonos, tarjetas regalo y carnets de socio en Apple Wallet y Google Wallet, para negocios con clientes que repiten.</p>
       </div>
       <div><h2>Producto</h2><ul><li><a href="funciones.html">Funciones</a></li><li><a href="socios.html">OnceMore Socios</a></li><li><a href="precios.html">Precios</a></li><li><a href="./#clientes">Clientes</a></li><li><a href="precios.html#preguntas">Preguntas frecuentes</a></li></ul></div>
+      <div><h2>Para quién es</h2><ul><li><a href="clubes-de-futbol.html">Clubes de fútbol</a></li><li><a href="penas-y-asociaciones.html">Peñas y asociaciones</a></li><li><a href="ferias-y-eventos.html">Ferias y eventos</a></li><li><a href="peluquerias-y-barberias.html">Peluquerías y barberías</a></li><li><a href="gimnasios.html">Gimnasios</a></li><li><a href="tarjeta-de-sellos-digital.html">Tarjeta de sellos digital</a></li><li><a href="carnet-socio-apple-google-wallet.html">Carnets en Apple y Google Wallet</a></li><li><a href="tarjeta-fidelizacion-papel-o-digital.html">Tarjeta de papel o digital</a></li></ul></div>
       <div><h2>Para tu negocio</h2><ul><li><a href="panel.html">Iniciar sesión</a></li><li><a href="restablecer.html">Recuperar contraseña</a></li><li><a href="guia.html">Guía de uso</a></li><li><a href="./#contacto">Pedir una demo</a></li></ul></div>
       <div><h2>Legal</h2><ul><li><a href="aviso-legal.html">Aviso legal</a></li><li><a href="condiciones.html">Condiciones del servicio</a></li><li><a href="privacidad.html">Privacidad</a></li><li><a href="cookies.html">Cookies</a></li><li><a href="accesibilidad.html">Accesibilidad</a></li></ul>
         <button type="button" class="reducir-btn" data-reducir aria-pressed="false">Reducir animaciones</button></div>

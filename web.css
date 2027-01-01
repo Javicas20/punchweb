@@ -186,7 +186,7 @@ p{margin:0}
 
 /* ── Pie ── */
 .pie{background:var(--noche);color:rgba(255,255,255,.62);font-size:14.5px;padding:0 0 40px}
-.pie .cols{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:40px;padding:56px 0 48px;border-top:1px solid var(--linea-clara)}
+.pie .cols{display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr));gap:40px;padding:56px 0 48px;border-top:1px solid var(--linea-clara)}
 .pie .marca svg,.pie .marca span{color:#fff}.pie .marca span b{color:var(--menta)}
 .pie .cols > div:first-child p{margin-top:16px;max-width:36ch}
 .pie h2{font:600 14px/1.3 var(--cuerpo);color:#fff;letter-spacing:0;margin-bottom:14px}
@@ -218,8 +218,8 @@ p{margin:0}
 .apartado .para-quien{margin-top:10px;font-size:15px;color:var(--salvia-osc);font-weight:500}
 .rasgos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px;margin:40px 0 0;padding:0}
 .rasgos > div{padding:22px 0;border-top:1px solid var(--linea)}
-.rasgos dt{font:600 17.5px/1.35 var(--display);color:var(--tinta);letter-spacing:-.01em}
-.rasgos dd{margin:8px 0 0;color:var(--gris);font-size:15.5px}
+.rasgos dt,.rasgos h3{font:600 17.5px/1.35 var(--display);color:var(--tinta);letter-spacing:-.01em}
+.rasgos dd,.rasgos p{margin:8px 0 0;color:var(--gris);font-size:15.5px}
 @media (max-width:720px){.rasgos{grid-template-columns:1fr}}
 .apartado .figura{margin-top:44px;display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
 .apartado .figura .pase{--w:300px;width:var(--w);box-shadow:0 1px 1px rgba(0,0,0,.06),0 18px 36px -22px rgba(19,38,29,.5)}

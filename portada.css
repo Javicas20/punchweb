@@ -211,3 +211,5 @@ html.reducir .om-sellos i.nuevo{animation:none}
   .om-act-vista{padding:20px}
   .om-calc-precio b{font-size:46px}
 }
+/* Frase que dice qué es, dentro del titular */
+.om-heroe h1 .om-que{display:block;margin-top:22px;font:600 clamp(19px,2vw,26px)/1.25 var(--display);letter-spacing:-.015em;color:var(--foco)}

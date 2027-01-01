@@ -1,0 +1,57 @@
+/* Páginas por tipo de cliente y guías prácticas. Se carga después de web.css, portada.css y paginas.css. */
+.s-heroe{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:64px;align-items:center}
+.s-guia .s-heroe{grid-template-columns:1fr}
+.om .portada-pagina .s-heroe h1{font-size:clamp(40px,5.2vw,74px);line-height:1.02;max-width:16ch}
+.s-miga{display:flex;gap:10px;margin-bottom:26px;font-size:14.5px;color:var(--suave-n)}
+.s-miga a{color:var(--menta)}
+.s-ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+.om .portada-pagina .s-desde{margin-top:18px;font-size:15px}
+.s-vista{display:flex;flex-direction:column;align-items:center}
+.om .portada-pagina .s-vista p{margin-top:22px;font-size:13.5px}
+.s-pase{--w:360px;width:var(--w);max-width:100%;transform:rotate(2.5deg);box-shadow:0 34px 70px -18px rgba(0,0,0,.65)}
+.s-pase .k{color:var(--ac);opacity:1}
+.s-pase .franja svg{position:absolute;inset:0;width:100%;height:100%}
+.s-logo{display:flex;align-items:center;gap:10px;font:700 19px/1.15 var(--display);letter-spacing:-.01em}
+.om .s-corta{padding:72px 0}
+.om .s-corta .om-cabeza{max-width:none;margin:0;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:56px;align-items:start}
+.om .s-corta h2{font-size:clamp(28px,3.2vw,42px);line-height:1.08;margin:0}
+.om .om-sec.om-papel .om-paso-n{box-shadow:0 0 0 8px var(--papel)}
+.s-tras{margin-top:32px;max-width:68ch;font-size:17px;color:var(--gris)}
+.s-puerta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0;padding:0;list-style:none}
+.s-puerta li{padding:30px 26px;border-radius:20px;color:#fff}
+.s-puerta .ok{background:#0f7a43}.s-puerta .ya{background:#9a5a00}.s-puerta .no{background:#b3261e}
+.s-puerta b{display:block;font:800 clamp(24px,2.5vw,32px)/1.1 var(--display);letter-spacing:-.02em}
+.s-puerta span{display:block;margin-top:10px;font-size:15.5px}
+.s-lista{margin:0;padding:0;list-style:none;max-width:800px}
+.s-lista li{padding:20px 0;border-top:1px solid var(--linea-fuerte);font-size:17px;color:var(--gris)}
+.s-lista b{color:var(--tinta)}
+.s-tabla{overflow-x:auto}
+.s-tabla table{width:100%;min-width:560px;border-collapse:collapse;font-size:16px}
+.s-tabla th,.s-tabla td{padding:16px 20px 16px 0;text-align:left;vertical-align:top;border-bottom:1px solid var(--linea)}
+.s-tabla thead th{font-weight:600;color:var(--tinta);border-bottom-color:var(--linea-fuerte)}
+.s-tabla tbody th{font-weight:600;color:var(--tinta);width:28%}
+.s-tabla td{color:var(--gris)}
+.s-precios{margin:0;padding:0;list-style:none;border-top:1px solid var(--linea-clara)}
+.s-precios li{display:grid;grid-template-columns:1fr 1.2fr 1.3fr;gap:24px;align-items:baseline;padding:22px 0;border-bottom:1px solid var(--linea-clara)}
+.s-precios b{font:600 21px/1.3 var(--display);color:var(--foco)}
+.s-precios small{font-size:15.5px}
+.s-mas{margin-top:28px}.s-mas a{color:var(--menta);font-weight:600}
+.s-nota{margin-top:32px;font-size:14.5px;color:var(--gris)}
+.om .s-rel{padding:80px 0}
+.om .s-rel h2{font-size:clamp(28px,3.2vw,42px);margin-bottom:28px}
+.s-enlaces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 40px;margin:0;padding:0;list-style:none}
+.s-enlaces a{display:block;height:100%;padding:22px 0;border-top:2px solid var(--tinta);text-decoration:none;color:var(--gris)}
+.s-enlaces b{display:block;margin-bottom:8px;font:600 20px/1.25 var(--display);color:var(--tinta)}
+.s-enlaces a:hover b{text-decoration:underline;text-underline-offset:4px}
+.s-guia .guia-texto{font-size:17px}
+.s-guia .s-tabla{margin-top:20px}
+.om .preguntas a{font-weight:600}
+@media (max-width:960px){.s-heroe{grid-template-columns:1fr;gap:56px}.s-vista{align-items:flex-start}}
+@media (max-width:760px){
+  .om .portada-pagina{padding:56px 0 64px}
+  .s-puerta,.s-enlaces{grid-template-columns:1fr}
+  .om .s-corta .om-cabeza{grid-template-columns:1fr;gap:18px}
+  .s-precios li{grid-template-columns:1fr;gap:4px}
+}
+@media (max-width:420px){.s-pase{--w:310px}}
+.s-guia .guia-texto{min-width:0}

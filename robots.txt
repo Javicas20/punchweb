@@ -1,0 +1,5 @@
+# Las páginas privadas llevan «noindex»: no las bloquees aquí o Google no podrá leerlo.
+User-agent: *
+Allow: /
+
+Sitemap: https://www.oncemore.es/sitemap.xml
