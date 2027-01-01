@@ -3,7 +3,7 @@
   // Datos públicos del proyecto (URL y clave publishable). El lector de QR (jsQR) solo se carga si el navegador no trae uno.
   const SUPABASE_URL = "https://pifswbumwcuqpvneqtbh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_OQ9uJBW5zEBbXsKB0O0kmQ_gxDer4CP";
-  const VERSION = "105";
+  const VERSION = "114";
   const $ = (id) => document.getElementById(id);
   $("arranque").hidden = true;
   $("pie").textContent = `OnceMore · v${VERSION}`;
@@ -140,7 +140,7 @@
   async function estadoSesion() { try { return await rpc("comprobar_sesion"); } catch (e) { return e.message === "sin_sesion" ? "sin_sesion" : "sin_red"; } }
   // Cierra la sesión en el servidor (y en todos los dispositivos si se pide) y la borra de este móvil
   async function cerrarSesion(todas = false) {
-    if (sesion) { try { await fetch(`${SUPABASE_URL}/auth/v1/logout${todas ? "?scope=global" : ""}`, { method: "POST", headers: cabeceras() }); } catch {} }
+    if (sesion) { try { await fetch(`${SUPABASE_URL}/auth/v1/logout?scope=${todas ? "global" : "local"}`, { method: "POST", headers: cabeceras() }); } catch {} }
     guardar(null); sesionOk = false;
   }
   function mostrarPaso(cual) {
@@ -1836,7 +1836,7 @@
   });
 
   // ── Carnets impresos: el club marca a los socios que no usan el móvil y nos pide los carnets de plástico
-  // (los primeros 200 son gratis), o descarga el PDF para imprimirlos él. Lo que se puede lo decide la base de datos.
+  // (los primeros 100 son gratis con un plan de pago), o descarga el PDF para imprimirlos él. Lo que se puede lo decide la base de datos.
   const imp = { negocio: null, datos: null, socios: [], marcados: new Map(), con: new Set(), busqueda: 0, limite: 200 };
   const ESTADO_PEDIDO = { pendiente: "Recibido", en_produccion: "Imprimiéndose", enviado: "Enviado", cancelado: "Cancelado" };
   const ERR_IMP = {
@@ -1844,10 +1844,12 @@
     cupo_superado: "Con estos os pasáis de los carnets gratis. Quita algunos o escríbenos para pedir más.",
     ya_pedido: "Alguno de los socios marcados ya está en un pedido que todavía no os ha llegado.",
     socios_no_validos: "Alguno de los socios marcados ya no está dado de alta. Vuelve a abrir esta pestaña.",
+    plan_de_pago: "Los carnets de plástico gratis necesitan un plan de pago. El PDF lo podéis descargar siempre.",
+    pago_pendiente: "Hay un pago pendiente: en cuanto esté al día podréis pedir carnets de plástico. El PDF lo podéis descargar siempre.",
     no_disponible: "Los carnets impresos son para clubes y gimnasios de OnceMore Socios.",
     ya_en_produccion: "Ese pedido ya se está imprimiendo y no se puede cancelar. Escríbenos si hay algún problema.",
     sin_socios: "Ninguno de los socios marcados sigue dado de alta.",
-    datos_no_validos: "Marca entre 1 y 200 socios.",
+    datos_no_validos: "Marca entre 1 y 100 socios.",
     no_autorizado: "Solo la persona responsable del club puede hacer esto.",
   };
   const errImp = (e) => { const k = Object.keys(ERR_IMP).find((c) => String(e.message).includes(c)); return k ? ERR_IMP[k] : MENSAJES[e.message] || "No se pudo: " + e.message; };
@@ -1870,11 +1872,13 @@
   function pintarCupoImp() {
     const d = imp.datos, c = $("impCupo"); c.textContent = ""; c.hidden = false;
     const quedan = gratisQuedan();
-    if (quedan > 0) c.append("Los primeros ", Object.assign(document.createElement("b"), { textContent: String(d.gratis) }), " carnets impresos son gratis. ", d.usados ? `Lleváis ${d.usados}: os quedan ` : "Os quedan ", Object.assign(document.createElement("b"), { textContent: String(quedan) }), ".");
+    const sinPlan = d.situacion !== "pagado";
+    if (sinPlan) c.append(d.situacion === "gratis" ? `Con cualquier plan de pago, los primeros ${d.maximo} carnets de plástico son gratis. En el plan gratis podéis descargar el PDF e imprimirlos vosotros.` : ERR_IMP.pago_pendiente);
+    else if (quedan > 0) c.append("Los primeros ", Object.assign(document.createElement("b"), { textContent: String(d.gratis) }), " carnets impresos son gratis. ", d.usados ? `Lleváis ${d.usados}: os quedan ` : "Os quedan ", Object.assign(document.createElement("b"), { textContent: String(quedan) }), ".");
     else c.append(`Ya habéis pedido los ${d.gratis} carnets impresos gratis. Para pedir más, escríbenos y lo vemos. Podéis seguir descargando el PDF para imprimirlos vosotros.`);
     $("impSoloDueno").hidden = d.puede_pedir;
-    for (const id of ["impEnvio", "impNota", "impPedir"]) $(id).disabled = !d.puede_pedir || quedan === 0;
-    $("impPedirCaja").hidden = quedan === 0 && d.puede_pedir;
+    for (const id of ["impEnvio", "impNota", "impPedir"]) $(id).disabled = !d.puede_pedir || quedan === 0 || sinPlan;
+    $("impPedirCaja").hidden = sinPlan || (quedan === 0 && d.puede_pedir);
   }
   // Busca en el servidor (por número o por nombre): un club puede tener miles de socios
   async function buscarSociosImp() {
@@ -3490,6 +3494,9 @@
     pintarPuertaEstado();
   }
 
+  // Lo que el servidor no acepta no se puede recuperar: se avisa hasta que alguien lo cierre, también con la puerta cerrada
+  const avisarPerdidas = (n, que, horas) => setTimeout(() => alert(`${fmtNum(n)} ${que} sin conexión no se ${n === 1 ? "ha podido" : "han podido"} subir.\n\nPasa cuando son de hace más de ${horas} horas o de un carnet, pase o entrada que ya no vale.`), 0);
+
   // Sube las entradas hechas sin conexión (las de este usuario), por negocio y en lotes de 500
   async function sincronizarPuerta() {
     if (sincronizando || !sesion || !misPendientes().length) { pintarPuertaEstado(); return; }
@@ -3512,8 +3519,12 @@
             : await rpcPuerta("puerta_sincronizar", { p_negocio: negocio, p_entradas: lote.map((x) => ({ serie: x.serie, cuando: x.cuando })) }, 20000);
           if (res) perdidas += res.rechazadas;
         } catch (e) {
-          if (e.message === "no_autorizado") perdidas += lote.length;   // ya no eres de ese negocio: no se pueden subir
-          else throw e;
+          if (e.message !== "no_autorizado") throw e;
+          // Con la sesión caducada el servidor responde lo mismo: las entradas se guardan hasta volver a entrar.
+          // Solo se descartan si la sesión vale, porque entonces ya no eres de ese negocio.
+          const s = await estadoSesion();
+          if (s !== "ok") throw new Error(s === "sin_red" ? "red" : "sin_sesion");
+          perdidas += lote.length;
         }
         guardarPendientes(pendientesPuerta().filter((x) => !(x.usuario === u && subidas[clave(x)])));
         p = misPendientes();
@@ -3527,7 +3538,7 @@
       }
     } finally {
       sincronizando = false; pintarPuertaEstado();
-      if (perdidas && puerta) textoPuerta(`${perdidas} entrada${perdidas === 1 ? "" : "s"} sin conexión no se ${perdidas === 1 ? "pudo" : "pudieron"} subir (de hace más de 24 horas, o de carnets o entradas que ya no valen).`);
+      if (perdidas) avisarPerdidas(perdidas, perdidas === 1 ? "entrada" : "entradas", "24");
     }
   }
   setInterval(() => { if (navigator.onLine !== false && misPendientes().length) sincronizarPuerta(); }, 15000);
@@ -3693,12 +3704,14 @@
     subiendoBarra = true;
     const lote = mias.slice(0, 500), ids = new Set(lote.map((x) => x.id));
     try {
-      await funcionBarra({ accion: "copas_sin_red", negocio_id: puerta.negocio.id, copas: lote.map((x) => ({ id: x.id, serie: x.serie, cambio: x.cambio, cuando: x.cuando, barra: x.barra })) }, 20000);
+      const res = await funcionBarra({ accion: "copas_sin_red", negocio_id: puerta.negocio.id, copas: lote.map((x) => ({ id: x.id, serie: x.serie, cambio: x.cambio, cuando: x.cuando, barra: x.barra })) }, 20000);
       // Ya están en el servidor: pasan de la cola a la lista
       const l = listaBarra();
       if (l) { for (const x of lote) if (l.pases[x.serie]) l.pases[x.serie].copas += x.cambio; guardarLocal(CLAVE_BARRA_LISTA, l); }
       guardarLocal(CLAVE_BARRA_COLA, colaBarra().filter((x) => !ids.has(x.id)));
       if (puerta) puerta.enLinea = true;
+      const no = Number(res && res.rechazadas) || 0;
+      if (no) avisarPerdidas(no, no === 1 ? "copa o grupo de copas" : "copas o grupos de copas", "48");
       cargarListaBarra();
     } catch (e) {
       if (e.message === "red" && puerta) puerta.enLinea = false;
@@ -3750,7 +3763,7 @@
   });
   function cerrarCopas() {
     const c = $("puertaCopas"), conFoco = c.contains(document.activeElement);
-    c.hidden = true; if (puerta) puerta.copas = null;
+    c.hidden = true; if (puerta) { puerta.copas = null; puerta.copaSinConfirmar = null; }
     if (conFoco) $("puertaSalir").focus();
     if (puerta) pintarBotonesBarra();
   }
@@ -3811,12 +3824,14 @@
   $("puertaCopas").querySelectorAll("[data-copas]").forEach((b) => b.addEventListener("click", async () => {
     const yo = puerta, d = yo && yo.copas, cambio = Number(b.dataset.copas); if (!d || yo.ocupado) return;
     if (cambio > 0 && !confirm(`¿Recargar ${textoCopas(cambio)} a ${d.nombre || "este pase"}?\n\nCóbralas antes: OnceMore solo apunta las copas.`)) return;
-    const ref = idCopa();
+    // Si la vez anterior no llegó la respuesta, se repite con el mismo identificador: no se aplica dos veces
+    const previa = yo.copaSinConfirmar, ref = previa && previa.serie === d.serie && previa.cambio === cambio ? previa.ref : idCopa();
     // Sin conexión: servir se apunta en el móvil; recargar tiene que esperar a la red
     if (d.sinRed && cambio < 0) return servirSinRed(d, cambio, ref);
     yo.ocupado = true; $("puertaCopas").querySelectorAll("button").forEach((x) => { x.disabled = true; });
     try {
       const r = await funcionBarra({ accion: "copas", negocio_id: yo.negocio.id, serie: d.serie, cambio, barra: nombreBarra(), ref });
+      yo.copaSinConfirmar = null;
       if (puerta !== yo) return;
       yo.enLinea = true;
       if (r.copas != null) apuntarCopasLista(d.serie, Number(r.copas));
@@ -3831,7 +3846,8 @@
         yo.enLinea = false;
         // Se apunta con el mismo identificador: si en realidad llegó, al subirla no se descuenta dos veces
         if (cambio < 0 && listaBarra()) { yo.ocupado = false; return servirSinRed(d, cambio, ref); }
-        pintarCopas(d, cambio > 0 ? "Sin conexión: recargar necesita red" : "Sin conexión: no se ha descontado nada");
+        yo.copaSinConfirmar = { serie: d.serie, cambio, ref };
+        pintarCopas(d, "Sin conexión: no sabemos si se ha guardado. Repite o vuelve a escanear");
       } else pintarCopas(d, `No se pudo: ${MENSAJES[e.message] || e.message}`);
     } finally { if (puerta === yo) { yo.ocupado = false; $("copasCerrar").disabled = false; } }
   }));
@@ -4820,7 +4836,13 @@
   $("pass").addEventListener("keydown", (ev) => { if (ev.key === "Enter") $("entrar").click(); });
   $("email").addEventListener("keydown", (ev) => { if (ev.key === "Enter") $("pass").focus(); });
   function reiniciarPanel() { cerrarPuerta(); haySocios = false; todosNegocios = []; negocioActivoId = null; misNegociosTodos = []; guardarLocal(CLAVE_NEGOCIO_ACTIVO, null); document.body.classList.remove("eligiendo"); $("elegirNegocio").hidden = true; $("cambiarNegocio").hidden = true; document.body.classList.remove("varios-negocios"); funcionesTodas = FUNCIONES_TODAS.slice(); terminarConfiguracion(); $("btnPuerta").hidden = true; $("btnPuerta").classList.remove("principal"); $("btnEscanear").hidden = false; $("ficha").hidden = true; misNegocios = []; elegirModoLista("clientes"); $("pestanasClientes").hidden = true; pagoComprobado = false; $("avisoPago").hidden = true; document.querySelectorAll("#secciones [data-dueno]").forEach((b) => { b.hidden = true; }); $("navEntradas").hidden = true; $("taqVenta").hidden = true; taq.datos = null; taq.negocio = null; taq.ultima = null; taq.marcado.clear(); taq.tab = null; verVista("clientes"); }
-  $("salir").onclick = async () => { await cerrarSesion(); reiniciarPanel(); pintar(); };
+  // Al salir se borran las listas de socios y pases de este móvil. Lo que falta por subir se queda: se sube al volver a entrar
+  const borrarListas = () => { guardarLocal(CLAVE_PUERTA_LISTA, null); guardarLocal(CLAVE_BARRA_LISTA, null); };
+  function salirConPendientes() {
+    const u = usuarioActual(), n = pendientesPuerta().filter((x) => x.usuario === u).length + colaBarra().filter((x) => x.usuario === u).length;
+    return !n || confirm(`Hay ${fmtNum(n)} ${n === 1 ? "lectura" : "lecturas"} sin subir en este dispositivo.\n\nSi sales ahora, vuelve a entrar aquí con la misma cuenta antes de 24 horas para no ${n === 1 ? "perderla" : "perderlas"}. ¿Salir?`);
+  }
+  $("salir").onclick = async () => { if (!salirConPendientes()) return; await cerrarSesion(); borrarListas(); reiniciarPanel(); pintar(); };
   $("salirCuenta").onclick = () => $("salir").click();
   $("verificar").onclick = verificar;
   $("codigo").addEventListener("keydown", (ev) => { if (ev.key === "Enter") verificar(); });

@@ -180,7 +180,7 @@
       const li = document.createElement("li");
       const izq = document.createElement("div");
       izq.append(Object.assign(document.createElement("b"), { textContent: p.negocio }),
-        Object.assign(document.createElement("span"), { className: "que", textContent: `${p.total} ${Number(p.total) === 1 ? "carnet" : "carnets"} · pedido nº ${p.id} · ${fechaES(String(p.creado_en).slice(0, 10))} · el club lleva ${p.usados} de 200 gratis` }));
+        Object.assign(document.createElement("span"), { className: "que", textContent: `${p.total} ${Number(p.total) === 1 ? "carnet" : "carnets"} · pedido nº ${p.id} · ${fechaES(String(p.creado_en).slice(0, 10))} · el club lleva ${p.usados} de ${p.cupo} gratis` }));
       const sel = document.createElement("select"); sel.setAttribute("aria-label", `Estado del pedido ${p.id}`);
       for (const [k, v] of Object.entries(ESTADO_IMP)) sel.append(new Option(v, k, false, k === p.estado));
       sel.addEventListener("change", async () => {
