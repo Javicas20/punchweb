@@ -1,6 +1,6 @@
 /* Portada y Precios de OnceMore. Misma familia que la página de Socios: verde noche y menta,
    pero el motivo aquí es el sello: anillos concéntricos, círculos que se llenan y el gesto de sellar. */
-.om{--cesped:#0d1f17;--cal:rgba(236,244,239,.10);--foco:#f4f8f5;--menta:#a8d6be;--ok:#0f7a43;--ya:#b86e00;--no:#b3261e;--suave-n:rgba(236,244,239,.74)}
+.om{--cesped:#0d1f17;--cal:rgba(236,244,239,.10);--foco:#f4f8f5;--menta:#a8d6be;--ok:#0f7a43;--ya:#9a5c00;--no:#b3261e;--suave-n:rgba(236,244,239,.74)}
 .om-sec{padding:112px 0;position:relative}
 .om-papel{background:var(--papel)}
 .om-blanco{background:#fff}

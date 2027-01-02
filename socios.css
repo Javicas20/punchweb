@@ -1,6 +1,6 @@
 /* OnceMore Socios para clubes: noche de partido. Césped de noche, líneas de cal y focos;
    los únicos colores fuertes son los de la puerta (verde, ámbar, rojo) y los del propio club en el carnet. */
-.sx{--cesped:#0d1f17;--cesped-2:#132b20;--cal:rgba(236,244,239,.10);--foco:#f4f8f5;--menta:#a8d6be;--ok:#0f7a43;--ya:#b86e00;--no:#b3261e;--suave-n:rgba(236,244,239,.72)}
+.sx{--cesped:#0d1f17;--cesped-2:#132b20;--cal:rgba(236,244,239,.10);--foco:#f4f8f5;--menta:#a8d6be;--ok:#0f7a43;--ya:#9a5c00;--no:#b3261e;--suave-n:rgba(236,244,239,.72)}
 .sx h1,.sx h2{letter-spacing:-.025em}
 .sx-sec{padding:112px 0;position:relative}
 .sx-noche{background:var(--cesped);color:var(--suave-n)}
@@ -148,7 +148,7 @@
 .sx-m-lista{list-style:none;margin:0;padding:0;max-height:170px;overflow:hidden;font:500 14px var(--cuerpo)}
 .sx-m-lista li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--cal);color:var(--foco);animation:sx-entra .35s ease}
 .sx-m-lista li span{color:rgba(236,244,239,.55);font-variant-numeric:tabular-nums}
-.sx-m-lista li.vacio{color:rgba(236,244,239,.5);border-top:0}
+.sx-m-lista li.vacio{color:rgba(236,244,239,.72);border-top:0}
 .sx-m-lista li em{font-style:normal;font-size:12px;padding:2px 8px;border-radius:999px;margin-left:6px}
 .sx-m-lista li em.ya{background:rgba(245,158,11,.18);color:#fbbf24}.sx-m-lista li em.no{background:rgba(239,68,68,.18);color:#fca5a5}.sx-m-lista li em.red{background:rgba(208,138,27,.18);color:#f3c27a}
 @keyframes sx-entra{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
@@ -157,11 +157,14 @@
 .sx-jornada{background:#fff}
 .sx-jornada-in{display:grid;grid-template-columns:1fr 340px;gap:80px}
 .sx-pasos{list-style:none;margin:0;padding:0}
-.sx-pasos li{padding:54px 0 54px 30px;border-left:2px solid var(--linea);opacity:.42;transition:opacity .35s,border-color .35s}
-.sx-pasos li.activo{opacity:1;border-left-color:var(--tinta)}
+.sx-pasos li{padding:54px 0 54px 30px;border-left:2px solid var(--linea);transition:border-color .35s}
+.sx-pasos li.activo{border-left-color:var(--tinta)}
+.sx-pasos li>*{transition:color .35s}
 .sx-dia{font:600 14px var(--cuerpo);color:var(--salvia)}
 .sx-pasos h3{font-size:clamp(24px,2.4vw,32px);margin:6px 0 10px;letter-spacing:-.02em}
 .sx-pasos p{margin:0;max-width:48ch;font-size:17px}
+/* Pasos en espera: más claros que el activo, pero legibles (5:1) */
+@media (min-width:821px){.sx-pasos li:not(.activo)>*{color:#66746d}}
 .sx-pegado{position:relative}
 .sx-movil-jornada{position:sticky;top:calc(50vh - 295px)}
 .sx-j{position:absolute;inset:0;opacity:0;transition:opacity .4s ease;padding:66px 16px 16px;font-family:var(--cuerpo)}
@@ -296,7 +299,7 @@
   .sx-movil-puerta{grid-row:auto;order:-1}
   .sx-jornada-in{grid-template-columns:1fr}
   .sx-pegado{display:none}
-  .sx-pasos li{opacity:1;padding:28px 0 28px 22px}
+  .sx-pasos li{padding:28px 0 28px 22px}
   .sx-hechos{grid-template-columns:1fr 1fr}
   .sx-hechos li{border-right:0;padding-left:0;border-bottom:1px solid var(--cal)}
   .sx-app-movil{justify-self:center}
